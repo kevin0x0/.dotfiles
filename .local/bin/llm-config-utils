@@ -21,6 +21,13 @@ llmcu_getarg() {
   llmcu_opt_trim_newline=
   case $1 in
     *+) set -- "${1%+}"; eval "llmcu_arg=\$$1"'$llmcu_arg' ;;
+    *@)
+      set -- "${1%@}"
+      if ! llmcu_locate_config_item llmcu_arg "$llmcu_arg"; then
+        printf "can not locate config file: %s\n" "$llmcu_arg" >&2
+        exit 1
+      fi
+      ;;
   esac
   eval "$1"='$llmcu_arg'
 }
