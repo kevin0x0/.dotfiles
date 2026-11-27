@@ -39,7 +39,7 @@ generate() {
 
 collect() {
   OPTIND=1
-  opt_role=system
+  opt_role=developer
   while getopts "pr:E:e:ftuUiID" opt; do
     case $opt in
       r)

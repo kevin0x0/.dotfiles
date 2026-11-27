@@ -137,8 +137,10 @@ these files.
   unknown type is an error, reported in the hook log.
 - llm_chat_commit_input_content [<role>]: append the pending content
   items as one message of the given role (user, developer, system,
-  assistant; system by default) to the turn's input; the model is not
-  called until input is sent.
+  assistant, or instruction) to the turn's input; the model is not
+  called until input is sent. instruction, and an omitted role, use
+  the session's instruction role: the developer role on models that
+  support it, the system role on those that do not.
 - llm_chat_gen_tool_list: regenerate the session's tool list from the
   tool sets. The regenerated list is used by the next API call; a
   hook on agent-loop-api-call.enter regenerates in time for the call
@@ -199,7 +201,7 @@ content added earlier but not yet read.
 Each snippet is the body of a hook; the input functions take effect on
 the session's next input read.
 
-Send a note to the model as a system message:
+Send a note to the model as an instruction message:
 
     llm_chat_add_input_content text 'the previous turn just ended'
     llm_chat_commit_input_content

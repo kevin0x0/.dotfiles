@@ -46,8 +46,11 @@ llm_chat_add_input_content() {
 
 llm_chat_commit_input_content() {
   case $1 in
-    user|developer|system|assistant|'')
-      printf "@role %s\n@add\n" "${1:-system}"
+    ''|instruction)
+      printf "@role %s\n@add\n" "$opt_instruction_role"
+      ;;
+    user|developer|system|assistant)
+      printf "@role %s\n@add\n" "$1"
       ;;
     *)
       printf "unknown role: %s\n" "$1" >&2

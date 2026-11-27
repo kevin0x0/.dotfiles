@@ -8,10 +8,12 @@ opt_api_key=
 opt_deferred_command=
 opt_cache_key=
 opt_model=
+opt_model_context_size=
 opt_responses_base_url=
 opt_files_base_url=
 opt_files_default_purpose=user_data
 opt_default_role=user
+opt_instruction_role=developer
 opt_prompt=
 opt_prompt_file=
 opt_default_tools=
@@ -37,7 +39,10 @@ opt_files_base_url
 opt_files_default_purpose
 opt_cache_key
 opt_responses_base_url
+opt_deferred_command
 opt_model
+opt_model_context_size
+opt_instruction_role
 opt_extra_tools_defer_loading
 opt_extra_tools_defer_loading_mode
 opt_extra_tools_description
@@ -323,6 +328,9 @@ dispatch_command() {
       ;;
     role)
       case $2 in
+        instruction)
+          input_message_role=$opt_instruction_role
+          ;;
         developer|system|user|assistant)
           input_message_role=$2
           ;;
@@ -558,7 +566,11 @@ read_wrapper() {
 read_loop() {
   while :; do
     input_end_action=
-    input_message_role=${opt_default_role:-user}
+    if [ "$opt_default_role" = instruction ]; then
+      input_message_role=$opt_instruction_role
+    else
+      input_message_role=${opt_default_role:-user}
+    fi
     : >"$text_input"
     input_exists=
     while read_wrapper line; do
@@ -687,11 +699,11 @@ state_init() {
   llm_chat_gen_tool_list
 
   if [ -n "$opt_prompt" ]; then
-    llm-make-message -r system -tE "$opt_prompt" >"$llm_chat_conversation"
+    llm-make-message -r "$opt_instruction_role" -tE "$opt_prompt" >"$llm_chat_conversation"
   fi
 
   if [ -n "$opt_prompt_file" ]; then
-    llm-make-message -r system -ftE "$opt_prompt_file" >"$llm_chat_conversation"
+    llm-make-message -r "$opt_instruction_role" -ftE "$opt_prompt_file" >"$llm_chat_conversation"
   fi
 
   llm_chat_last_total_tokens=0

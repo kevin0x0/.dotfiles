@@ -89,4 +89,4 @@ source_lang="$opt_source$source_parenthetical_note"
   -t "" \
   -c @renderers/assistant-message-only \
   -o prompt= \
-  -o default-role=system
+  -o default-role=instruction

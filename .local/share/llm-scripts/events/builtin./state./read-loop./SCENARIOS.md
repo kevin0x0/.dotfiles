@@ -18,7 +18,7 @@ uncommitted items of a failed turn.
 
   The message is appended to the current turn's input
   (llm_chat_pending_items); it appears in llm_chat_conversation only
-  once a turn is committed. It is a system message
+  once a turn is committed. It is an instruction message
   (the default role of a commit), for the model; it is not shown to
   the user.
 
