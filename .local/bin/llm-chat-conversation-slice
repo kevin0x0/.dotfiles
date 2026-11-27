@@ -1,6 +1,17 @@
 #!/bin/sh
 
-[ "$1" = "--" ] && shift
+opt_count=
+while getopts "c" opt; do
+  case $opt in
+    c)
+      opt_count=1
+      ;;
+    \?)
+      exit 2
+      ;;
+  esac
+done
+shift "$((OPTIND - 1))"
 
 jq_program='
 def add($item):
@@ -23,7 +34,17 @@ def add($item):
 
 reduce inputs as $item ([]; add($item)) |
   [$begin // 0, $end // length] as [$begin, $end] |
-  .[$begin:$end][].msgs[]
+  .[$begin:$end] |
+  if $opt_count then
+    length
+  else
+    .[].msgs[]
+  end
 '
 
-jq -cn --argjson begin "${1:-null}" --argjson end "${2:-null}" -- "$jq_program"
+[ -n "$opt_count" ] && opt_count=true || opt_count=false
+jq -cn \
+  --argjson begin "${1:-null}" \
+  --argjson end "${2:-null}" \
+  --argjson opt_count "$opt_count" \
+  -- "$jq_program"
