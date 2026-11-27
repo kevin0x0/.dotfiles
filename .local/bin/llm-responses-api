@@ -4,6 +4,9 @@ opt_responses_base_url=
 opt_api_key=
 opt_stream=
 opt_reasoning=none
+opt_temperature=
+opt_top_p=
+opt_max_output_tokens=
 opt_model=
 opt_tools=
 opt_tools_file=
@@ -118,9 +121,15 @@ make_input() {
     --"${opt_tools:+argjson}${opt_tools_file:+slurpfile}" tools "${opt_tools_file:-[$opt_tools]}" \
     --arg reasoning "$opt_reasoning" \
     --arg model "$opt_model" \
+    --argjson temperature "${opt_temperature:-null}" \
+    --argjson top_p "${opt_top_p:-null}" \
+    --argjson max_output_tokens "${opt_max_output_tokens:-null}" \
     --argjson extra "${opt_extra_request_args:-{\}}" \
-    '{"model":$model,"stream":$stream,"reasoning":{"effort":$reasoning},"input":.} + $extra
-      | if $tools[0] != null then .tools = $tools[0] end'
+    '{"model":$model,"stream":$stream,"reasoning":{"effort":$reasoning},"input":.} + $extra |
+    if $tools[0] != null then .tools = $tools[0] end |
+    if $top_p then .top_p = $top_p end |
+    if $temperature then .temperature = $temperature end |
+    if $max_output_tokens then .max_output_tokens = $max_output_tokens end'
 }
 
 curl_file_escape() {
