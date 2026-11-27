@@ -17,7 +17,7 @@ opt_mock=
 
 . llm-config-utils
 
-while getopts "I:i:fFNu:k:sr:m:t:T:A:M:" opt; do
+while getopts "I:i:fFNu:k:sr:m:t:T:A:M:o:" opt; do
   case $opt in
     I)
       llmcu_getarg opt_info_output "$OPTARG"
@@ -62,6 +62,9 @@ while getopts "I:i:fFNu:k:sr:m:t:T:A:M:" opt; do
       ;;
     M)
       llmcu_getarg opt_mock "$OPTARG"
+      ;;
+    o)
+      llmcu_evaluate_option "opt_$OPTARG" || exit
       ;;
     \?)
       exit 2
