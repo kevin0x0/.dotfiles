@@ -18,7 +18,7 @@ opt_api_key=
 llm_scriptname=llm-responses-api-configured
 llmcu_source_configfile "@instances/$instance" || exit
 
-llmcu_eval_api_key || exit
+llmcu_eval_deferred_command || exit
 
 trap ':' INT
 llm-responses-api -u "$opt_responses_base_url" -m "$opt_model" -FNk 3 "$@" 3<<EOF

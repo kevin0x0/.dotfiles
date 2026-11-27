@@ -100,7 +100,7 @@ llmch_options_ok=
 llmch_evaluate_required_options() {
   [ -n "$llmch_options_ok" ] && return 0
 
-  llmcu_eval_api_key || return
+  llmcu_eval_deferred_command || return
   llmch_check_required_options || return
 
   llmch_options_ok=1

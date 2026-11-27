@@ -2,7 +2,7 @@
 
 opt_files_base_url=
 opt_api_key=
-opt_api_key_cmd=
+opt_deferred_command=
 opt_cache_key=
 opt_purpose=user_data
 opt_clean=
@@ -30,12 +30,10 @@ while getopts "c:u:E:k:K:p:fFNaCUlmdtn" opt; do
       llmcu_getarg opt_files_base_url "$OPTARG"
       ;;
     E)
-      llmcu_getarg opt_api_key_cmd "$OPTARG"
-      opt_api_key=
+      llmcu_getarg opt_deferred_command "$OPTARG"
       ;;
     k)
       llmcu_getarg opt_api_key "$OPTARG"
-      opt_api_key_cmd=
       ;;
     K)
       llmcu_getarg opt_cache_key "$OPTARG"
@@ -86,7 +84,7 @@ shift "$((OPTIND - 1))"
 
 [ -f "$llmcu_configdir/post-file-manager-config" ] && . -- "$llmcu_configdir/post-file-manager-config"
 
-llmcu_eval_api_key || exit
+llmcu_eval_deferred_command || exit
 
 if [ -z "$opt_update$opt_list$opt_delete" ]; then
   opt_list=1

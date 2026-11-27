@@ -41,10 +41,9 @@ llmcu_set_boolean_option() {
   fi
 }
 
-llmcu_eval_api_key() {
-  if [ -z "$opt_api_key" ] && [ -n "$opt_api_key_cmd" ]; then
-    opt_api_key=$(eval " $opt_api_key_cmd" && echo x) || return
-    opt_api_key=${opt_api_key%$'\nx'}
+llmcu_eval_deferred_command() {
+  if [ -n "$opt_deferred_command" ]; then
+    command eval " $opt_deferred_command" || return
   fi
   return 0
 }

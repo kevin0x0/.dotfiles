@@ -2,11 +2,11 @@
 
 # Set the api key
 opt_api_key="<your api key>"
-# Or
-# opt_api_key_cmd="<command that prints your api key>"
-# Note: the command must print a trailing newline
-# For example, if your key is 'abc', the command may look like:
-# opt_api_key_cmd='printf "abc\n"'
+
+# This command will be evaluated when your api key is needed.
+# opt_deferred_command='
+# opt_api_key="$(<command that prints your api key>)"
+# '
 
 # Set the cache key (it identifies your remote file storage)
 opt_cache_key="<cache key>"
