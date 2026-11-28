@@ -5,7 +5,7 @@
 {
   read -r pathname && read -r patterns && read -r limit && read -r llmtu_output_json
 } <<EOF || llmtu_bad_argument "invalid JSON"
-$(jq -rL "$llmtu_jqlibpath" '
+$(llm-jq -r '
   include "parse-arguments";
   (.path | parse_string),
   (.pattern | if . then parse_string else "" end) + " " + (.patterns | parse_string_array),

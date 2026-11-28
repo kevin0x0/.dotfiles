@@ -41,7 +41,7 @@ approval_out=$tmpdir/approval-out
     && read -r docpaths \
     && read -r files
 } <<EOF || llmtu_bad_argument "invalid JSON"
-$(tee -- "$argfile" | jq -rL "$llmtu_jqlibpath" '
+$(tee -- "$argfile" | llm-jq -r '
   include "parse-arguments";
   (.operation, .event, .entry, .what // "hooks", .mode // "command" |
     parse_simple_string),

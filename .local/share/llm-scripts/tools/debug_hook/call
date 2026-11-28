@@ -37,7 +37,7 @@ cat >"$argfile"
     && read -r result_dir \
     && read -r output
 } <<EOF || llmtu_bad_argument "invalid JSON"
-$(tee -- "$argfile" | jq -rL "$llmtu_jqlibpath" '
+$(tee -- "$argfile" | llm-jq -r '
   include "parse-arguments";
   (.orchestration, .orchestration_file | parse_string),
   (.hooks | parse_string_array),

@@ -8,7 +8,7 @@ llmtr_parse_options "" "$@"
 {
   read -r pathname && read -r patterns
 } <<EOF
-$(jq -rL "$llmtu_jqlibpath" '
+$(llm-jq -r '
   include "parse-arguments";
   (.path // "." | parse_string),
   (.patterns | parse_string_array)' 2>/dev/null || true)

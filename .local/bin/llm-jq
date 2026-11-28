@@ -1,0 +1,18 @@
+#!/bin/sh
+
+jq \
+  -L "${XDG_CONFIG_HOME:-$HOME/.config}/llm-scripts/jq" \
+  -L "$HOME/.local/lib/llm-scripts/jq" \
+  -L "/usr/local/lib/llm-scripts/jq" \
+  -L "/usr/lib/llm-scripts/jq" \
+  -L "/lib/llm-scripts/jq" \
+  -L "$HOME/.jq" \
+  -L "$HOME/.local/lib/jq" \
+  -L "/usr/local/lib/jq" \
+  -L "/usr/lib/jq" \
+  -L "/lib/jq" \
+  -L "$HOME/.local/lib" \
+  -L "/usr/local/lib" \
+  -L "/usr/lib" \
+  -L "/lib" \
+  "$@"

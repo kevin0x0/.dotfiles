@@ -1,7 +1,6 @@
 #!/bin/sh
 
 llmtu_output_json=
-llmtu_jqlibpath=$HOME/.local/lib/llm-scripts/jq/
 
 llmtu_error() {
   if [ -n "$llmtu_output_json" ]; then

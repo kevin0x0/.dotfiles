@@ -59,7 +59,7 @@ fi
 {
   read -r interpreter && read -r llmtu_output_json
 } <<EOF || error "invalid json"
-$(jq -rL "$llmtu_jqlibpath" '
+$(llm-jq -r '
   include "parse-arguments";
   (.interpreter | parse_string),
   (.output_json | parse_boolean)' <"$arg")
