@@ -4,24 +4,28 @@ if command -v mktemp >/dev/null 2>&1; then
   exec mktemp "$@"
 fi
 
-opt_dir=
-while getopts "d" opt; do
+opt_create_dir=
+opt_base_dir=${TMPDIR:-/tmp}
+while getopts "dp:" opt; do
   case $opt in
     d)
-      opt_dir=1
+      opt_create_dir=1
+      ;;
+    p)
+      opt_base_dir=$OPTARG
       ;;
   esac
 done
 shift "$((OPTIND - 1))"
 
 create() {
-  if [ -n "$opt_dir" ]; then
+  if [ -n "$opt_create_dir" ]; then
     mkdir -- "$1"
   else
     (set -C; : >"$1")
   fi 2>/dev/null
 }
-tmpfile_base=${TMPDIR:-/tmp}/tmp.$$
+tmpfile_base=$opt_base_dir/tmp.$$
 i=0
 tmpfile=$tmpfile_base.$i
 while ! create "$tmpfile"; do
