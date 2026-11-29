@@ -5,6 +5,7 @@ stpl_line=
 stpl_error_count=0
 
 stpl_eof=
+stpl_no_newline=
 stpl_error() {
   printf "in line %u: " "$stpl_line_count"
   printf "$@"
@@ -14,12 +15,17 @@ stpl_error() {
 } >&2
 
 stpl_read_line() {
+  [ -n "$stpl_eof" ] && return 1
+
+  stpl_line_count=$((stpl_line_count + 1))
   IFS= read -r stpl_line || {
-    [ -z "$stpl_eof" ] && stpl_line_count=$((stpl_line_count + 1))
     stpl_eof=1
+    if [ -n "$stpl_line" ]; then
+      stpl_no_newline=1
+      return 0
+    fi
     return 1
   }
-  stpl_line_count=$((stpl_line_count + 1))
 }
 
 stpl_expand_line() {
@@ -52,12 +58,14 @@ stpl_expand_line() {
 
         stpl_expr=${stpl_tail%%"$stpl_terminator"*}
         stpl_tail=${stpl_tail#"$stpl_expr"}
-        stpl_remaining=${stpl_tail#"$stpl_terminator"}
 
         if [ -z "$stpl_tail" ]; then
-          stpl_error "expect '%s' to match '%s'" "$stpl_terminator" "$stpl_opt_expansion_open$stpl_mark"
-          return
+          printf "%s" "$stpl_opt_expansion_open$stpl_mark"
+          stpl_remaining=$stpl_expr
+          continue
         fi
+
+        stpl_remaining=${stpl_tail#"$stpl_terminator"}
 
         if [ "$stpl_mark" = '$' ]; then
           if ! command eval " $stpl_expr"; then
@@ -103,7 +111,8 @@ stpl_expand_line() {
         fi
         ;;
       *)
-        printf "%s\n" "$stpl_remaining"
+        printf "%s" "$stpl_remaining"
+        [ -z "$stpl_no_newline" ] && echo
         return
         ;;
     esac
