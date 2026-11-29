@@ -11,9 +11,8 @@ try (
   fromjson |
     (.intent // "" | print_strings, " | ", render("intent")),
     (
-      .interpreter // "" as $interpreter |
       .command // "" | print_strings, " | ",
-      render_withflags("command"; "-I " + ($interpreter | @sh))
+      render("command")
     )
 ) catch (
   halt

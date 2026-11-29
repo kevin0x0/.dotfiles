@@ -57,39 +57,25 @@ if ! jq -e -- 'type == "object" and (.command | type) == "string" and (.intent |
 fi
 
 {
-  read -r interpreter && read -r llmtu_output_json
+  read -r llmtu_output_json
 } <<EOF || error "invalid json"
 $(llm-jq -r '
   include "parse-arguments";
-  (.interpreter | parse_string),
   (.output_json | parse_boolean)' <"$arg")
 EOF
 
-llmtu_eval_string interpreter
-
-[ -z "$interpreter" ] && interpreter=$opt_interpreter
-
-if [ -z "$interpreter" ]; then
-  if command -v bash >/dev/null 2>&1; then
-    interpreter=bash
-  else
-    interpreter=sh
-  fi
-fi
-
-if ! command -v -- "$interpreter" >/dev/null 2>&1; then
-  case $interpreter in
-    *$'\n'*) interpreter=$(shell-escape -t '' -- "$interpreter") ;;
-  esac
-  error "interpreter not found: $interpreter"
+if command -v bash >/dev/null 2>&1; then
+  interpreter=bash
+else
+  interpreter=sh
 fi
 
 reply=
 if [ -n "$LLM_CHAT_SH_YES$opt_yes" ]; then
   reply=${opt_yes:-$LLM_CHAT_SH_YES}
 fi
-header=$'\033[31;1m'"script execution requested ($interpreter):"$'\033[0m'
-preview_command="jq -j '.command' | $(shell-escape -- sh -- "$1/lib/render-command" -d "$1" -s "$2" -I "$interpreter")"
+header=$'\033[31;1m'"script execution requested:"$'\033[0m'
+preview_command="jq -j '.command' | $(shell-escape -- sh -- "$1/lib/render-command" -d "$1" -s "$2")"
 colored_preview_command="$preview_command -c always"
 summary_command="jq -j '.intent' | $(shell-escape -- sh -- "$1/lib/render-intent" -d "$1" -s "$2")"
 

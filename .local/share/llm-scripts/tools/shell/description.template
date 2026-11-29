@@ -1,14 +1,12 @@
 # Synopsis
 
-Execute a script through a specified interpreter.
-
-# Interpreter Resolution
-
-The interpreter is selected according to the following priority order:
-1. An interpreter explicitly specified in the arguments.
-2. An interpreter specified by the user.
-3. `bash`, if available.
-4. `sh`.
+{*EOF*}
+sh="POSIX sh"
+if command -v bash >/dev/null 2>&1; then
+  sh=bash
+fi
+printf "%s\n" "Execute a $sh script."
+{*EOF*}
 
 # Approval
 
