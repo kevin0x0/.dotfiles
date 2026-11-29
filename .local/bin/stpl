@@ -4,6 +4,7 @@ stpl_line_count=0
 stpl_line=
 stpl_error_count=0
 
+stpl_eof=
 stpl_error() {
   printf "in line %u: " "$stpl_line_count"
   printf "$@"
@@ -13,7 +14,11 @@ stpl_error() {
 } >&2
 
 stpl_read_line() {
-  IFS= read -r stpl_line || return
+  IFS= read -r stpl_line || {
+    [ -z "$stpl_eof" ] && stpl_line_count=$((stpl_line_count + 1))
+    stpl_eof=1
+    return 1
+  }
   stpl_line_count=$((stpl_line_count + 1))
 }
 
@@ -21,10 +26,6 @@ stpl_expand_line() {
   stpl_remaining=$stpl_line
   while :; do
     case "$stpl_remaining" in
-      "$stpl_opt_expansion_open"#*#"$stpl_opt_expansion_close")
-        # Ignore the comment line
-        break
-        ;;
       "$stpl_opt_expansion_open*"*"*$stpl_opt_expansion_close")
         stpl_end_marker=$stpl_remaining
 
@@ -40,7 +41,7 @@ stpl_expand_line() {
 
         return
         ;;
-      *"$stpl_opt_expansion_open"?*?"$stpl_opt_expansion_close"*)
+      *"$stpl_opt_expansion_open"[!#*]*[!#*]"$stpl_opt_expansion_close"*)
         stpl_head=${stpl_remaining%%"$stpl_opt_expansion_open"?*}
         printf "%s" "$stpl_head"
 
@@ -69,6 +70,36 @@ stpl_expand_line() {
           if ! command eval "$stpl_cmd"; then
             stpl_error "failed to do here-doc word expansion for: %s" "$stpl_expr"
           fi
+        fi
+        ;;
+      *"$stpl_opt_expansion_open#"*)
+        stpl_head=${stpl_remaining%%"$stpl_opt_expansion_open#"*}
+        printf "%s" "$stpl_head"
+
+        stpl_remaining=${stpl_remaining#"$stpl_head"}
+        stpl_no_prefix=
+        if [ "$stpl_remaining" = "$stpl_line" ]; then
+          stpl_no_prefix=1
+        fi
+        stpl_remaining=${stpl_remaining#"$stpl_opt_expansion_open#"}
+
+        stpl_end_marker=#"$stpl_opt_expansion_close"
+        while :; do
+          case $stpl_remaining in
+            *"$stpl_end_marker"*)
+              stpl_remaining=${stpl_remaining#*"$stpl_end_marker"}
+              break
+              ;;
+          esac
+          if ! stpl_read_line; then
+            stpl_error "unterminated multiline comment"
+            return
+          fi
+          stpl_remaining=$stpl_line
+        done
+
+        if [ -n "$stpl_no_prefix" ] && [ -z "$stpl_remaining" ]; then
+          return
         fi
         ;;
       *)
