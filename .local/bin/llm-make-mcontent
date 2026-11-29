@@ -3,11 +3,15 @@
 opt_detail=
 opt_type=input_text
 opt_key=text
+opt_filename=
 opt_fromfile=
-while getopts "e:ftuUiID" opt; do
+while getopts "e:n:ftuUiID" opt; do
   case $opt in
     e)
       opt_detail=$OPTARG
+      ;;
+    n)
+      opt_filename=$OPTARG
       ;;
     f)
       opt_fromfile=1
@@ -71,4 +75,8 @@ jq "$@" \
   --arg key "$opt_key" \
   --arg type "$opt_type" \
   --arg detail "$opt_detail" \
-  "$fmt"' | if $detail != "" then .detail = $detail else . end' <&3
+  --arg filename "$opt_filename" \
+  "$fmt"' |
+  if $detail != "" then .detail = $detail end |
+  if $filename != "" then .filename = $filename end
+  ' <&3

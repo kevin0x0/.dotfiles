@@ -289,6 +289,11 @@ file_input() {
   fi
 
   for file; do
+    selected_filename=
+    if [ -z "$is_image" ]; then
+      selected_filename=$file
+    fi
+
     if ! path2uri -u -- "$file"; then
       fileid=
       get_fileid=llmcc_get_fileid
@@ -299,7 +304,8 @@ file_input() {
       fi
       if [ -n "$fileid" ]; then
         i18n -n llm-scripts 'file selected, file id: $1' "$fileid"
-        llm-make-mcontent -e "$file_detail" "$mkcontent_id_opt" -- "$fileid" >&3
+        llm-make-mcontent -n "$selected_filename" -e "$file_detail" \
+          "$mkcontent_id_opt" -- "$fileid" >&3
       else
         i18n -n llm-scripts 'failed to get a file id for $1, skipping' "$file" >&2
       fi
@@ -308,10 +314,12 @@ file_input() {
 
     case $file in
       data:)
-        llm-make-mcontent -e "$file_detail" "$mkcontent_data_opt" -- "$file" >&3
+        llm-make-mcontent -n "$selected_filename" -e "$file_detail" \
+          "$mkcontent_data_opt" -- "$file" >&3
         ;;
       *)
-        llm-make-mcontent -e "$file_detail" "$mkcontent_url_opt" -- "$file" >&3
+        llm-make-mcontent -n "$selected_filename" -e "$file_detail" \
+          "$mkcontent_url_opt" -- "$file" >&3
         ;;
     esac
   done

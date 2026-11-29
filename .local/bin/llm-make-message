@@ -4,14 +4,18 @@ emit() {
   set -- -- "$1"
   [ -n "$opt_opts" ] && set -- "-$opt_opts" "$@"
   [ -n "$opt_detail" ] && set -- -e "$opt_detail" "$@"
+  [ -n "$opt_filename" ] && set -- -n "$opt_filename" "$@"
   llm-make-mcontent "$@"
 }
+
+options="pr:E:e:n:ftuUiID"
 
 generate() {
   OPTIND=1
   opt_detail=
+  opt_filename=
   opt_opts=
-  while getopts "pr:E:e:ftuUiID" opt; do
+  while getopts "$options" opt; do
     case $opt in
       p)
         cat
@@ -22,10 +26,14 @@ generate() {
       E)
         emit "$OPTARG"
         opt_detail=
+        opt_filename=
         opt_opts=
         ;;
       e)
         opt_detail=$OPTARG
+        ;;
+      n)
+        opt_filename=$OPTARG
         ;;
       [ftuUiID])
         opt_opts=${opt_opts}$opt
@@ -40,12 +48,12 @@ generate() {
 collect() {
   OPTIND=1
   opt_role=developer
-  while getopts "pr:E:e:ftuUiID" opt; do
+  while getopts "$options" opt; do
     case $opt in
       r)
         opt_role=$OPTARG
         ;;
-      [pEeftuUiID])
+      [npEeftuUiID])
         continue
         ;;
       \?)
