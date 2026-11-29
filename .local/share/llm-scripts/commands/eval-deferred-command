@@ -1,0 +1,5 @@
+# vim: ft=sh
+
+shift
+
+llmch_evaluate_required_options
