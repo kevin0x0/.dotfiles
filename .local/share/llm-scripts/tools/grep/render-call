@@ -25,7 +25,13 @@ escape() {
   esac
 }
 
-pathname=$(escape "${1%/}/")
+if [ -f "$1" ]; then
+  pathname="${1%/}"
+else
+  pathname="${1%/}/"
+fi
+pathname=$(escape "$pathname")
+
 files=$pathname
 shift
 count=$#

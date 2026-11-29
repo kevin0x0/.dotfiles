@@ -59,6 +59,8 @@ fi
     || llmtu_bad_argument "bad pathname: $pathname"
   if [ "$#" -ne 0 ]; then
     glob-expand -nb "$normalised_pathname" -- "$@"
+  elif [ -f "$pathname" ]; then
+    printf "%s\0" "${normalised_pathname%/}"
   else
     find "$normalised_pathname" ! -path '*/' -name '.*' -prune -o -type f -print0
   fi
