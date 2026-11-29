@@ -16,58 +16,36 @@ while getopts "d:p:l" opt; do
 done
 shift "$((OPTIND - 1))"
 
-generate_normal() {
-  set -- --arg name "$name" \
-    --arg defer_loading "$opt_defer_loading" \
-    --rawfile description "$description" \
-
-  if [ -z "$parameters" ]; then
-    jq -cn "$@" '
-        {type:"custom",$name,$description} | 
-          if $defer_loading != "" then
-            .defer_loading = true
-          end'
+gen_description() {
+  set -- -v name="$name"
+  if [ -n "$opt_description_given" ]; then
+    printf "%s" "$opt_description" | stpl "$@"
   else
-    set -- "$@" --slurpfile params "$parameters"
-    jq -cn "$@" '
-        {type:"function",$name,$description} |
-          if $params[0] then
-            .parameters = $params[0]
-          end |
-          if $defer_loading != "" then
-            .defer_loading = true
-          end'
-    if [ "$?" -ne 0 ]; then
-      printf "failed to generate json for '%s' tool\n" "$name" >&2
-    fi
+    case $description in
+      *.template) stpl "$@" <"$description" ;;
+      *)          cat <"$description" ;;
+    esac
   fi
 }
 
-generate_injected() {
+gen_json() {
   set -- --arg name "$name"
-  if [ -n "$opt_description_given" ]; then
-    command eval "evaluated_description=$opt_description"
-    set -- "$@" --arg description "$evaluated_description"
-  else
-    set -- "$@" --rawfile description "$description"
-  fi
-
   if [ -z "$parameters" ]; then
-    jq -cn "$@" '{type:"custom",$name,$description}'
+    jq -Rsc "$@" '{type:"custom",$name,description:.}'
   else
     if [ -n "$opt_parameters_given" ]; then
       set -- "$@" --argjson params "[$opt_parameters]"
     else
       set -- "$@" --slurpfile params "$parameters"
     fi
-    jq -cn "$@" '
-        {type:"function",$name,$description} |
-          if $params[0] then
-            .parameters = $params[0]
-          end'
-    if [ "$?" -ne 0 ]; then
-      printf "failed to generate json for '%s' tool\n" "$name" >&2
-    fi
+    jq -Rsc "$@" '
+        {type:"function",$name,description:.} |
+        if $params[0] then
+          .parameters = $params[0]
+        end'
+  fi
+  if [ "$?" -ne 0 ]; then
+    printf "failed to generate json for '%s' tool\n" "$name" >&2
   fi
 }
 
@@ -88,15 +66,18 @@ for name; do
   llmcu_locate_config_item parameters "tools/$name/parameters"
 
   if [ ! -f "$description" ] || [ ! -r "$description" ]; then
+    llmcu_locate_config_item description "tools/$name/description.template"
+  fi
+  if [ ! -f "$description" ] || [ ! -r "$description" ]; then
     description=/dev/null
   fi
   if [ ! -f "$parameters" ] || [ ! -r "$parameters" ]; then
     parameters=
   fi
 
-  if [ -n "$opt_defer_loading" ] || [ -z "$opt_description_given$opt_parameters_given" ]; then
-    generate_normal
-  else
-    generate_injected
-  fi
-done
+  gen_description | gen_json
+done | jq -c \
+  --arg defer_loading "$opt_defer_loading" '
+  if $defer_loading != "" then
+    .defer_loading = true
+  end'
