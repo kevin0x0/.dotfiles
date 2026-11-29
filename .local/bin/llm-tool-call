@@ -6,7 +6,7 @@ opt_input=
 opt_trim_newline=
 opt_interrupt=
 opt_mock=
-while getopts "i:M:INS:" opt; do
+while getopts "i:M:INS:D:" opt; do
   case $opt in
     i)
       opt_input=$OPTARG
@@ -36,6 +36,9 @@ while getopts "i:M:INS:" opt; do
       [ -n "$opt_trim_newline" ] && tmp=${tmp%$'\n'}
       opt_trim_newline=
       eval " $option_key"='$tmp'
+      ;;
+    D)
+      llmcu_runtime_configdir=$OPTARG
       ;;
     \?)
       exit 2

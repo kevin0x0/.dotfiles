@@ -5,7 +5,7 @@
 opt_test=
 opt_render_kind=
 opt_name=
-while getopts "tcopn:" opt; do
+while getopts "tcopn:D:" opt; do
   case $opt in
     t)
       opt_test=1
@@ -21,6 +21,9 @@ while getopts "tcopn:" opt; do
       ;;
     n)
       opt_name=$OPTARG
+      ;;
+    D)
+      llmcu_runtime_configdir=$OPTARG
       ;;
     \?)
       exit 2

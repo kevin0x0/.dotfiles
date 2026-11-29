@@ -3,9 +3,10 @@
 . llm-config-utils
 
 opt_tree=
-while getopts "t" opt; do
+while getopts "tD:" opt; do
   case $opt in
     t)  opt_tree=1 ;;
+    D) llmcu_runtime_configdir=$OPTARG ;;
     \?) exit 2 ;;
   esac
 done
@@ -60,7 +61,7 @@ expand_preset() {
       *)  patterns="$patterns $preset_line" ;;
     esac
   done <<EOF
-$(llm-expand-preset -p tools -- "$pattern")
+$(llm-expand-preset -D "$llmcu_runtime_configdir" -p tools -- "$pattern")
 EOF
 }
 

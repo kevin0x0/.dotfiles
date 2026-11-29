@@ -62,15 +62,19 @@ llmru_default_renderer_file_image() {
   printf "\n"
 }
 
+llmru_test_tool_render() {
+  llm-tool-render -D "$llmcu_runtime_configdir" "$@"
+}
+
 llmru_call_tool_renderer() {
-  llm-tool-render "$@" -- \
+  llm-tool-render -D "$llmcu_runtime_configdir" "$@" -- \
     -s "$llmru_opt_state_dir" \
     -l "$llmru_opt_tool_output_lines" \
     -c "${llmru_opt_color_ansi:+always}"
 }
 
 llmru_default_renderer_tool_preparing() {
-  if llm-tool-render -ptn "$1"; then
+  if llmru_test_tool_render -ptn "$1"; then
     jq -j '.arguments // .input // @json' \
       | llmru_call_tool_renderer -pn "$1"
   else
@@ -81,7 +85,7 @@ llmru_default_renderer_tool_preparing() {
 }
 
 llmru_default_renderer_tool_call() {
-  if llm-tool-render -ctn "$1"; then
+  if llmru_test_tool_render -ctn "$1"; then
     jq -j '.arguments // .input // @json' \
       | llmru_call_tool_renderer -cn "$1"
   else
@@ -92,7 +96,7 @@ llmru_default_renderer_tool_call() {
 }
 
 llmru_default_renderer_tool_output() {
-  if llm-tool-render -otn "$1"; then
+  if llmru_test_tool_render -otn "$1"; then
     if [ "$2" != is_builtin ]; then
       jq -c '.output | if type == "string" then [{type:"input_text",text:.}] end | .[]'
     else

@@ -48,6 +48,7 @@ llmcu_eval_deferred_command() {
   return 0
 }
 
+llmcu_runtime_configdir=
 llmcu_configdir=${XDG_CONFIG_HOME:-$HOME/.config}/llm-scripts
 llmcu_datadir=${XDG_DATA_HOME:-$HOME/.local/share}/llm-scripts
 
@@ -71,7 +72,8 @@ llmcu_match_item_in_datadirs() {
 llmcu_match_config_item() {
   llmcu_pattern=$1
   shift
-  for llmcu_dir in "$llmcu_configdir" "$llmcu_datadir"; do
+  for llmcu_dir in "$llmcu_runtime_configdir" "$llmcu_configdir" "$llmcu_datadir"; do
+    [ -n "$llmcu_dir" ] || continue
     for llmcu_config_item in "$llmcu_dir"/$llmcu_pattern; do
       [ -e "$llmcu_config_item" ] || continue
       "$@" "$llmcu_config_item" && return
@@ -100,7 +102,8 @@ llmcu_for_config_item() {
   llmcu_item=$1
   shift
 
-  for llmcu_dir in "$llmcu_configdir" "$llmcu_datadir"; do
+  for llmcu_dir in "$llmcu_runtime_configdir" "$llmcu_configdir" "$llmcu_datadir"; do
+    [ -n "$llmcu_dir" ] || continue
     for llmcu_config_item in "$llmcu_dir/$llmcu_item"; do
       if [ -e "$llmcu_config_item" ]; then
         "$@" "$llmcu_config_item" && return

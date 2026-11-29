@@ -24,7 +24,7 @@ fi
     case $type in
       hook) llmcc_hook_get_runtime_config configfile "$arg" ;;
       tool) llmcc_tool_get_runtime_config configfile "$arg" ;;
-      -)    configfile=$llmcc_runtime_config_dir/$arg ;;
+      -)    configfile=$llmcu_runtime_configdir/$arg ;;
       *)    printf "unknown type: %s\n" "$type" >&2; exit; ;;
     esac
     case $configfile in

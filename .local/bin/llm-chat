@@ -72,7 +72,6 @@ opt_mock_file=
 llmcu_opt_fromfile=
 llmcu_opt_fromfd=
 
-. llm-config-utils
 . llm-render-utils
 . llm-chat-common
 . llm-chat-hook-funcs
@@ -550,7 +549,9 @@ EOF
 )
 
 call_tool() {
-  set -- "$@" -i "$llm_chat_pending_items" -- \
+  set -- "$@" \
+    -D "$llmcu_runtime_configdir" \
+    -i "$llm_chat_pending_items" -- \
     "$opt_state_dir" "$opt_files_base_url" \
     "$opt_cache_key" "$opt_files_default_purpose"
   [ -n "$opt_mock_tool" ] && set -- -M "$opt_mock_tool" "$@"
@@ -746,7 +747,8 @@ state_init() {
   mkfifo -- "$transfer_fifo" || exit
   mkfifo -- "$response_event_output_fifo" || exit
 
-  llm-expand-toolspec -- "$opt_default_tools" >"$llm_chat_default_tool_set"
+  llm-expand-toolspec -D "$llmcu_runtime_configdir" \
+    -- "$opt_default_tools" >"$llm_chat_default_tool_set"
   if [ -n "$opt_extra_tools_defer_loading" ]; then
     llmcc_operate_extra_tool -m add -- "$opt_extra_tools"
   fi

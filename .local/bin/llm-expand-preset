@@ -3,9 +3,10 @@
 . llm-config-utils
 
 opt_prefix=
-while getopts "p:" opt; do
+while getopts "p:D:" opt; do
   case $opt in
     p)  opt_prefix=$OPTARG ;;
+    D) llmcu_runtime_configdir=$OPTARG ;;
     \?) exit 2 ;;
   esac
 done

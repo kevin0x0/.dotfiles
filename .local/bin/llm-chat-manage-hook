@@ -1,6 +1,6 @@
 #!/bin/sh
 
-. llm-config-utils
+. llm-chat-common
 
 usage() {
   cat <<'EOF'
@@ -228,7 +228,6 @@ sub_create() {
   shift "$((OPTIND - 1))"
 
   validate_statedir || return
-  . llm-chat-common
   llmcc_set_public_files_var "$opt_state_dir"
 
   validate_event "$event" || return
@@ -343,7 +342,6 @@ sub_remove() {
   [ "$#" -eq 2 ] || { printf "hook name not provided\n" >&2; return 2; }
 
   validate_statedir || return
-  . llm-chat-common
   llmcc_set_public_files_var "$opt_state_dir"
 
   event=$1
@@ -384,7 +382,10 @@ sub_install() {
 
   tmpdir=$(tmpfile -d) || return
 
-  llm-expand-preset -p hooks -- "$@" \
+  validate_statedir || return
+  llmcc_set_public_files_var "$opt_state_dir"
+
+  llm-expand-preset -D "$llmcu_runtime_configdir" -p hooks -- "$@" \
     | sort -u >"$tmpdir/input"
 
   exitcode=0
@@ -495,7 +496,6 @@ sub_list_hooks() {
   [ "$1" = "--" ] && shift
 
   validate_statedir || return
-  . llm-chat-common
   llmcc_set_public_files_var "$opt_state_dir"
 
   if [ -d "$llmcc_hooks_dir" ]; then
@@ -520,7 +520,6 @@ sub_list_shared_state() {
   [ "$1" = "--" ] && shift
 
   validate_statedir || return
-  . llm-chat-common
   llmcc_set_public_files_var "$opt_state_dir"
 
   list_state_ids() {
@@ -840,7 +839,6 @@ sub_hook_source() {
   [ "$1" = "--" ] && shift
   [ "$#" -eq 2 ] || { printf "hook name not provided\n" >&2; return 2; }
   validate_statedir || return
-  . llm-chat-common
   llmcc_set_public_files_var "$opt_state_dir"
 
   event=$1
@@ -866,7 +864,6 @@ sub_hook_dump() {
   [ "$1" = "--" ] && shift
   [ "$#" -eq 3 ] || { printf "output file not provided\n" >&2; return 2; }
   validate_statedir || return
-  . llm-chat-common
   llmcc_set_public_files_var "$opt_state_dir"
 
   event=$1
@@ -906,7 +903,6 @@ sub_hook_dump() {
 sub_log_dump() {
   [ "$1" = "--" ] && shift
   validate_statedir || return
-  . llm-chat-common
   llmcc_set_public_files_var "$opt_state_dir"
 
   eres=

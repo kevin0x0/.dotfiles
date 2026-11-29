@@ -1,5 +1,7 @@
 #!/bin/sh
 
+. llm-chat-common
+
 usage() {
   cat <<'EOF'
 usage: llm-chat-manage-tool [-d <statedir>] <subcommand> [<options>] [<args>]
@@ -88,7 +90,6 @@ sub_operate_tool_list() {
   [ "$1" = "--" ] && shift
   validate_globpattern "$@" || return
 
-  . llm-chat-common
   llmcc_set_public_files_var "$opt_state_dir"
 
   set -o pipefail
@@ -131,7 +132,6 @@ sub_describe() {
   validate_globpattern "$@"
   if [ -z "$opt_describe_all_match" ]; then
     validate_statedir || return 2
-    . llm-chat-common
     llmcc_set_public_files_var "$opt_state_dir"
   fi
 
@@ -141,10 +141,10 @@ sub_describe() {
     comm -12 -- - "$llmcc_extra_tool_name_list"
   }
 
-  llm-expand-toolspec -- "$@" \
+  llm-expand-toolspec -D "$llmcu_runtime_configdir" -- "$@" \
     | filter \
     | tr '\n' '\000' \
-    | xargs -r0 -- llm-tool-list -- \
+    | xargs -r0 -- llm-tool-list -D "$llmcu_runtime_configdir" -- \
     | jq -sc '{described:length,tools:.}'
 }
 
@@ -152,7 +152,7 @@ list_with_summary() {
   cat_summary() {
     [ -f "$1" ] && cat -- "$1"
   }
-  . llm-config-utils
+
   while IFS= read -r toolspec; do
     printf "%s\n" "$toolspec"
     case $toolspec in
@@ -190,13 +190,11 @@ sub_list() {
   if [ -n "$opt_list_enabled" ]; then
     [ "$#" -eq 0 ] || { printf "too many arguments\n" >&2; return 2; }
     validate_statedir || return
-    . llm-chat-common
     llmcc_set_public_files_var "$opt_state_dir"
   else
     validate_globpattern "$@" || return
     if [ -z "$opt_whole_catalog" ]; then
       validate_statedir || return
-      . llm-chat-common
       llmcc_set_public_files_var "$opt_state_dir"
     fi
   fi
@@ -210,7 +208,7 @@ sub_list() {
     [ "$#" -ne 0 ] && sort -- "$@"
   else
     [ "$#" -eq 0 ] && set -- '*'
-    llm-expand-toolspec -t -- "$@" | {
+    llm-expand-toolspec -D "$llmcu_runtime_configdir" -t -- "$@" | {
       if [ -n "$opt_whole_catalog" ]; then
         cat
       elif [ ! -f "$llmcc_extra_tool_name_list" ]; then
@@ -284,7 +282,6 @@ sub_doc() {
   [ "$#" -eq 0 ] && set -- "README.md"
   validate_docpath "$@" || return
 
-  . llm-config-utils
   cat_doc() {
     if [ -f "$1" ]; then
       if [ -n "$opt_json" ]; then
@@ -317,8 +314,6 @@ sub_listdoc() {
   shift
   validate_toolname "$name" || return
   validate_globpattern "$@" || return
-
-  . llm-config-utils
 
   case $# in
     0)
