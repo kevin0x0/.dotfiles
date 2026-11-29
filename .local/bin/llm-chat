@@ -259,7 +259,7 @@ llm_chat_update_vars() {
 }
 
 file_input() {
-  evaluate_required_options || return
+  llmch_evaluate_required_options || return
 
   is_image=
   [ "${1%%/*}" = @image ] && is_image=1
