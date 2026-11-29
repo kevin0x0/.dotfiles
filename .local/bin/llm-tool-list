@@ -94,7 +94,7 @@ for name; do
     parameters=
   fi
 
-  if [ -z "$opt_defer_loading" ] || [ -z "$opt_description_given$opt_parameters_given" ]; then
+  if [ -n "$opt_defer_loading" ] || [ -z "$opt_description_given$opt_parameters_given" ]; then
     generate_normal
   else
     generate_injected

@@ -10,7 +10,7 @@ llm_chat_gen_tool_list() {
       llmcc_generate_tool_list -l
       ;;
     inject)
-      llmcc_generate_tool_list -l \
+      llmcc_generate_tool_list \
         -d "$opt_extra_tools_description" \
         -p "$opt_extra_tools_parameters"
       ;;
