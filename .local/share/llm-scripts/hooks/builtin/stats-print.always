@@ -382,24 +382,6 @@ render_kvpair() {
         value_length=${#value_text}
         value_text=$(color '1' "$value_text")
         ;;
-      context)
-        context_ratio=$(percent "$llm_chat_last_total_tokens" "$opt_model_context_size")
-        if [ "$context_ratio" = '?' ] || [ "$max_length" -lt 30 ]; then
-          value_text=$context_ratio
-          value_length=${#value_text}
-          value_text=$(color '1' "$value_text")
-        else
-          progress_bar_fg=33
-          progress_bar_length=$((max_length * 5 / 10 - ${#context_ratio} - 5))
-          [ "${context_ratio%%.*}" -gt 60 ] && progress_bar_fg=31
-          prog_bar=$(progress_bar "$context_ratio" "$progress_bar_length" && echo x)
-          prog_bar=${prog_bar%x}
-          colored_prog_bar=$(color "$progress_bar_fg" "$prog_bar")
-          colored_context_ratio=$(color '1' "$context_ratio")
-          value_text="│$colored_prog_bar│ $colored_context_ratio%"
-          value_length=$((${#prog_bar} + ${#context_ratio} + 4))
-        fi
-        ;;
       *)
         validate_specifier "$kvpair" || continue
         command eval "cmd=\$stats_render_kvpair_$kvpair"
@@ -549,6 +531,7 @@ next_token() {
       curr_input=${curr_input#@}
       curr_token=${curr_input%%[![:alnum:]_]*}
       curr_input=${curr_input#"$curr_token"}
+      curr_token=@$curr_token
       ;;
     [0123456789:-]*)
       curr_token_attr=${curr_input%%[!0123456789:-]*}
@@ -825,6 +808,98 @@ parse_line() {
   push_values "$result"
 }
 
+render_textline_context() {
+  context_ratio=$(percent "$llm_chat_last_total_tokens" "$opt_model_context_size")
+  header_text="context"
+  header_length=${#header_text}
+  context_ratio_length=${#context_ratio}
+  progress_bar_length=$((max_length - header_length - context_ratio_length - 8))
+
+  color_fg=33
+  if [ "$context_ratio" != "?" ] && [ "${context_ratio%%.*}" -gt 60 ]; then
+    color_fg=31
+  fi
+
+  colored_context_ratio=$(color "$color_fg" "$context_ratio")
+  colored_header_text=$(color '1' "$header_text")
+
+  textline_text="$colored_header_text ($colored_context_ratio%)"
+  textline_length=$((header_length + 4 + context_ratio_length))
+
+  if [ "$progress_bar_length" -gt 0 ] && [ "$context_ratio" != "?" ]; then
+    prog_bar=$(progress_bar "$context_ratio" "$progress_bar_length" && echo x)
+    prog_bar=${prog_bar%x}
+    colored_prog_bar=$(color "$color_fg" "$prog_bar")
+    textline_text="$textline_text  │$colored_prog_bar│"
+    textline_length=$((textline_length + 4 + progress_bar_length))
+  fi
+}
+stats_render_textline_context=render_textline_context
+
+parse_textline() {
+  next_token
+  match_token "("
+  parse_named_args lpadding rpadding
+  [ "$curr_token" = ";" ] && next_token
+
+  na_lpadding=${na_lpadding:-0}
+  na_rpadding=${na_rpadding:-0}
+
+  width=$1
+
+  max_length=$((width - na_lpadding - na_rpadding))
+  set --
+  result=
+  while :; do
+    case $curr_token in
+      string)
+        set -- "$@" "$curr_token_attr_displaylen:$curr_token_attr"
+        ;;
+      id)
+        textline_text=
+        textline_length=
+        if command eval cmd="\$stats_render_textline_$curr_token_attr"; then
+          if [ -z "$cmd" ]; then
+            user_visible_log WARN "commands for rendering textline $curr_token_attr is empty"
+            continue
+          fi
+          if command eval " $cmd"; then
+            textline_length=${textline_length:-${#textline_text}}
+            set -- "$@" "$textline_length:$textline_text"
+          fi
+        fi
+        ;;
+      ")")
+        break
+        ;;
+    esac
+    next_token
+    [ "$curr_token" = "," ] && next_token
+  done
+  match_token ")"
+
+  if [ "$((na_lpadding + na_rpadding))" -gt "$width" ]; then
+    llmcc_hook_log WARN "width ($width) too small for line rendering: $((na_lpadding + na_rpadding)) required"
+    push_values ""
+    return
+  fi
+
+  result=
+  lpadding=$(repeat "$na_lpadding" " ")
+  rpadding=$(repeat "$na_rpadding" " ")
+  for textline; do
+    length=${textline%%:*}
+    text=${textline#*:}
+    if [ "$length" -gt "$max_length" ]; then
+      llmcc_hook_log WARN "text length too long: $text"
+      continue
+    fi
+    result=$result$lpadding$text$(repeat "$((max_length - length))" " ")"$rpadding"$'\n'
+  done
+
+  push_values "$result"
+}
+
 parse_bar() {
   parse_line "$@" '1;36' "━"
 }
@@ -842,6 +917,10 @@ concat_block() {
     left_block=${left_block#*$'\n'}
     right_block=${right_block#*$'\n'}
   done
+}
+
+dispatch_layout() {
+  "parse_${curr_token#@}" "$@" || error "failed to dispatch $curr_token"
 }
 
 parse_hsplit() {
@@ -931,11 +1010,11 @@ parse_hsplit() {
   result_padding_line=
   while :; do
     case $curr_token in
-      [vh]split|header|column|kvpair|bar|sep|line)
+      @*)
         [ "$#" -eq 0 ] && error "too many children"
 
         push_values "$na_lpadding" "$na_rpadding" "$na_sep" "$na_sep_length" "$result_padding_line" "$height" "$result"
-        "parse_${curr_token#@}" "$1"
+        dispatch_layout "$1"
         pop_values na_lpadding na_rpadding na_sep na_sep_length result_padding_line height result this_result
         [ "$curr_token" = "," ] && next_token
 
@@ -1006,9 +1085,9 @@ parse_vsplit() {
   result=
   while :; do
     case $curr_token in
-      [vh]split|header|column|kvpair|bar|sep|line)
+      @*)
         push_values "$lpadding_line" "$rpadding_line" "$result"
-        "parse_$curr_token" "$1"
+        dispatch_layout "$1"
         pop_values lpadding_line rpadding_line result this_result
         [ "$curr_token" = "," ] && next_token
 
@@ -1037,11 +1116,11 @@ parse_vsplit() {
 
 parse_toplevel() {
   case $curr_token in
-    [vh]split|header|column|kvpair|bar|sep|line)
-      "parse_$curr_token" "$1"
+    @*)
+      dispatch_layout "$1"
       ;;
     *)
-      error "expected one of @vsplit @hsplit @header @column @kvpair @bar @sep @line"
+      error "expected one of @vsplit @hsplit @header @column @kvpair @bar @sep @line @textline"
       ;;
   esac
 
@@ -1087,8 +1166,13 @@ if [ -z "${stats_opt_layout:-}" ]; then
       @kvpair(
         lpadding=2,
         rpadding=2;
-        "context@ctx",
         "model",
+      ),
+      @sep(),
+      @textline(
+        lpadding=2,
+        rpadding=2;
+        context,
       ),
       @bar(),
     )'
