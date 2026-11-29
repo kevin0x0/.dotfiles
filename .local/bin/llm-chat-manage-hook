@@ -95,54 +95,24 @@ strip_paths() {
 
 # $1 result var (the matched absolute path), $2 result var (the matched
 # path relative to the events directory), $3 event name.
-# An event is installed when the events directory (searched with the
-# usual config priority) contains a folding of its dot-separated
-# segments: namespace entries end with ".", the final event entry does
-# not. Foldings are tried in longest-prefix order; entries containing
-# uppercase letters are documents and never match. Iterative DFS, as
-# the llmcu functions can not be used recursively.
-#
-# The short e prefix is kept because sh functions share the caller's
-# variable scope, and names like "name" or "event" are meaningful there.
 event_registered() {
+  erel=
   ename=$3
-  # The stack holds "suffix<TAB>relative path" pairs.
-  estack=$ename$'\t'
-  while [ -n "$estack" ]; do
-    eentry=${estack%%$'\n'*}
-    estack=${estack#"$eentry"}
-    estack=${estack#$'\n'}
-    esuffix=${eentry%%$'\t'*}
-    epath=${eentry#*$'\t'}
-    erel=${epath:+$epath/}$esuffix
-    if llmcu_locate_config_item efound "events/$erel" && [ -d "$efound" ]; then
-      command eval " $1"='$efound'
-      command eval " $2"='$erel'
-      return 0
-    fi
-    # Push namespace foldings, shortest prefix first so the longest is
-    # popped first.
-    case $esuffix in
-      *.*)
-        erest=${esuffix#*.}
-        eprefix=${esuffix%%.*}.
-        while [ -n "$erest" ]; do
-          eentry=$erest$'\t'${epath:+$epath/}$eprefix
-          estack=$eentry$'\n'$estack
-          case $erest in
-            *.*)
-              eprefix=$eprefix${erest%%.*}.
-              erest=${erest#*.}
-              ;;
-            *)
-              break
-              ;;
-          esac
-        done
+  while [ -n "$ename" ]; do
+    case $ename in
+      .*)
+        ename=${ename#?}
+        erel=${erel}./
+        ;;
+      *)
+        ecomp=${ename%%.*}
+        erel=$erel$ecomp
+        ename=${ename#"$ecomp"}
         ;;
     esac
   done
-  return 1
+  llmcu_locate_config_item epath "events/$erel" || return
+  command eval " $1="'$epath;'"$2="'$erel'
 }
 
 # $1 event name: dot-separated lowercase segments of portable filename
