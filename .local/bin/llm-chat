@@ -648,7 +648,7 @@ read_loop() {
           ;;
       esac
     done 3>"$input_content"
-    [ -s "$text_input" ] && llm-make-mcontent -t <"$text_input" >"$input_content"
+    [ -s "$text_input" ] && llm-make-mcontent -t <"$text_input" >>"$input_content"
 
     if [ -z "$input_end_action" ]; then
       if [ -s "$input_content" ] || [ -s "$llm_chat_pending_items" ]; then
