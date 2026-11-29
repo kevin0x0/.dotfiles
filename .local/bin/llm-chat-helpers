@@ -1,7 +1,37 @@
 #!/bin/sh
 
 opt_token_estimator=
-opt_session_save_options="$opt_session_save_options opt_token_estimator"
+
+opt_summarizer_model=
+opt_summarizer_api_key=
+opt_summarizer_responses_base_url=
+opt_summarizer_instruction_role=
+opt_summarizer_prompt_template=
+opt_summarizer_keep_turns=3
+
+opt_summarizer_split_context=
+opt_summarizer_make_summarizer_input=
+opt_summarizer_summarize=
+
+opt_session_save_options="
+$opt_session_save_options
+
+opt_token_estimator
+
+opt_summarizer_model
+opt_summarizer_responses_base_url
+opt_summarizer_instruction_role
+opt_summarizer_prompt_template
+opt_summarizer_keep_turns
+
+opt_summarizer_split_context
+opt_summarizer_make_summarizer_input
+opt_summarizer_summarize
+"
+
+llmch_unset_secret() {
+  unset opt_summarizer_api_key
+}
 
 llmch_jq_program_extract_text='
 inputs |
@@ -105,4 +135,221 @@ llmch_evaluate_required_options() {
 
   llmch_options_ok=1
   return 0
+}
+
+llmch_make_to_be_summarized_context() {
+  llm-jq -sr \
+    --slurpfile fileidsv "$llmcc_volatile_fileids" \
+    --slurpfile fileidsp "$llmcc_persistent_fileids" \
+    -- '
+      include "summarization-helper";
+      render_by_turn($fileidsv + $fileidsp)' \
+    | tr -d '\000'
+}
+
+llmch_extract_text() {
+  jq -j 'select((.type // "message") == "message") |
+    .content | if type != "array" then [{type:"output_text",text:.}] end |
+    .[] | select(.type == "output_text" or .type == "input_text").text'
+}
+
+llmch_count_system_prompt_lines() {
+  llmch_lines=$(($(
+    cat -- "$llm_chat_system_prompt_base" "$llm_chat_last_summary" | wc -l
+  ))) || return
+  printf "%s\n" "$llmch_lines"
+}
+
+llmch_user_conversation() {
+  llmch_system_prompt_lines=$(llmch_count_system_prompt_lines) || return
+  tail -n +"$((llmch_system_prompt_lines + 1))" <"$llm_chat_conversation"
+}
+
+llmch_default_split_context() {
+  total_turns=$(llm-chat-conversation-slice -c <"$llmch_full_context")
+  keep_turns=${opt_summarizer_keep_turns:-0}
+
+  if [ "$total_turns" -gt 1 ]; then
+    if [ "$keep_turns" -ge "$total_turns" ]; then
+      split_at="$((total_turns / 2))"
+    elif [ "$keep_turns" -eq 0 ]; then
+      split_at=$total_turns
+    else
+      split_at=-$keep_turns
+    fi
+
+    llm-chat-conversation-slice -- 0 "$split_at" \
+      <"$llmch_full_context" >"$llmch_dropped_context"
+    llm-chat-conversation-slice -- "$split_at" \
+      <"$llmch_full_context" >"$llmch_kept_context"
+    return
+  else
+    total_part=$(llm-chat-conversation-slice -cC <"$llmch_full_context")
+    if [ "$total_part" -eq 0 ]; then
+      # Actually, this should not happen.
+      printf "empty user conversation\n" >&2
+      return 1
+    fi
+
+    split_at=$(((total_part + 1) / 2))
+
+    llm-chat-conversation-slice -C -- 0 "$split_at" \
+      <"$llmch_full_context" >"$llmch_dropped_context"
+    llm-chat-conversation-slice -C -- "$split_at" \
+      <"$llmch_full_context" >"$llmch_kept_context"
+  fi
+}
+
+llmch_default_make_summarizer_input() {
+  last_summary_text=$(command tmpfile -p "$llmch_tmpdir") || return
+  dropped_context_text=$(command tmpfile -p "$llmch_tmpdir") || return
+
+  llmch_make_to_be_summarized_context \
+    <"$llmch_dropped_context" >"$dropped_context_text"
+  llmch_extract_text <"$llm_chat_last_summary" >"$last_summary_text"
+
+  prompt_template=$opt_summarizer_prompt_template
+  if [ -z "$prompt_template" ]; then
+    if ! llmcu_locate_config_item prompt_template prompts/default-summarizer.template; then
+      printf "summarizer prompt template not provided and the default prompt is not available\n" >&2
+      return 1
+    fi
+  fi
+
+  if [ ! -f "$prompt_template" ]; then
+    printf "summarizer prompt template doesn't exist or is not a file: %s" \
+      "$prompt_template" >&2
+    return 1
+  fi
+
+  instruction_role=${opt_summarizer_instruction_role:-$opt_instruction_role}
+  [ -n "$instruction_role" ] || instruction_role=developer
+
+  (
+    trap ':' INT
+    stpl \
+      -v context_file="$dropped_context_text" \
+      -v last_summary_file="$last_summary_text" \
+      -- "$prompt_template" \
+      | llm-make-mcontent -t \
+      | llm-make-message -pr "$instruction_role" \
+      >"$llmch_summarizer_input"
+  ) || return
+}
+
+llmch_default_summarize() {
+  summarizer_extra_info=$llmch_tmpdir/extra-info
+  summarizer_response_output=$llmch_tmpdir/response-output
+  summarizer_exitcode_file=$llmch_tmpdir/exitcode
+
+  summarizer_api_key=${opt_summarizer_api_key:-$opt_api_key}
+  summarizer_model=${opt_summarizer_model:-$opt_model}
+  summarizer_base_url=${opt_summarizer_responses_base_url:-$opt_responses_base_url}
+
+  for kvpair in \
+    "api key=$summarizer_api_key" \
+    "model=$summarizer_model" \
+    "base url=$summarizer_base_url"; do
+    key=${kvpair%%=*}
+    value=${kvpair#*=}
+    if [ -z "$value" ]; then
+      printf "%s not provided for summarizer\n" "$key" >&2
+      return 1
+    fi
+  done
+
+  (
+    trap ':' INT
+    llm-responses-api \
+      -sFNk 3 \
+      -i "$llmch_summarizer_input" \
+      -I "$summarizer_extra_info" \
+      -u "$summarizer_base_url" \
+      -m "$summarizer_model" \
+      -r none \
+      -o temperature=0 \
+      -o max-output-tokens=3000 \
+      -- "$summarizer_response_output" - 3<<EOF
+$summarizer_api_key
+EOF
+
+    exitcode=$?
+    printf "%s\n" "$exitcode" >"$summarizer_exitcode_file"
+  ) | llmru_dispatch_render_event "$llm_chat_render_event_fifo"
+
+  read -r exitcode <"$summarizer_exitcode_file" || return
+
+  if [ "$exitcode" -ne 0 ]; then
+    printf "failed to compact context:\n" >&2
+    jq '.incomplete_details // .error' <"$summarizer_extra_info" >&2
+    return 1
+  fi
+
+  llmch_extract_text <"$summarizer_response_output" \
+    | llm-make-mcontent -t \
+    | llm-make-message -pr "$opt_instruction_role" \
+    >"$llmch_this_summary"
+}
+
+llmch_do_compaction() (
+  llmch_tmpdir=$(command tmpfile -d) || exit
+  trap 'rm -rf -- "$llmch_tmpdir"' EXIT
+  trap 'exit 1' TERM QUIT
+  llmch_this_summary=$llmch_tmpdir/this-summary
+  llmch_dropped_context=$llmch_tmpdir/dropped-context
+  llmch_kept_context=$llmch_tmpdir/kept-context
+  llmch_full_context=$llmch_tmpdir/full-context
+  llmch_summarizer_input=$llmch_tmpdir/summarizer-input
+  llmch_tmp=$llmch_tmpdir/tmp
+  for f in \
+    "$llmch_this_summary" \
+    "$llmch_dropped_context" \
+    "$llmch_kept_context" \
+    "$llmch_full_context" \
+    "$llmch_summarizer_input" \
+    "$llmch_tmp"; do
+    : >"$f" || exit
+  done
+
+  # Extract user conversation (with system prompt removed).
+  llmch_user_conversation >"$llmch_full_context" || exit
+  if [ ! -s "$llmch_full_context" ]; then
+    printf "nothing to compact\n" >&2
+    exit 1
+  fi
+
+  # Split the full context into the parts that need to be summarized and the
+  # parts that need to be copied verbatim.
+  llmch_split_context=${opt_summarizer_split_context:-llmch_default_split_context}
+  command eval " $llmch_split_context" || exit
+
+  # Construct the input for the summarizer
+  llmch_make_summarizer_input=${opt_summarizer_make_summarizer_input:-llmch_default_make_summarizer_input}
+  command eval " $llmch_make_summarizer_input" || exit
+
+  # Do summarization
+  llmch_summarize=${opt_summarizer_summarize:-llmch_default_summarize}
+  command eval " $llmch_summarize" || exit
+
+  # Make sure it is formatted in jsonl
+  jq -c -- '.' "$llmch_this_summary" >"$llmch_tmp" || exit
+  cp -- "$llmch_tmp" "$llmch_this_summary" || exit
+
+  # Backup
+  mkdir -p -- "$llmcc_conversation_dir" || exit
+  cp -- "$llmch_full_context" \
+    "$llmcc_conversation_dir/conversation-$llm_chat_compaction_count" || exit
+  cp -- "$llmch_this_summary" \
+    "$llmcc_conversation_dir/summary-$llm_chat_compaction_count" || exit
+
+  # All done, update last summary and construct new conversation
+  cp -- "$llmch_this_summary" "$llm_chat_last_summary"
+  cat -- "$llm_chat_system_prompt_base" "$llmch_this_summary" \
+    "$llmch_kept_context" \
+    >"$llm_chat_conversation"
+)
+
+llmch_compact_context() {
+  llmch_do_compaction || return
+  llm_chat_compaction_count=$((llm_chat_compaction_count + 1))
 }

@@ -1,6 +1,6 @@
 #!/bin/sh
 
-unset opt_api_key
+unset opt_api_key opt_deferred_command
 
 opt_reasoning=none
 opt_stream=
@@ -16,6 +16,9 @@ opt_default_role=user
 opt_instruction_role=developer
 opt_prompt=
 opt_prompt_file=
+
+opt_compaction_threshold=80%
+
 opt_default_tools=
 opt_extra_tools=
 opt_extra_tools_defer_loading=
@@ -35,21 +38,25 @@ opt_session=
 opt_session_writeback=
 opt_use_session_option=1
 opt_session_save_options='
+opt_model
+opt_responses_base_url
+opt_instruction_role
+opt_reasoning
+opt_deferred_command
+opt_model_context_size
+opt_cache_key
 opt_files_base_url
 opt_files_default_purpose
-opt_cache_key
-opt_responses_base_url
-opt_deferred_command
-opt_model
-opt_model_context_size
-opt_instruction_role
+opt_extra_request_args
+
+opt_compaction_threshold
+
 opt_extra_tools_defer_loading
 opt_extra_tools_defer_loading_mode
 opt_extra_tools_description
 opt_extra_tools_parameters
-opt_extra_request_args
+
 opt_session_save_options
-opt_reasoning
 '
 
 opt_command_before_repl=
@@ -194,20 +201,62 @@ if [ -z "$opt_repl_reader" ]; then
   fi'
 fi
 
-llm_chat_color_ansi=
-case $opt_color in
-  auto)
-    [ -t 1 ] && llm_chat_color_ansi=1 || llm_chat_color_ansi=
-    ;;
-  always)
-    llm_chat_color_ansi=1
-    ;;
-  never)
-    llm_chat_color_ansi=
-    ;;
-esac
-
 shift "$((OPTIND - 1))"
+
+llm_chat_update_color_ansi() {
+  llm_chat_color_ansi=
+  case $opt_color in
+    auto)
+      [ -t 1 ] && llm_chat_color_ansi=1 || llm_chat_color_ansi=
+      ;;
+    always)
+      llm_chat_color_ansi=1
+      ;;
+    never)
+      llm_chat_color_ansi=
+      ;;
+  esac
+}
+
+llm_chat_update_render_utils_options() {
+  llmru_opt_color_ansi=$llm_chat_color_ansi
+  llmru_opt_state_dir=$opt_state_dir
+}
+
+llm_chat_update_compaction_threshold() {
+  llm_chat_compaction_threshold=
+
+  case $opt_compaction_threshold in
+    '') llm_chat_compaction_threshold= ;;
+    *%)
+      [ -n "$opt_model_context_size" ] || return
+      llm_chat_percent=${opt_compaction_threshold%'%'}
+      case $llm_chat_percent in
+        [0123456789]|[0123456789][0123456789]|100)
+          llm_chat_compaction_threshold=$((
+            llm_chat_percent * opt_model_context_size / 100))
+          ;;
+        *)
+          printf "bad percentage number: %s\n" "$opt_compaction_threshold" >&2
+          return 1
+          ;;
+      esac
+      ;;
+    *[!0123456789]*)
+      printf "bad threshold: %s\n" "$opt_compaction_threshold" >&2
+      return 1
+      ;;
+    *)
+      llm_chat_compaction_threshold=$opt_compaction_threshold
+      ;;
+  esac
+}
+
+llm_chat_update_vars() {
+  llm_chat_update_color_ansi
+  llm_chat_update_render_utils_options
+  llm_chat_update_compaction_threshold
+}
 
 file_input() {
   evaluate_required_options || return
@@ -430,6 +479,19 @@ check_file_id() {
   update_file_id "$changed"
 }
 
+llm_chat_commit_pending_items() {
+  if [ -n "$1" ]; then
+    llm_chat_last_total_tokens=$1
+  else
+    llm_chat_estimated_pending_tokens=$(llmch_estimate_tokens <"$llm_chat_pending_items") \
+      || llm_chat_estimated_pending_tokens=0
+    llm_chat_last_total_tokens=$((llm_chat_last_total_tokens + llm_chat_estimated_pending_tokens))
+  fi
+
+  cat -- "$llm_chat_pending_items" >>"$llm_chat_conversation"
+  : >"$llm_chat_pending_items"
+}
+
 call_api() (
   set -- \
     -u "$opt_responses_base_url" \
@@ -442,7 +504,7 @@ call_api() (
   [ -n "$opt_mock_api" ] && set -- "$@" -M "$opt_mock_api"
   [ -s "$llm_chat_tool_list" ] && set -- "$@" -T "$llm_chat_tool_list"
 
-  llmru_dispatch_render_event "$render_event_fifo" <"$response_event_output_fifo" &
+  llmru_dispatch_render_event "$llm_chat_render_event_fifo" <"$response_event_output_fifo" &
   # Expand $! to make sure the asynchronous process remain known to
   # current shell execution environment. According to POSIX:
   # 2.9.3.1 Asynchronous AND-OR Lists
@@ -488,7 +550,7 @@ call_tool() {
   (
     tee "$llm_chat_tool_output" <"$transfer_fifo" \
       | llm-render-events \
-      | llmru_dispatch_render_event "$render_event_fifo" &
+      | llmru_dispatch_render_event "$llm_chat_render_event_fifo" &
     pids=$!
 
     trap ':' INT
@@ -508,28 +570,15 @@ EOF
   case $exitcode in
     0|5)
       last_total=$(jq -j '.usage?.total_tokens? | if type == "number" then floor else "" end' <"$llm_chat_response_extra_info_output")
-      commit_pending_items "$last_total"
+      llm_chat_commit_pending_items "$last_total"
       cp -f -- "$llm_chat_tool_output" "$llm_chat_pending_items"
       ;;
     4)
-      commit_pending_items
+      llm_chat_commit_pending_items
       cp -f -- "$llm_chat_tool_output" "$llm_chat_pending_items"
       ;;
   esac
   return "$exitcode"
-}
-
-commit_pending_items() {
-  if [ -n "$1" ]; then
-    llm_chat_last_total_tokens=$1
-  else
-    estimated_pending_tokens=$(llmch_estimate_tokens <"$llm_chat_pending_items") \
-      || estimated_pending_tokens=0
-    llm_chat_last_total_tokens=$((llm_chat_last_total_tokens + estimated_pending_tokens))
-  fi
-
-  cat -- "$llm_chat_pending_items" >>"$llm_chat_conversation"
-  : >"$llm_chat_pending_items"
 }
 
 render_prompter() {
@@ -618,7 +667,7 @@ read_loop() {
       go|add)
         if [ "$input_end_action" = go ] && [ -s "$input_content" ] || [ "$input_end_action" = add ]; then
           llm-make-message -r "$input_message_role" -p <"$input_content" \
-            | tee -a "$llm_chat_pending_items" | llm-render-events | llmru_dispatch_render_event "$render_event_fifo"
+            | tee -a "$llm_chat_pending_items" | llm-render-events | llmru_dispatch_render_event "$llm_chat_render_event_fifo"
         fi
         if [ "$input_end_action" = go ]; then
           llm_chat_next_state=agent-loop-api-call-prepare
@@ -634,6 +683,7 @@ build_env_and_run_hook() {
 
   (
     unset -v opt_api_key
+    llmch_unset_secret
     trap - INT
     . -- "$1"
   )
@@ -655,11 +705,6 @@ build_env_and_run_hook() {
 
 run_hooks() {
   llmcc_run_hooks build_env_and_run_hook "$1"
-}
-
-set_render_utils_options() {
-  llmru_opt_color_ansi=$llm_chat_color_ansi
-  llmru_opt_state_dir=$opt_state_dir
 }
 
 create_state_dir() {
@@ -684,11 +729,12 @@ state_init() {
   : >"$llm_chat_pending_items"
   : >"$llm_chat_tool_output"
   : >"$llm_chat_response_extra_info_output"
+  : >"$llm_chat_last_summary"
   : >"$input_content"
   : >"$text_input"
   : >"$tmp"
 
-  mkfifo -- "$render_event_fifo" || exit
+  mkfifo -- "$llm_chat_render_event_fifo" || exit
   mkfifo -- "$transfer_fifo" || exit
   mkfifo -- "$response_event_output_fifo" || exit
 
@@ -698,17 +744,19 @@ state_init() {
   fi
   llm_chat_gen_tool_list
 
-  if [ -n "$opt_prompt" ]; then
-    llm-make-message -r "$opt_instruction_role" -tE "$opt_prompt" >"$llm_chat_conversation"
-  fi
-
-  if [ -n "$opt_prompt_file" ]; then
-    llm-make-message -r "$opt_instruction_role" -ftE "$opt_prompt_file" >"$llm_chat_conversation"
-  fi
+  {
+    if [ -n "$opt_prompt" ]; then
+      llm-make-message -r "$opt_instruction_role" -tE "$opt_prompt"
+    fi
+    if [ -n "$opt_prompt_file" ]; then
+      llm-make-message -r "$opt_instruction_role" -ftE "$opt_prompt_file"
+    fi
+  } | tee "$llm_chat_system_prompt_base" >"$llm_chat_conversation"
 
   llm_chat_last_total_tokens=0
   llm_chat_last_status=unknown
   llm_chat_last_error_state=
+  llm_chat_compaction_count=0
 }
 
 state_init_from_session() {
@@ -770,6 +818,7 @@ save_session() {
     llm_chat_last_total_tokens \
     llm_chat_last_status \
     llm_chat_last_error_state \
+    llm_chat_compaction_count \
     >"$dumped_session_data"
 
   cp -PR -- "$opt_state_dir" "$saved_as" || return
@@ -781,10 +830,12 @@ set_session_vars() {
   llm_chat_tool_output=$opt_state_dir/tool-output
   input_content=$opt_state_dir/input-content
   text_input=$opt_state_dir/text-input
-  render_event_fifo=$opt_state_dir/render-event-fifo
+  llm_chat_render_event_fifo=$opt_state_dir/render-event-fifo
   transfer_fifo=$opt_state_dir/transfer-fifo
   response_event_output_fifo=$opt_state_dir/response-event-output-fifo
   llm_chat_response_extra_info_output=$opt_state_dir/response-extra-info-output
+  llm_chat_system_prompt_base=$opt_state_dir/system-prompt-base
+  llm_chat_last_summary=$opt_state_dir/last-conversation-summary
   dumped_session_option=$opt_state_dir/dumped-session-option
   dumped_session_data=$opt_state_dir/dumped-session-data
   tmp=$opt_state_dir/tmp
@@ -797,6 +848,26 @@ set_session_vars() {
   llm_chat_tool_list=$llmcc_tool_list
   llm_chat_default_tool_set=$llmcc_default_tool_name_list
   llm_chat_extra_tool_set=$llmcc_extra_tool_name_list
+}
+
+llm_chat_compact_context() {
+  llmch_evaluate_required_options || return
+  llmch_compact_context || return
+  llm_chat_estimated_tokens=$(llmch_estimate_tokens <"$llm_chat_conversation") \
+    || llm_chat_estimated_tokens=0
+  llm_chat_last_total_tokens=$llm_chat_estimated_tokens
+}
+
+llm_chat_show_conversation() {
+  {
+    if [ -n "$3" ]; then
+      cat <"$llm_chat_conversation"
+    else
+      llmch_user_conversation
+    fi
+  } | llm-chat-conversation-slice -- "$1" "$2" \
+    | llm-render-events \
+    | llmru_dispatch_render_event "$llm_chat_render_event_fifo"
 }
 
 cleanup() {
@@ -821,24 +892,24 @@ else
 fi
 
 set_session_vars
-set_render_utils_options
 
 if [ -n "$opt_session" ] && [ -e "$opt_session" ]; then
   state_init_from_session || exit
-  if [ -n "$opt_show_conversation_on_startup" ]; then
-    start_index=${opt_show_conversation_on_startup%%[[:space:]]*}
-    end_index=
-    case $opt_show_conversation_on_startup in
-      *[[:space:]]*)
-        end_index=${opt_show_conversation_on_startup##*[[:space:]]}
-        ;;
-    esac
-    llm-chat-conversation-slice -- \
-      "$start_index" "$end_index" <"$llm_chat_conversation" \
-      | llm-render-events | llmru_dispatch_render_event "$render_event_fifo"
-  fi
 else
   state_init
+fi
+
+llm_chat_update_vars
+
+if [ -n "$opt_show_conversation_on_startup" ]; then
+  start_index=${opt_show_conversation_on_startup%%[[:space:]]*}
+  end_index=
+  case $opt_show_conversation_on_startup in
+    *[[:space:]]*)
+      end_index=${opt_show_conversation_on_startup##*[[:space:]]}
+      ;;
+  esac
+  llm_chat_show_conversation "$start_index" "$end_index"
 fi
 
 pending_input=
@@ -869,8 +940,12 @@ while :; do
         printf "%s\n" "some file ids expired and failed to retrieve a new one" >&2
         llm_chat_next_state=agent-loop-failure
       else
-        [ -s "$llm_chat_pending_items" ] && commit_pending_items
         llm_chat_next_state=agent-loop-api-call
+        [ -s "$llm_chat_pending_items" ] && llm_chat_commit_pending_items
+        if [ -n "$llm_chat_compaction_threshold" ] \
+          && [ "$llm_chat_last_total_tokens" -gt "$llm_chat_compaction_threshold" ]; then
+          llm_chat_compact_context || llm_chat_next_state=agent-loop-failure
+        fi
       fi
       ;;
     agent-loop-api-call)
@@ -931,7 +1006,7 @@ while :; do
     agent-loop-success)
       llm_chat_last_status=success
       llm_chat_next_state=agent-loop-end
-      [ -s "$llm_chat_pending_items" ] && commit_pending_items
+      [ -s "$llm_chat_pending_items" ] && llm_chat_commit_pending_items
       ;;
     agent-loop-failure)
       llm_chat_last_status=failure
@@ -961,7 +1036,7 @@ while :; do
         agent-loop-tool-call)
           ;;
       esac
-      [ -n "$should_commit" ] && commit_pending_items
+      [ -n "$should_commit" ] && llm_chat_commit_pending_items
       ;;
     end)
       if [ -n "$opt_session_writeback" ]; then

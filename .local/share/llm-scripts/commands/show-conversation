@@ -4,14 +4,13 @@ shift
 
 case ${1#-} in
   *[!0123456789]*)
-    set -- "" "$2"
+    set -- "" "" "$1"
     ;;
 esac
 case ${2#-} in
   *[!0123456789]*)
-    set -- "$1" ""
+    set -- "$1" "" "$2"
     ;;
 esac
-llm-chat-conversation-slice -- "$1" "$2" <"$llm_chat_conversation" \
-  | llm-render-events \
-  | llmru_dispatch_render_event "$render_event_fifo"
+
+llm_chat_show_conversation "$@"

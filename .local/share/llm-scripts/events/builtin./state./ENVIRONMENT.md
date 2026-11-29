@@ -53,9 +53,7 @@ entry.
   color: "1" when enabled, empty when not. Hooks run in a subshell,
   so changing it does not affect the session.
 - llm_chat_last_total_tokens: an estimate of the number of tokens in
-  llm_chat_conversation. It is 0 at session start (the initial
-  conversation is not counted) and is corrected from the API usage
-  after the first API call; hooks must always treat it as an estimate,
+  llm_chat_conversation. Hooks must always treat it as an estimate,
   never as an exact count. It is saved and restored with the session.
 - llm_chat_last_status: the outcome of the last agent turn: "success",
   "failure", "interrupted", or "unknown" (before the first turn). It

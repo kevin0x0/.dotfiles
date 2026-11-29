@@ -1,0 +1,5 @@
+# vim: ft=sh
+
+shift
+
+llm_chat_compact_context

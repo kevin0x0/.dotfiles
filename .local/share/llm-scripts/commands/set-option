@@ -11,4 +11,5 @@ if [ "$#" -eq 0 ]; then
   return 0
 fi
 
-command eval "opt_$(printf "%s" "$1" | tr -- '-' '_')="'$2'
+command eval "opt_$(printf "%s" "$1" | tr -- '-' '_')="'$2' \
+  && llm_chat_update_vars

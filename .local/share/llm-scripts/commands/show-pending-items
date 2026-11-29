@@ -2,4 +2,5 @@
 
 shift
 
-llm-render-events <"$llm_chat_pending_items" | llmru_dispatch_render_event "$render_event_fifo"
+llm-render-events <"$llm_chat_pending_items" \
+  | llmru_dispatch_render_event "$llm_chat_render_event_fifo"

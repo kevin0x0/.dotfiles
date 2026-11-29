@@ -1,10 +1,14 @@
 #!/bin/sh
 
 opt_count=
-while getopts "c" opt; do
+opt_split_by_call=
+while getopts "cC" opt; do
   case $opt in
     c)
       opt_count=1
+      ;;
+    C)
+      opt_split_by_call=1
       ;;
     \?)
       exit 2
@@ -13,38 +17,20 @@ while getopts "c" opt; do
 done
 shift "$((OPTIND - 1))"
 
-jq_program='
-def add($item):
-  if (length) == 0 then
-    [
-      {
-        msgs:[$item],
-        still_prompt:$item.type == "message" and $item.role != "assistant",
-      }
-    ]
-  elif $item.type != "message" then
-    .[-1].msgs += [$item] | .[-1].still_prompt = false
-  elif $item.role == "assistant" then
-    .[-1].msgs += [$item] | .[-1].still_prompt = false
-  elif .[-1].still_prompt then
-    .[-1].msgs += [$item]
-  else
-    . += [{msgs:[$item], still_prompt:true}]
-  end;
-
-reduce inputs as $item ([]; add($item)) |
+[ -n "$opt_count" ] && opt_count=true || opt_count=false
+[ -n "$opt_split_by_call" ] && opt_split_by_call=true || opt_split_by_call=false
+llm-jq -cs \
+  --argjson begin "${1:-null}" \
+  --argjson end "${2:-null}" \
+  --argjson opt_count "$opt_count" \
+  --argjson opt_split_by_call "$opt_split_by_call" '
+  include "conversation-helper";
+  group_by_turn |
+  if $opt_split_by_call then map(split_by_call[]) end |
   [$begin // 0, $end // length] as [$begin, $end] |
   .[$begin:$end] |
   if $opt_count then
     length
   else
-    .[].msgs[]
-  end
-'
-
-[ -n "$opt_count" ] && opt_count=true || opt_count=false
-jq -cn \
-  --argjson begin "${1:-null}" \
-  --argjson end "${2:-null}" \
-  --argjson opt_count "$opt_count" \
-  -- "$jq_program"
+    .[][]
+  end'
