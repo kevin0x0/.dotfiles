@@ -8,7 +8,7 @@
   fi
 
   list_options() {
-    for f in "$1/call" "$1/source"; do
+    for f in "$1/call"; do
       [ -f "$f" ] || continue
       sed -n '/opt_/{s/^.*opt_\([[:alnum:]_]*\).*$/\1/; s/_/-/g; p;}' <"$f" \
         | sort -u

@@ -98,22 +98,15 @@ call() {
     set -- "${execpath%/*}" "$@"
     # Allow interruption
     trap ':' INT
-    case $execpath in
-      */source)
-        (. -- "$execpath")
-        ;;
-      */call)
-        if [ -x "$execpath" ]; then
-          "$execpath" "$@"
-        elif [ -r "$execpath" ]; then
-          sh -- "$execpath" "$@"
-        else
-          printf "%s is neither executable nor readable\n" "$execpath" >&2
-          printf "%s\n" 'this tool neither executable nor readable' >"$errmsg"
-          false
-        fi
-        ;;
-    esac
+    if [ -x "$execpath" ]; then
+      "$execpath" "$@"
+    elif [ -r "$execpath" ]; then
+      (. -- "$execpath")
+    else
+      printf "%s is neither executable nor readable\n" "$execpath" >&2
+      printf "%s\n" 'this tool neither executable nor readable' >"$errmsg"
+      false
+    fi
     call_exit=$?
     trap '' INT
   fi
@@ -204,16 +197,8 @@ find_and_call() {
   esac
 
   execpath=
-  set_execpath() {
-    for path in "$1/${execprefix}call" "$1/${execprefix}source"; do
-      [ -f "$path" ] || continue
-      execpath=$path
-      return 0
-    done
-    return 1
-  }
-
-  llmcu_for_config_item "tools/$name" set_execpath
+  llmcu_locate_config_item execpath "tools/$name/${execprefix}call"
+  [ -f "$execpath" ] || execpath=
 
   while IFS= read -r argpart; do
     case $argpart in
