@@ -13,14 +13,14 @@ done
 shift "$((OPTIND - 1))"
 
 print_toolname() {
-  set -- "${1%"${1##*[!/]}"}"
+  set -- "${llmcu_config_item%"${llmcu_config_item##*[!/]}"}"
   printf "%s\n" "${1##*/}"
   return 1
 }
 
 print_tree() {
-  set -- "${1#"$llmcu_dir/tooltree"}" "$1"
-  if [ -d "$2" ]; then
+  set -- "${llmcu_config_item#"$llmcu_dir/tooltree"}"
+  if [ -d "$llmcu_config_item" ]; then
     printf "%s\n" "${1%/}/"
   else
     printf "%s\n" "$1"
@@ -29,14 +29,14 @@ print_tree() {
 }
 
 print_toolname_in_tree() {
-  [ -f "$1" ] && printf "%s\n" "${1##*/}"
+  [ -f "$llmcu_config_item" ] && printf "%s\n" "${llmcu_config_item##*/}"
   return 1
 }
 
 expand_2asterisk_glob() {
   dir=$(normpath -R -- "$llmcu_dir/tooltree")
   llmcu_dir="${dir%/tooltree}"
-  glob-expand -nb "$3" -- "$2" \
+  glob-expand -nb "$llmcu_config_item" -- "$2" \
     | xargs -r0 -- sh -c '
         dir=$1; shift
         for f; do
@@ -44,7 +44,8 @@ expand_2asterisk_glob() {
         done
       ' sh "$dir" \
     | while IFS= read -r line; do
-        "$1" "$dir$line"
+        llmcu_config_item=$dir$line
+        "$@"
       done
   return 1
 }
@@ -86,7 +87,7 @@ expand_toolspec() {
                   llmcu_for_config_item "tooltree/" expand_2asterisk_glob "$callback" "$pattern"
                   ;;
                 *)
-                  llmcu_match_config_item "tooltree/$pattern" "$callback"
+                  llmcu_match_config_item "tooltree/${pattern#/}" "$callback"
                   ;;
               esac
               ;;

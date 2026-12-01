@@ -536,8 +536,8 @@ sub_list_refs() {
   [ "$1" = "--" ] && shift
 
   do_find() {
-    find -L -- "$1" \( -type f -o -type l \) -print0 \
-      | jq --arg prefix "$1" -Rsr \
+    find -L -- "$llmcu_config_item" \( -type f -o -type l \) -print0 \
+      | jq --arg prefix "$llmcu_config_item" -Rsr \
           'split("\u0000")[] | ltrimstr($prefix) | select(length != 0)'
     return 1
   }

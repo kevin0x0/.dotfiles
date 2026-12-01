@@ -5,7 +5,8 @@ shift
 if [ "$#" -eq 0 ]; then
   (
     print() {
-      [ -f "$1" ] && printf "%s\n" "${1#"$llmcu_dir/renderers/"}"
+      [ -f "$llmcu_config_item" ] \
+        && printf "%s\n" "${llmcu_config_item#"$llmcu_dir/renderers/"}"
       return 1
     }
     llmcu_match_config_item "renderers/*" print | sort -u

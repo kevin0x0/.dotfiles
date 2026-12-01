@@ -62,7 +62,7 @@ llmcu_match_item_in_datadirs() {
     llmcu_dir=${llmcu_dir:-$PWD}/llm-scripts
     for llmcu_config_item in "$llmcu_dir"/$llmcu_pattern; do
       [ -e "$llmcu_config_item" ] || continue
-      "$@" "$llmcu_config_item" && return
+      "$@" && return
     done
     llmcu_paths=${llmcu_paths#*:}
   done
@@ -76,7 +76,7 @@ llmcu_match_config_item() {
     [ -n "$llmcu_dir" ] || continue
     for llmcu_config_item in "$llmcu_dir"/$llmcu_pattern; do
       [ -e "$llmcu_config_item" ] || continue
-      "$@" "$llmcu_config_item" && return
+      "$@" && return
     done
   done
   llmcu_match_item_in_datadirs "$llmcu_pattern" "$@"
@@ -91,7 +91,8 @@ llmcu_for_item_in_datadirs() {
     llmcu_dir=${llmcu_paths%%:*}
     llmcu_dir=${llmcu_dir:-$PWD}/llm-scripts
     if [ -e "$llmcu_dir/$llmcu_item" ]; then
-      "$@" "$llmcu_dir/$llmcu_item" && return
+      llmcu_config_item=$llmcu_dir/$llmcu_item
+      "$@" && return
     fi
     llmcu_paths=${llmcu_paths#*:}
   done
@@ -106,7 +107,7 @@ llmcu_for_config_item() {
     [ -n "$llmcu_dir" ] || continue
     for llmcu_config_item in "$llmcu_dir/$llmcu_item"; do
       if [ -e "$llmcu_config_item" ]; then
-        "$@" "$llmcu_config_item" && return
+        "$@" && return
       fi
     done
   done
@@ -117,7 +118,7 @@ llmcu_source_configfile() {
   case $1 in
     @*)
       do_source() {
-        command . -- "$1"
+        command . -- "$llmcu_config_item"
         return 0
       }
 
@@ -134,7 +135,7 @@ llmcu_source_configfile() {
 llmcu_locate_config_item() {
   llmcu_location=
   set_location() {
-    llmcu_location=$1
+    llmcu_location=$llmcu_config_item
   }
   llmcu_for_config_item "$2" set_location
 

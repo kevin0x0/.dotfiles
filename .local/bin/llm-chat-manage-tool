@@ -150,7 +150,7 @@ sub_describe() {
 
 list_with_summary() {
   cat_summary() {
-    [ -f "$1" ] && cat -- "$1"
+    [ -f "$llmcu_config_item" ] && cat -- "$llmcu_config_item"
   }
 
   while IFS= read -r toolspec; do
@@ -283,14 +283,14 @@ sub_doc() {
   validate_docpath "$@" || return
 
   cat_doc() {
-    if [ -f "$1" ]; then
+    if [ -f "$llmcu_config_item" ]; then
       if [ -n "$opt_json" ]; then
         jq -Rsc \
           --arg path "$docpath" -- \
-          '{docpath:$path,content:.}' "$1"
+          '{docpath:$path,content:.}' "$llmcu_config_item"
       else
         printf "%s:%s\n" "$name" "$docpath"
-        cat -- "$1"
+        cat -- "$llmcu_config_item"
       fi
       return 0
     fi
@@ -318,21 +318,21 @@ sub_listdoc() {
   case $# in
     0)
       print_all() {
-        find "$1/." ! -name . -exec sh -c '
+        find "$llmcu_config_item/." ! -name . -exec sh -c '
           prefix="$1"
           shift
           for f; do
             [ -d "$f" ] && f=${f%/}/
             printf "%s\n" "${f#"$prefix"}"
           done
-        ' sh "$1/./" {} +
+        ' sh "$llmcu_config_item/./" {} +
       }
       llmcu_for_config_item "tools/$name/doc/" print_all
       ;;
     *)
       validate_globpattern "$@" || return
       print_docs() {
-        [ -d "$1" ] && set -- "${1%/}/"
+        [ -d "$llmcu_config_item" ] && set -- "${llmcu_config_item%/}/"
         printf "%s\n" "${1#"$llmcu_dir/tools/$name/doc/"}"
         return 1
       }

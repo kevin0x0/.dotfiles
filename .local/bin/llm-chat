@@ -179,7 +179,7 @@ if [ -z "$opt_repl_reader" ] && [ -z "$opt_repl_reader_ignore" ]; then
     builtin_completion=${XDG_DATA_HOME:-$HOME/.local/share}/llm-scripts/chat/completion
     if [ ! -e "$opt_state_dir/tmp.completions" ]; then
       print_cmdname() {
-        set -- "${1%"${1##*[!/]}"}"
+        set -- "${llmcu_config_item%"${llmcu_config_item##*[!/]}"}"
         printf "@%s\n" "${1##*/}"
         return 1
       }
