@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "properties": {
+    "pattern": {
+      "type": "string",
+      "description": "Space separated glob pattern list; the tools of the extra tool set whose name or category tree path matches are described. With no pattern, nothing is described. The matching semantics are in the tool description."
+    }
+  }
+}

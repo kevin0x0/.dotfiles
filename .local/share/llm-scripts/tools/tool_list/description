@@ -1,0 +1,40 @@
+# Synopsis
+
+List the tools of the session's tool sets, or of the whole catalog.
+
+# Tool sets
+
+The tools of a session form three sets: the default tool set (loaded
+with full signatures when the session starts; usually small), the extra
+tool set (loaded with stub signatures), and the enabled tool set (their
+union, exactly the tools you can see in your tool list). This tool lists
+the extra tool set by default; set "enabled" for the enabled set, or
+"whole_catalog" for the whole catalog (including tools unavailable in
+the session).
+
+# Operation
+
+List the tools matching "pattern" (all of them when "pattern" is
+omitted). "enabled" and "whole_catalog" can not be used together (an
+error). "with_summary" adds a short summary to each entry; "start_index"
+and "count" page the result (see the tool's document).
+
+# Patterns
+
+Space separated glob patterns; an entry matches when it matches any of
+them. "**" matches any number of path components. Patterns without "/"
+match tool names; patterns containing "/" match paths in the category
+tree (directory entries end with "/"), and a pattern starting with "/"
+matches from the category tree root. A word starting with "#" names a
+tool preset. Full pattern recipes are in the tool's document.
+
+# Returns
+
+A JSON object: {"list": [{"name" or "path": ..., "summary"?: ...}, ...],
+"total": <n>, "start_index": <n>, "count": <n>} on success, or
+{"error": <reason>} on failure.
+
+# Notes
+
+Use "tool_describe" to retrieve a stub tool's full signature, and the
+"doc" tool to read the tools' documents.

@@ -1,0 +1,46 @@
+#!/bin/sh
+
+statedir=$2
+. -- llm-tool-utils
+
+llmtu_output_json=1
+
+cleanup() {
+  [ -n "$tmpdir" ] && rm -rf -- "$tmpdir"
+  if [ -n "$1" ]; then
+    trap - "$1"
+    kill -"$1" "$$"
+  fi
+}
+trap 'cleanup' EXIT
+for sig in INT TERM QUIT; do
+  trap "cleanup $sig" "$sig"
+done
+
+tmpdir=
+tmpdir=$(tmpfile -d) || exit 1
+outfile=$tmpdir/stdout
+errfile=$tmpdir/stderr
+
+{
+  read -r pattern && read -r dummy
+} <<EOF || llmtu_bad_argument "invalid JSON"
+$(llm-jq -r '
+  include "parse-arguments";
+  (.pattern | parse_simple_string), null')
+EOF
+
+set -- -jd "$statedir" describe
+[ "$pattern" ] && set -- "$@" -- "$pattern"
+
+llm-chat-manage-tool "$@" >"$outfile" 2>"$errfile"
+exitcode=$?
+if [ "$exitcode" -eq 0 ]; then
+  llm-make-mcontent -ft -- "$outfile"
+elif [ -s "$errfile" ]; then
+  jq -Rsc '{error:rtrimstr("\n")}' "$errfile" \
+    | llm-make-mcontent -t
+else
+  llm-make-mcontent -t '{"error":"failed"}'
+fi
+exit 0

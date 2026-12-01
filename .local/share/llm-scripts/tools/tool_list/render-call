@@ -1,0 +1,31 @@
+#!/bin/sh
+
+. llm-tool-render-utils
+
+llmtr_parse_options "" "$@"
+
+jq -Rsr '
+try (
+  fromjson |
+    if .enabled then
+      "listing enabled tools"
+    elif .whole_catalog then
+      "listing all tools matching " + (.pattern // "*" | tostring)
+    else
+      "listing extra tools matching " + (.pattern // "*" | tostring)
+    end
+) catch (
+  "error: bad argument"
+)
+' | {
+  IFS= read -r line
+  printf "%s\n" "$line" | llmtr_run_on_color llmtr_color_pattern \
+    '1' '36;1' '^listing (all|extra|enabled) tools( matching)?' '&' \
+    '1' '31;1' '^error:' '&'
+
+  while IFS= read -r line; do
+    printf "%s\n" "$line"
+  done \
+    | llmtr_run_filter_on_color llmtr_filter_color_line '33' \
+    | llmtr_render_lines
+}

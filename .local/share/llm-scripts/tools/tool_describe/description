@@ -1,0 +1,34 @@
+# Synopsis
+
+Retrieve the full signature of tools in the extra tool set.
+
+# Tool sets
+
+Tools in the extra tool set are loaded with stub signatures: a
+placeholder description and empty parameters. Use this tool to retrieve
+a tool's full signature before calling it. The default tool set is
+already fully visible, and tools outside the extra tool set can not be
+described.
+
+# Operation
+
+Describe the tools of the extra tool set matching "pattern"; with no
+"pattern", nothing is described. The returned signature is the target
+tool's own: when calling it, use the target tool's name and the returned
+parameters, not this tool's.
+
+# Patterns
+
+Space separated glob patterns; a tool matches when it matches any of
+them. "**" matches any number of path components. Patterns without "/"
+match tool names, with "/" match paths in the category tree. A word
+starting with "#" names a tool preset.
+
+# Returns
+
+A JSON object: {"described": <n>, "tools": [...]} on success, or
+{"error": <reason>} on failure.
+
+# Notes
+
+Read a tool's documents with the "doc" tool.

@@ -22,11 +22,11 @@ pathname containing them must be passed exactly as given.
 
 The orchestration is a JSON Lines document, one JSON value per line;
 each line describes one user turn. Its grammar is documented in the
-tool documentation (read it with the manage_tools tool's "doc"
-operation). In short, a line is {"input": [...], "output": [...]}:
-"input" is an array of input content items, and "output" is an array of
-response objects, each with an optional "status" and an "output" array
-of output items. The last response must terminate the agent loop,
+tool documentation (read it using the `doc` tool with entry
+`debug_hook:README.md`). In short, a line is {"input": [...], "output":
+[...]}: "input" is an array of input content items, and "output" is an
+array of response objects, each with an optional "status" and an "output"
+array of output items. The last response must terminate the agent loop,
 otherwise the orchestration is rejected.
 
 # Approval

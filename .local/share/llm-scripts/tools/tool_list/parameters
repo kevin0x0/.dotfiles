@@ -1,0 +1,32 @@
+{
+  "type": "object",
+  "properties": {
+    "pattern": {
+      "type": "string",
+      "description": "Space separated glob pattern list. Optional. The matching semantics are in the tool description."
+    },
+    "whole_catalog": {
+      "type": "boolean",
+      "description": "When true, list the whole catalog instead of the extra tool set, including tools that are not available in the session."
+    },
+    "enabled": {
+      "type": "boolean",
+      "description": "When true, list the enabled tool set (the default and the extra set together) instead of the extra set only. \"pattern\" does not apply."
+    },
+    "with_summary": {
+      "type": "boolean",
+      "description": "When true, include a short summary in each entry.",
+      "default": false
+    },
+    "start_index": {
+      "type": "integer",
+      "description": "The index of the starting output item. A negative value is treated as 0.",
+      "default": 0
+    },
+    "count": {
+      "type": "integer",
+      "description": "The maximum number of output items. A negative value means all the remaining items.",
+      "default": 20
+    }
+  }
+}

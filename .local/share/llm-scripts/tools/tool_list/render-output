@@ -1,0 +1,42 @@
+#!/bin/sh
+
+. llm-tool-render-utils
+llmtr_parse_options "" "$@"
+
+jq -r '
+select(.type == "input_text").text |
+try (
+  fromjson |
+  if .error != null then
+    "tool_list error",
+    .error
+  elif .list != null then
+    "listed tools" + (
+      if .list[0] | type == "object" and has("summary") then
+        " with summary"
+      else
+        ""
+      end
+    ),
+    (.list[] | .path // .name)
+  else
+    ""
+  end
+) catch (
+  "error",
+  "bad output"
+)
+' | {
+  IFS= read -r line
+  color=33
+  case $line in
+    "tool_list error") color=31 ;;
+  esac
+  printf "%s\n" "$line" | llmtr_run_on_color llmtr_color_pattern \
+    '1' '36;1' '^(listed tools|listed tools with summary)' '&' \
+    '1' '31;1' '^tool_list error' '&'
+
+  llmtr_complete_newline \
+    | llmtr_run_filter_on_color llmtr_filter_color_line "$color" \
+    | llmtr_render_lines
+}

@@ -1,0 +1,44 @@
+# Synopsis
+
+Enable or disable tools in the session's extra tool set.
+
+# Tool sets
+
+The extra tool set holds tools beyond the default set. "enable" adds
+tools to it, "disable" removes tools from it; the default tool set is
+not affected.
+
+# Operation
+
+- "enable": add the tools matching "pattern" to the extra tool set.
+- "disable": remove the tools matching "pattern" from the extra tool set.
+
+Do not use this tool, and do not consider using it, unless the user
+explicitly asks for it. Tools that are not affected (do not exist, or
+are already in the target state) are ignored, producing an empty result
+rather than an error.
+
+# Approval
+
+"enable" and "disable" require the user's approval; in non-interactive
+sessions they are rejected unless automatic approval is configured. When
+rejected, the result is {"rejected": <reason>}.
+
+# Patterns
+
+Space separated glob patterns; a tool matches when it matches any of
+them. "**" matches any number of path components. Patterns without "/"
+match tool names, with "/" match paths in the category tree. A word
+starting with "#" names a tool preset.
+
+# Returns
+
+A JSON object: enable returns {"added_tools": [...], "count": <n>},
+disable returns {"removed_tools": [...], "count": <n>}; on failure
+{"error": <reason>}, or {"rejected": <reason>} when the approval is
+rejected.
+
+# Notes
+
+After enabling a tool, use "tool_describe" to retrieve its full
+signature when the session loads extra tools as stubs.

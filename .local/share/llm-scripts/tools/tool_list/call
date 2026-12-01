@@ -1,0 +1,67 @@
+#!/bin/sh
+
+statedir=$2
+. -- llm-tool-utils
+
+llmtu_output_json=1
+
+cleanup() {
+  [ -n "$tmpdir" ] && rm -rf -- "$tmpdir"
+  if [ -n "$1" ]; then
+    trap - "$1"
+    kill -"$1" "$$"
+  fi
+}
+trap 'cleanup' EXIT
+for sig in INT TERM QUIT; do
+  trap "cleanup $sig" "$sig"
+done
+
+tmpdir=
+tmpdir=$(tmpfile -d) || exit 1
+outfile=$tmpdir/stdout
+errfile=$tmpdir/stderr
+
+{
+  read -r pattern \
+    && read -r whole_catalog \
+    && read -r enabled \
+    && read -r with_summary \
+    && read -r start_index \
+    && read -r count
+} <<EOF || llmtu_bad_argument "invalid JSON"
+$(llm-jq -r '
+  include "parse-arguments";
+  (.pattern | parse_simple_string),
+  (.whole_catalog, .enabled, .with_summary | parse_boolean),
+  (.start_index | parse_integer(0)),
+  (.count | parse_integer(20))')
+EOF
+
+if [ -n "$enabled" ] && [ -n "$whole_catalog" ]; then
+  llmtu_error "bad argument: enabled and whole_catalog can not be used together"
+fi
+if [ -n "$enabled" ] && [ -n "$pattern" ]; then
+  llmtu_error "bad argument: pattern can not be used with enabled"
+fi
+
+set -- -jd "$statedir" list -i "$start_index" -c "$count"
+[ -n "$with_summary" ] && set -- "$@" -s
+if [ -n "$enabled" ]; then
+  set -- "$@" -e
+elif [ -n "$whole_catalog" ]; then
+  set -- "$@" -E
+fi
+[ -n "$pattern" ] && set -- "$@" -- "$pattern"
+
+llm-chat-manage-tool "$@" >"$outfile" 2>"$errfile"
+exitcode=$?
+if [ "$exitcode" -eq 0 ]; then
+  llm-make-mcontent -ft -- "$outfile"
+elif [ -s "$errfile" ]; then
+  jq -Rsc '{error:rtrimstr("\n")}' "$errfile" \
+    | llm-make-mcontent -t
+else
+  llm-make-mcontent -t '{"error":"failed"}'
+fi
+exit 0

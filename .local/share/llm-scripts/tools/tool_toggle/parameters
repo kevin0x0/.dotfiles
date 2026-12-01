@@ -1,0 +1,21 @@
+{
+  "type": "object",
+  "properties": {
+    "operation": {
+      "type": "string",
+      "enum": [
+        "enable",
+        "disable"
+      ],
+      "description": "The operation to perform: \"enable\" adds tools to the extra tool set, \"disable\" removes them."
+    },
+    "pattern": {
+      "type": "string",
+      "description": "Space separated glob pattern list; the tools matching it are enabled or disabled. Required. The matching semantics are in the tool description."
+    }
+  },
+  "required": [
+    "operation",
+    "pattern"
+  ]
+}

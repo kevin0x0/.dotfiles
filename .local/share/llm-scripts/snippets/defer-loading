@@ -8,8 +8,8 @@ case ${opt_extra_tools_defer_loading_mode:-inject} in
     llm_snippets_toolname=_builtin_tool_search
     ;;
   inject)
-    llm_snippets_toolname=manage_tools
-    opt_extra_tools_description='"[deferred] describe { $name } with manage_tools, then call this tool using the parameters you get."'
+    llm_snippets_toolname=#tool-defer-loading
+    opt_extra_tools_description='"[deferred] describe { $name } with tool_describe, then call this tool using the parameters you get."'
     ;;
   *)
     return ;;
