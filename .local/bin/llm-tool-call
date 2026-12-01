@@ -95,11 +95,13 @@ call() {
     printf "%s\n" 'can not find this tool' >"$errmsg"
     call_exit=1
   else
+    llm_tool_call_tmpdir=$statedir/tmp/$seq
+    mkdir -p -- "$llm_tool_call_tmpdir"
     set -- "${execpath%/*}" "$@"
     # Allow interruption
     trap ':' INT
     if [ -x "$execpath" ]; then
-      "$execpath" "$@"
+      llm_tool_call_tmpdir=$llm_tool_call_tmpdir "$execpath" "$@"
     elif [ -r "$execpath" ]; then
       (. -- "$execpath")
     else
@@ -228,6 +230,7 @@ statedir=
 statedir=$(tmpfile -d)
 tool_input=$statedir/tool-input
 errmsg=$statedir/errmsg
+
 trap 'cleanup' EXIT
 trap 'cleanup TERM' TERM
 trap 'cleanup QUIT' QUIT
@@ -263,6 +266,7 @@ filterout='{
 
 jq -rc --argjson filterout "$filterout" "$jq_program" <&3 \
   | {
+      seq=0
       server_side_tool_call_exists=
       while read -r type && read -r id && read -r toolname; do
         if [ "$toolname" = "server_side@" ]; then
@@ -270,6 +274,7 @@ jq -rc --argjson filterout "$filterout" "$jq_program" <&3 \
           continue
         fi
         find_and_call "$type" "$id" "$toolname" "$@" || notify-state "$failure_state"
+        seq=$((seq + 1))
       done
 
       if notify-state -t "$interruption_state" "$failure_state"; then
