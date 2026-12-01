@@ -29,7 +29,6 @@ approval_out=$tmpdir/approval-out
 {
   read -r op \
     && read -r event \
-    && read -r entry \
     && read -r what \
     && read -r mode \
     && read -r append \
@@ -38,16 +37,15 @@ approval_out=$tmpdir/approval-out
     && read -r output_file \
     && read -r source \
     && read -r name \
-    && read -r docpaths \
     && read -r files
 } <<EOF || llmtu_bad_argument "invalid JSON"
 $(tee -- "$argfile" | llm-jq -r '
   include "parse-arguments";
-  (.operation, .event, .entry, .what // "hooks", .mode // "command" |
+  (.operation, .event, .what // "hooks", .mode // "command" |
     parse_simple_string),
   (.append, .with_summary | parse_boolean),
   (.pattern, .output_file, .source, .name | parse_string),
-  (.docpaths, .files | parse_string_array)')
+  (.files | parse_string_array)')
 EOF
 
 llmtu_eval_string pattern
@@ -56,9 +54,9 @@ llmtu_eval_string source
 llmtu_eval_string name
 
 case $op in
-  create|remove|install|list|doc|hook-dump|hook-source|log-dump) ;;
+  create|remove|install|list|hook-dump|hook-source|log-dump) ;;
   *)
-    llm-make-mcontent -t -- '{"error":"bad argument: operation must be create, remove, install, list, doc, hook-dump, hook-source or log-dump"}'
+    llm-make-mcontent -t -- '{"error":"bad argument: operation must be create, remove, install, list, hook-dump, hook-source or log-dump"}'
     exit 0
     ;;
 esac
@@ -154,19 +152,7 @@ case $op in
         [ -n "$with_summary" ] && set -- "$@" -s
         [ -n "$pattern" ] && set -- "$@" -- "$pattern"
         ;;
-      docs)
-        if [ -z "$entry" ]; then
-          llm-make-mcontent -t -- '{"error":"bad argument: entry is not given or is empty"}'
-          exit 0
-        fi
-        set -- "$@" -- "$entry"
-        [ -n "$pattern" ] && set -- "$@" "$pattern"
-        ;;
     esac
-    ;;
-  doc)
-    command eval 'set -- "$@" -- '"$docpaths" \
-      || llmtu_bad_argument "invalid docpaths: $docpaths"
     ;;
   log-dump)
     if [ -z "$output_file" ]; then

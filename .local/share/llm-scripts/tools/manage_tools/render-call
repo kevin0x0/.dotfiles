@@ -21,14 +21,6 @@ try (
       else
         "listing extra tools matching " + (.pattern // "*" | tostring)
       end
-    elif .operation == "doc" then
-      "reading documents of " + (.toolname | tostring),
-      (
-        (.docpaths // []) | if type == "array" then . else [.] end |
-          map(tostring | gsub("\n"; ""))[]
-      )
-    elif .operation == "listdoc" then
-      "listing documents of " + (.toolname | tostring) + " " + (.pattern // "*" | tostring)
     else
       "error: bad argument"
     end
@@ -38,7 +30,7 @@ try (
 ' | {
   IFS= read -r line
   printf "%s\n" "$line" | llmtr_run_on_color llmtr_color_pattern \
-    '1' '36;1' '^(enabling|disabling|describing|listing (all|extra|enabled) tools( matching)?|(listing|reading) documents of)' '&' \
+    '1' '36;1' '^(enabling|disabling|describing|listing (all|extra|enabled) tools( matching)?)' '&' \
     '1' '31;1' '^error:' '&'
 
   while IFS= read -r line; do

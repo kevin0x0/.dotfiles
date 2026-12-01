@@ -1,0 +1,6 @@
+# vim: ft=sh
+
+event_path=$(printf "%s\n" "$llm_doc_item" | sed 's/\./&\//g')
+path=
+llmcu_locate_config_item path "events/$event_path/DOC/$llm_doc_path"
+printf "%s" "$path"

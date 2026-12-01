@@ -1,7 +1,7 @@
 # Synopsis
 
 Manage the tool sets of the current session, retrieve the full signature
-of a tool, or explore the tool tree and tool documents.
+of a tool, or explore the tool tree.
 
 # Tool sets
 
@@ -51,17 +51,6 @@ The tools of a session form three sets:
   negative "count" as all the remaining items, and "total" is the
   size of the full result (request as many as it to obtain everything
   at once).
-- "doc": read documents of a tool. Requires "toolname"; "docpaths"
-  selects the documents to read (defaults to "README.md"; several
-  documents can be read in one call). The paths are literal, not
-  globs: pass the file paths reported by "listdoc" (not its directory
-  entries). Documents that do not exist are silently omitted, and a
-  "toolname" that names no installed tool is silently ignored: the
-  result is then an empty "docs" list, not an error.
-- "listdoc": list the documents of a tool. Requires "toolname";
-  "pattern" can be used to filter by document path globs. Directory
-  entries are listed with a trailing "/". A "toolname" that names no
-  installed tool gives an empty list, not an error.
 - "enable": add the tools matching "pattern" to the session's extra
   tool set; requires "pattern". Do not use it, and do not consider
   using it, unless the user explicitly asks for it. Tools that do not
@@ -95,8 +84,7 @@ under the root of the tool tree, prefix your pattern with a "/" (e.g.
 (without "whole_catalog") keep only the tools of the extra tool set,
 "list" with "whole_catalog" keeps all matches, "enable" keeps the
 tools not yet in the enabled tool set, and "disable" keeps the tools
-of the extra tool set. For "listdoc" the pattern matches document
-pathnames under the tool's doc directory. A word starting with "#"
+of the extra tool set. A word starting with "#"
 names a tool preset (a named list of patterns, e.g. "#default"); it is
 expanded in place and can be mixed with other words. A preset name
 that does not exist is ignored.
@@ -110,20 +98,12 @@ separately. Directory entries are listed with a trailing "/", and a
 pattern ending with "/" matches only directories. A file directly under
 the tree root is a general-purpose tool that belongs to no category.
 
-# Tool documents
-
-Tool documents are plain-text (usually Markdown) files under the tool's
-doc directory; they hold extended reference material for the model.
-"README.md" is the conventional entry point.
-
 # Returns
 
 A JSON object. On success:
 describe returns {"described":...,"tools":[{...}, ...]}; list returns
 {"list":[{"name" or "path":..., "summary"?:...},...],"total":...,
-"start_index":...,"count":...}; doc returns
-{"toolname":...,"docs":[{"docpath":...,"content":...},...]}; listdoc returns
-{"toolname":...,"doclist":[...]}; enable returns
+"start_index":...,"count":...}; enable returns
 {"added_tools":[...],"count":...}; disable returns
 {"removed_tools":[...],"count":...}.
 On failure: {"error": <reason>}; when the user rejects the approval
@@ -133,10 +113,9 @@ request of "enable" or "disable": {"rejected": <reason>}.
 
 - Parameters that do not apply to the requested operation are silently
   ignored.
-- The read-only operations (describe, list, doc, listdoc) can be
+- The read-only operations (describe, list) can be
   issued in parallel; "enable" and "disable" must run one at a time.
 - The tool sets are scoped to the current session.
 - Use this tool to inspect what is available and "describe" to learn how
-  to call a tool; use the shell tool to read other files.
-- The tool document "README.md" holds the interface details and result
-  examples; read it with "doc" when they are needed.
+  to call a tool; use the "doc" tool to read the tools' documents, and
+  the shell tool to read other files.

@@ -94,25 +94,6 @@ No matching event:
 
     {"events":[]}
 
-### what=docs
-
-Fields: "entry" (the given entry name), "doclist" (the document paths
-as "<entry name>/<path relative to the entry>", collected from the
-entry and its ancestors).
-
-For {"operation":"list","what":"docs","entry":"builtin.state.read-loop."}:
-
-    {"entry":"builtin.state.read-loop.","doclist":["builtin.state./ENVIRONMENT.md","builtin.state.read-loop./SCENARIOS.md","builtin.state.read-loop./SUMMARY","builtin.state./STATES.md","builtin.state./SUMMARY","builtin./SUMMARY"]}
-
-An entry without documents gives an empty "doclist", not an error.
-
-Filtered by "pattern" (an unanchored ERE searched within the full
-listed paths, including the ancestors):
-
-For {"operation":"list","what":"docs","entry":"builtin.state.read-loop.","pattern":"SUMMARY"}:
-
-    {"entry":"builtin.state.read-loop.","doclist":["builtin.state.read-loop./SUMMARY","builtin.state./SUMMARY","builtin./SUMMARY"]}
-
 ### what=shared-state
 
 Fields: "shared_state" (the matching ids, one object per id). Only the
@@ -142,27 +123,6 @@ references):
 For {"operation":"list","what":"refs","pattern":"^builtin-stats"}:
 
     {"refs":[{"ref":"builtin-stats-update.always","event":"builtin.state.agent-loop-api-call.leave"},{"ref":"builtin-stats-print.always","event":""}]}
-
-## doc
-
-- Paths naming a directory are silently omitted as well.
-
-Fields: "docs" (the found documents, each with "path" and "content").
-
-For {"operation":"doc","docpaths":["builtin.state./STATES.md","builtin.state./ENVIRONMENT.md"]}:
-
-    {"docs":[{"path":"builtin.state./STATES.md","content":"..."},{"path":"builtin.state./ENVIRONMENT.md","content":"..."}]}
-
-All requested documents missing:
-
-    {"docs":[]}
-
-Some documents missing (the found ones are returned, the missing ones
-silently omitted):
-
-For {"operation":"doc","docpaths":["builtin.state./STATES.md","no_such.md"]}:
-
-    {"docs":[{"path":"builtin.state./STATES.md","content":"..."}]}
 
 ## hook-dump
 

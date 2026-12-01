@@ -1,0 +1,10 @@
+# vim: ft=sh
+
+path=$(printf "%s\n" "${llm_doc_item}" | sed 's/\./&\//g')
+path=/${path%/}
+while [ -n "$path" ]; do
+  event=$(printf "%s" "$path" | tr -d '/')
+  llmcu_for_config_item "events/$path/DOC/" llm_doc_glob "$event" "$@" \
+    | sort -u
+  path=${path%/*}
+done

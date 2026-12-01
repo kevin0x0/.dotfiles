@@ -14,13 +14,10 @@ try (
   (.appended // null) as $appended |
   (.removed // null)  as $removed |
   (.installed // null) as $installed |
-  (.entry // "")      as $entry |
   (.hooks // null)    as $hooks |
   (.events // null)   as $events |
   (.shared_state // null) as $shared_state |
   (.refs // null)     as $refs |
-  (.doclist // null)  as $doclist |
-  (.docs // null)     as $docs |
   (.dump // null)     as $dump |
   (.source // null)   as $source |
   (.error // null)    as $error |
@@ -53,13 +50,6 @@ try (
      ($refs | map(if .event != "" then .ref + " (" + .event + ")"
                   else .ref end)
        | join("\n") | print_strings, " | ", render("refs"))
-   else empty end),
-  (if $doclist != null then
-     (.doclist | join("\n") | print_strings, " | ",
-      render_withflags("docs"; "-A listed -S " + ($entry | @sh)))
-   else empty end),
-  (if $docs != null then
-     ($docs | map(.path) | join("\n") | print_strings, " | ", render("docs"))
    else empty end),
   (if $dump != null then
      (($dump.count | tostring) + " lines -> " + $dump.path

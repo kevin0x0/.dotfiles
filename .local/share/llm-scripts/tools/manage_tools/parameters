@@ -6,8 +6,6 @@
       "enum": [
         "describe",
         "list",
-        "doc",
-        "listdoc",
         "enable",
         "disable"
       ],
@@ -15,30 +13,7 @@
     },
     "pattern": {
       "type": "string",
-      "description": "Space separated glob pattern list. Optional for describe, list and listdoc; required for enable and disable. The matching semantics are in the tool description."
-    },
-    "toolname": {
-      "type": "string",
-      "description": "Name of the tool. Required for doc and listdoc."
-    },
-    "docpaths": {
-      "anyOf": [
-        {
-          "type": "string",
-          "description": "Document pathname relative to the tool's doc directory; a literal path, glob patterns are not expanded. Optional for doc.",
-          "default": "README.md"
-        },
-        {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Document pathname list relative to the tool's doc directory; literal paths, glob patterns are not expanded. Optional for doc.",
-          "default": [
-            "README.md"
-          ]
-        }
-      ]
+      "description": "Space separated glob pattern list. Optional for describe and list; required for enable and disable. The matching semantics are in the tool description."
     },
     "with_summary": {
       "type": "boolean",

@@ -28,12 +28,6 @@ try (
       end
     ),
     (.list[] | .path // .name)
-  elif .docs != null then
-    "read documents of " + .toolname,
-    .docs[].docpath
-  elif .doclist != null then
-    "listed documents of " + .toolname,
-    .doclist[]
   else
     ""
   end
@@ -48,7 +42,7 @@ try (
     "manage_tools error") color=31 ;;
   esac
   printf "%s\n" "$line" | llmtr_run_on_color llmtr_color_pattern \
-    '1' '36;1' '^((enabled|disabled|described|listed) tools|listed tools with summary|(read|listed) documents of)' '&' \
+    '1' '36;1' '^((enabled|disabled|described|listed) tools|listed tools with summary)' '&' \
     '1' '31;1' '^manage_tools error' '&'
 
   llmtr_complete_newline \

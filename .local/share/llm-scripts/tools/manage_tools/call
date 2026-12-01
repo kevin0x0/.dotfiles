@@ -31,11 +31,9 @@ approval_out=$tmpdir/approval-out
 {
   read -r op \
     && read -r pattern \
-    && read -r docpaths \
     && read -r whole_catalog \
     && read -r enabled \
     && read -r with_summary \
-    && read -r name \
     && read -r start_index \
     && read -r count
 } <<EOF || llmtu_bad_argument "invalid JSON"
@@ -43,9 +41,7 @@ $(tee -- "$argfile" | llm-jq -r '
   include "parse-arguments";
   (.operation | parse_simple_string),
   (.pattern | parse_simple_string),
-  (.docpaths | parse_string_array),
   (.whole_catalog, .enabled, .with_summary | parse_boolean),
-  (.toolname | parse_simple_string),
   (.start_index | parse_integer(0)),
   (.count | parse_integer(20))')
 EOF
@@ -57,9 +53,9 @@ if [ -z "$op" ]; then
   llmtu_error "bad argument: operation is missing"
 fi
 case $op in
-  enable|disable|describe|list|doc|listdoc) ;;
+  enable|disable|describe|list) ;;
   *)
-    llmtu_error "bad argument: operation must be describe, list, doc or listdoc"
+    llmtu_error "bad argument: operation must be describe or list"
     ;;
 esac
 
@@ -124,14 +120,6 @@ case $op in
       set -- "$@" -E
     fi
     [ -n "$pattern" ] && set -- "$@" -- "$pattern"
-    ;;
-  doc)
-    command eval 'set -- "$@" -- "$name" '"$docpaths" \
-      || llmtu_bad_argument "invalid docpaths"
-    ;;
-  listdoc)
-    set -- "$@" -- "$name"
-    [ -n "$pattern" ] && set -- "$@" "$pattern"
     ;;
 esac
 

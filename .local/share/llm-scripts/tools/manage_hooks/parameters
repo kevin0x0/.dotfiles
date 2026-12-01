@@ -8,7 +8,6 @@
         "remove",
         "install",
         "list",
-        "doc",
         "hook-dump",
         "hook-source",
         "log-dump"
@@ -24,7 +23,6 @@
       "enum": [
         "hooks",
         "events",
-        "docs",
         "shared-state",
         "refs"
       ],
@@ -41,21 +39,6 @@
     "name": {
       "type": "string",
       "description": "Hook name with its type suffix, e.g. \"notify.oneshot\". Required for remove, hook-dump and hook-source; optional for create; required when append is true."
-    },
-    "docpaths": {
-      "anyOf": [
-        {
-          "type": "string",
-          "description": "Document path in the form \"<entry name>/<doc path relative to the entry>\". Required for doc."
-        },
-        {
-          "type": "array",
-          "items": {
-            "type": "string"
-          },
-          "description": "Document path list. Required for doc; an empty list is an error."
-        }
-      ]
     },
     "with_summary": {
       "type": "boolean",
@@ -77,10 +60,6 @@
     "append": {
       "type": "boolean",
       "description": "Only for create: append to the hook with the same name (creating it if it does not exist) instead of failing with \"hook already exists\". Cannot be used with mode=symlink."
-    },
-    "entry": {
-      "type": "string",
-      "description": "Required for list with \"what\":\"docs\": an entry name (an event or a namespace)."
     },
     "files": {
       "type": "array",

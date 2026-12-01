@@ -84,41 +84,6 @@ For {"operation":"list","enabled":true,"with_summary":true}:
 
     {"list":[{"name":"some_default","summary":"..."},{"name":"some_helper","summary":"..."}],"total":2,"start_index":0,"count":2}
 
-## doc
-
-- Paths naming a directory are silently omitted as well.
-
-Fields: "toolname" (the named tool), "docs" (the found documents; each
-entry has "docpath" and "content").
-
-For {"operation":"doc","toolname":"some_tool","docpaths":["README.md","reference/usage.md"]}:
-
-    {"toolname":"some_tool","docs":[
-      {"docpath":"README.md","content":"# some_tool\n\n..."},
-      {"docpath":"reference/usage.md","content":"..."}
-    ]}
-
-All requested documents missing:
-
-    {"toolname":"some_tool","docs":[]}
-
-## listdoc
-
-- The documents of a tool live in a directory of their own; the listed
-  paths are relative to that directory.
-- The list is sorted and deduplicated.
-
-Fields: "toolname" (the named tool), "doclist" (the listed document
-paths).
-
-For {"operation":"listdoc","toolname":"some_tool"}:
-
-    {"toolname":"some_tool","doclist":["README.md","reference/usage.md"]}
-
-A tool without documents, or no matching document:
-
-    {"toolname":"some_tool","doclist":[]}
-
 ## enable / disable
 
 They adjust the session's extra tool set; their semantics, the
@@ -174,7 +139,7 @@ Recipes:
 
 # Pagination
 
-Only "list" is paginated; describe, doc, listdoc, enable and disable
+Only "list" is paginated; describe, enable and disable
 return their complete results. "list" returns at most "count" items
 (default 20) starting at "start_index" (default 0); "count" has no
 upper bound. "total" is the size of the full result. The order of the

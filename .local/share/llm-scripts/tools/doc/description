@@ -1,0 +1,53 @@
+# Synopsis
+
+List and read the documents of the project.
+
+# Documents
+
+The project documents itself so that you can look up how it works.
+Documents are grouped into categories; each category contains items,
+and each item has a set of document pathnames. A document is
+identified by an entry, the string `"<item>:<docpath>"`, where `<item>`
+is the item name and `<docpath>` is the document pathname relative to
+the item.
+
+# Operations
+
+- `list`: list the entries of the documents of `item` whose
+  `<docpath>` matches `pattern` or `patterns` (glob patterns). With no
+  pattern, nothing is listed; use a pattern such as `**` to list
+  everything. The returned entries are what `read` accepts.
+- `read`: read the document named by `entry`; `entry` is an entry
+  returned by `list`.
+
+`category` selects the category of documents. The valid categories and
+the format of `item` are described by the documents themselves. Prefer
+`list` to discover what is available, then `read` the relevant
+documents.
+
+# Examples
+
+List every document of the `builtin.state` event namespace and its
+ancestors:
+
+    {"operation": "list", "category": "event", "item": "builtin.state.", "pattern": "**"}
+
+returns, for example:
+
+    {"doclist": ["builtin.:summary", "builtin.state.:environment.md", "builtin.state.:states.md", "builtin.state.:summary"]}
+
+List the README documents of the `manage_hooks` tool:
+
+    {"operation": "list", "category": "tool", "item": "manage_hooks", "pattern": "**/README.md"}
+
+returns:
+
+    {"doclist": ["manage_hooks:README.md"]}
+
+Read one of the entries the above `list` returned:
+
+    {"operation": "read", "category": "tool", "entry": "manage_hooks:README.md"}
+
+returns:
+
+    {"entry": "manage_hooks:README.md", "content": "# manage_hooks\n\n..."}

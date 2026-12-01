@@ -1,0 +1,37 @@
+#!/bin/sh
+
+. llm-tool-render-utils
+llmtr_parse_options "" "$@"
+
+jq -r '
+select(.type == "input_text").text |
+try (
+  fromjson |
+  if .doclist != null then
+    "listed documents",
+    .doclist[]
+  elif .content != null then
+    "read documents",
+    .entry
+  else
+    "doc error",
+    .error
+  end
+) catch (
+  "error",
+  "bad output"
+)
+' | {
+  IFS= read -r line
+  color=33
+  case $line in
+    "doc error") color=31 ;;
+  esac
+  printf "%s\n" "$line" | llmtr_run_on_color llmtr_color_pattern \
+    '1' '31;1' '^doc error$' '&' \
+    '1' '36;1' '^.*$' '&'
+
+  llmtr_complete_newline \
+    | llmtr_run_filter_on_color llmtr_filter_color_line "$color" \
+    | llmtr_render_lines
+}

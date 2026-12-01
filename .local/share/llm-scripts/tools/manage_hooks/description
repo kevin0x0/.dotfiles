@@ -1,7 +1,7 @@
 # Synopsis
 
 Manage session hooks: shell scripts that run on session events, or
-explore the installed events and their documents.
+explore the installed events.
 
 # Events
 
@@ -57,10 +57,6 @@ trailing newlines).
     listed names (all of them when "pattern" is omitted; the names
     include the trailing "." of namespaces); "with_summary" adds each
     item's summary.
-  - "docs": the documents of an entry (an event or a namespace) and
-    of its ancestors. Requires "entry"; "pattern" can be a POSIX ERE
-    searched within the full "<entry name>/<path>" strings as listed.
-    An entry that is not installed is an error.
   - "shared-state": the shared state directories currently present in
     the session (the directories hooks created through
     llmcc_hook_get_shared_state_dir). "pattern" can be a POSIX ERE
@@ -72,11 +68,6 @@ trailing newlines).
     none). "pattern" can be a POSIX ERE searched within the
     references (all of them when omitted). They are the operands of
     "install".
-- "doc": read documents. "docpaths" is a document path or a list of
-  them (the paths reported by "list" with "what":"docs"; at least one
-  is required,
-  and an empty list is an error); documents that do not exist, and
-  paths whose entry is not installed, are silently omitted.
 - "hook-dump": write the hook's script content to the file named by
   "output_file", which must not exist yet. Requires "event", "name"
   and "output_file".
@@ -88,9 +79,6 @@ trailing newlines).
   file named by "output_file", which must not exist yet. Lines without
   a match produce an empty dump, not an error.
   Requires "output_file".
-
-A document path has the form "<entry name>/<doc path relative to the
-entry>", e.g. "builtin.state./STATES.md".
 
 # Approval
 
@@ -106,11 +94,9 @@ A JSON object. On success: create returns {"created":"<rel>"}
 {"installed":[{"created":"<rel>",...},...]};
 list returns, by "what": "hooks" {"hooks":[{"kind":...,"rel":...},...]},
 "events" {"events":[{"name":...,"summary":...},...]},
-"docs" {"entry":...,"doclist":[...]},
 "shared-state" {"shared_state":[{"id":...},...]},
 "refs" {"refs":[{"ref":...,"event":...},...]};
-doc returns
-{"docs":[{"path":...,"content":...},...]}; hook-dump and log-dump return
+hook-dump and log-dump return
 {"dump":{"path":...,"count":...}}; hook-source returns {"source":...}.
 On failure: {"error": <reason>}; when rejected: {"rejected": <reason>}.
 
@@ -125,10 +111,9 @@ matched text; anchor them with "^" and "$" to require a full match.
 Use this tool to install scripts that run automatically on session
 events (for example desktop notifications or log appends), not to run
 commands directly; use the shell tool for that. Use "list" with
-"what":"events" to discover the installed events, and "list" with
-"what":"docs" or "doc" to read their
-documents; read the documents of an event before creating a hook for
-it, as they may describe its execution environment. A hook's standard
+"what":"events" to discover the installed events. Read the documents
+of an event before creating a hook for it, as they may describe its
+execution environment, with the "doc" tool. A hook's standard
 output goes to the user's terminal, not to the model; its standard
 error is appended to the hook log, which "log-dump" can filter into a
 file. To observe a hook's result, have it write to the hook log
@@ -136,6 +121,4 @@ file. To observe a hook's result, have it write to the hook log
 log can grow; read the dump with tail or grep.
 - The tool documents "README.md" (the interface details and result
   examples) and "runtime.md" (how hooks run and what they can use)
-  are read with the manage_tools tool: its "doc" operation reads
-  tool documents (toolname "manage_hooks"), while this tool's "doc"
-  reads event documents.
+  are read with the "doc" tool.

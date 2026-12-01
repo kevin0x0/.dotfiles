@@ -1,0 +1,34 @@
+#!/bin/sh
+
+. llm-tool-render-utils
+
+llmtr_parse_options "" "$@"
+
+jq -Rsr '
+try (
+  fromjson |
+    if .operation == "list" then
+      "listing documents for \(.item) \(.category) matching",
+      .pattern // empty,
+      (.patterns // [] | .[])
+    elif .operation == "read" then
+      "reading \(.category) documents",
+      .entry
+    else
+      "error: bad argument"
+    end
+) catch (
+  "error: bad argument"
+)
+' | {
+  IFS= read -r line
+  printf "%s\n" "$line" | llmtr_run_on_color llmtr_color_pattern \
+    '1' '36;1' '^listing documents for|^reading|documents$|matching$' '&' \
+    '1' '31;1' '^error:' '&'
+
+  while IFS= read -r line; do
+    printf "%s\n" "$line"
+  done \
+    | llmtr_run_filter_on_color llmtr_filter_color_line '33' \
+    | llmtr_render_lines
+}

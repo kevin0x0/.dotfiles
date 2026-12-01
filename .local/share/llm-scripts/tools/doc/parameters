@@ -1,0 +1,40 @@
+{
+  "type": "object",
+  "properties": {
+    "operation": {
+      "type": "string",
+      "enum": [
+        "list",
+        "read"
+      ],
+      "description": "The operation to perform: \"list\" the document entries of an item, or \"read\" one document."
+    },
+    "category": {
+      "type": "string",
+      "description": "The category of documents."
+    },
+    "item": {
+      "type": "string",
+      "description": "For \"list\": the item whose documents to list. Required for list."
+    },
+    "entry": {
+      "type": "string",
+      "description": "For \"read\": a document entry in the form \"<item>:<docpath>\" as returned by \"list\". Required for read."
+    },
+    "pattern": {
+      "type": "string",
+      "description": "A glob pattern matching the document pathnames (the \"<docpath>\" part) to list. Only the documents whose pathname matches are listed; with no pattern, nothing is listed."
+    },
+    "patterns": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "A list of glob patterns matching the document pathnames (the \"<docpath>\" part) to list. Only the documents whose pathname matches are listed; with no patterns, nothing is listed."
+    }
+  },
+  "required": [
+    "operation",
+    "category"
+  ]
+}

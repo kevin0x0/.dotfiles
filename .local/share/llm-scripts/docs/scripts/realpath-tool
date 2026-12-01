@@ -1,0 +1,5 @@
+# vim: ft=sh
+
+path=
+llmcu_locate_config_item path "tools/$llm_doc_item/doc/$llm_doc_path"
+printf "%s" "$path"

@@ -1,0 +1,87 @@
+#!/bin/sh
+
+statedir=$2
+
+. llm-tool-utils
+
+cleanup() {
+  [ -n "$tmpdir" ] && rm -rf -- "$tmpdir"
+  if [ -n "$1" ]; then
+    trap - "$1"
+    kill -"$1" "$$"
+  fi
+}
+trap 'cleanup' EXIT
+trap 'cleanup INT' INT
+trap 'cleanup TERM' TERM
+trap 'cleanup QUIT' QUIT
+
+tmpdir=
+tmpdir=$(tmpfile -d) || exit 1
+outfile=$tmpdir/stdout
+errfile=$tmpdir/stderr
+
+
+llmtu_output_json=1
+{
+  read -r op \
+    && read -r category \
+    && read -r entry \
+    && read -r item \
+    && read -r patterns
+} <<EOF || llmtu_bad_argument "invalid JSON"
+$(llm-jq -r '
+  include "parse-arguments";
+  (.operation | parse_simple_string),
+  (.category | parse_simple_string),
+  (.entry | parse_simple_string),
+  (.item | parse_simple_string),
+  (.pattern | if . then parse_string else "" end) + " " + (.patterns | parse_string_array)')
+EOF
+
+case $op in
+  list)
+    if [ -z "$item" ]; then
+      llmtu_bad_argument "item is missing for list operation"
+    fi
+    ;;
+  read)
+    if [ -z "$entry" ]; then
+      llmtu_bad_argument "entry is missing for read operation"
+    fi
+    ;;
+  '')
+    llmtu_bad_argument "operation is missing"
+    ;;
+  *)
+    llmtu_bad_argument "operation must be list or read"
+    ;;
+esac
+
+if [ -z "$category" ]; then
+  llmtu_bad_argument "'category' is missing"
+fi
+
+set -- -jd "$statedir" "$op" -- "$category"
+case $op in
+  list)
+    set -- "$@" "$item"
+    command eval 'set -- "$@" '"$patterns" \
+      || llmtu_bad_argument "invalid pattern"
+    ;;
+  read)
+    set -- "$@" "$entry"
+    ;;
+esac
+
+llm-chat-doc "$@" >"$outfile" 2>"$errfile"
+exitcode=$?
+if [ "$exitcode" -eq 0 ]; then
+  llm-make-mcontent -ft -- "$outfile"
+elif [ -s "$errfile" ]; then
+  jq -Rsc '{error:rtrimstr("\n")}' "$errfile" \
+    | llm-make-mcontent -t
+else
+  llm-make-mcontent -t '{"error":"failed"}'
+fi
+exit 0

@@ -13,7 +13,6 @@ subcommands:
   remove       <event> <base>.<type>
   install      [<hook>...]
   list         [<what>] [args...]
-  doc          <path>...
   hook-dump    <event> <base>.<type> <output-file>
   hook-source  <event> <base>.<type>
   log-dump     [<ERE>...] <output-file>
@@ -43,7 +42,6 @@ name (otherwise the reference's own name is used).
 of the chosen kind:
   list hooks [<ERE>...]          the hooks installed in the session
   list events [-s] [<ERE>...]    the installed events and namespaces
-  list docs <entry> [<ERE>...]   the documents of an entry
   list shared-state [<ERE>...]   the shared state ids
   list refs [<ERE>...]           the predefined hook references
 EOF
@@ -67,7 +65,7 @@ subcommand=$1
 shift
 
 case $subcommand in
-  create|remove|install|list|doc|hook-dump|hook-source|log-dump) ;;
+  create|remove|install|list|hook-dump|hook-source|log-dump) ;;
   *)
     printf "unsupported subcommand: %s\n" "$subcommand" >&2
     usage >&2
@@ -445,7 +443,7 @@ sub_list() {
   [ "$1" = "--" ] && shift
   what=${1:-hooks}
   case $what in
-    hooks|events|docs|shared-state|refs)
+    hooks|events|shared-state|refs)
       [ "$#" -ne 0 ] && shift
       ;;
     *)
@@ -456,7 +454,6 @@ sub_list() {
   case $what in
     hooks)        sub_list_hooks "$@" ;;
     events)       sub_list_events "$@" ;;
-    docs)         sub_list_docs "$@" ;;
     shared-state) sub_list_shared_state "$@" ;;
     refs)         sub_list_refs "$@" ;;
   esac
@@ -643,8 +640,8 @@ sub_list_events() {
         else
           while IFS= read -r name; do
             printf '%s\n' "$name"
-            if event_registered found _ "$name" && [ -f "$found/SUMMARY" ]; then
-              cat -- "$found/SUMMARY"
+            if event_registered found _ "$name" && [ -f "$found/DOC/summary" ]; then
+              cat -- "$found/DOC/summary"
             fi
             # One NUL-framed record per name, so the summary may
             # contain arbitrary characters or multiple lines.
@@ -671,135 +668,6 @@ sub_list_events() {
               split("\u0000")[] | select(. != "") |
                 index("\n") as $i | .[:$i], .[$i+1:]'
           fi
-        fi
-      }
-}
-
-# Print the documents of an entry (event or namespace) and its
-# ancestors as paths "<entry name>/<doc path relative to the entry>",
-# one per line. Documents are files whose path relative to their entry
-# contains an uppercase letter; they are collected recursively. The
-# optional arguments are EREs filtering the printed paths.
-sub_list_docs() {
-  [ "$1" = "--" ] && shift
-  [ "$#" -ge 1 ] || { printf "entry name not provided\n" >&2; return 2; }
-  name=$1
-  shift
-
-  validate_entry_name "$name" || return
-  event_registered dir rel "$name" || {
-    printf "entry not installed: %s\n" "$name" >&2
-    return 2
-  }
-
-  {
-    while :; do
-      entry_name=$(printf '%s\n' "$rel" | tr -d '/')
-      # The filtering and path construction run inside find -exec so
-      # the paths are passed as arguments: the config directory itself
-      # may contain any characters (even newlines), while the entry
-      # names are portable, and only those appear in the output.
-      find -L -- "$dir" -type f \
-        -exec sh -c '
-          entry_name=$1
-          prefix=$2
-          shift 2
-          for f; do
-            drel=${f#"$prefix"}
-            case $drel in
-              *[[:cntrl:]]*)
-                # A path with control characters is not a valid
-                # install; skip it.
-                continue
-                ;;
-              */*)
-                # Every directory component must contain an uppercase
-                # letter; an all-lowercase component is another entry'\''
-                # subtree.
-                ok=1
-                rest=${drel%/*}
-                while [ -n "$rest" ]; do
-                  comp=${rest%%/*}
-                  case $comp in
-                    *[[:upper:]]*) ;;
-                    *) ok=; break ;;
-                  esac
-                  rest=${rest#"$comp"}
-                  rest=${rest#/}
-                done
-                [ -n "$ok" ] || continue
-                ;;
-              *)
-                # A direct file is a document only if its name
-                # contains an uppercase letter.
-                case $drel in
-                  *[[:upper:]]*) ;;
-                  *) continue ;;
-                esac
-                ;;
-            esac
-            printf "%s/%s\n" "$entry_name" "$drel"
-          done
-        ' sh "$entry_name" "$dir/" {} + 2>/dev/null
-      case $rel in
-        */*)
-          rel=${rel%/*}
-          dir=${dir%/*}
-          ;;
-        *)
-          break
-          ;;
-      esac
-    done
-  } | sort -u \
-    | {
-        if [ "$#" -eq 0 ]; then
-          cat
-        else
-          grep -E -- "$(printf "%s\n" "$@")"
-        fi
-      } \
-    | {
-        if [ -n "$opt_json" ]; then
-          jq -Rsc --arg entry "$name" \
-            'split("\n") | map(select(. != "")) | {entry:$entry, doclist:.}'
-        else
-          cat
-        fi
-      }
-}
-
-# Print the content of the documents at the given paths, one path per
-# line header followed by its content. Paths have the form
-# "<entry name>/<doc path relative to the entry>"; documents that do
-# not exist are silently omitted.
-sub_doc() {
-  [ "$1" = "--" ] && shift
-  [ "$#" -ge 1 ] || { printf "document path not provided\n" >&2; return 2; }
-
-  {
-    for docpath; do
-      name=${docpath%%/*}
-      rel=${docpath#"$name"}
-      rel=${rel#/}
-      validate_entry_name "$name" || continue
-      case $rel in
-        ''|*..*|/*) continue ;;
-      esac
-      event_registered dir _ "$name" || continue
-      [ -f "$dir/$rel" ] || continue
-      if [ -n "$opt_json" ]; then
-        jq -Rsc --arg path "$docpath" '{path:$path, content:.}' "$dir/$rel"
-      else
-        printf '%s:\n' "$docpath"
-        cat -- "$dir/$rel"
-      fi
-    done
-  } | {
-        if [ -n "$opt_json" ]; then
-          jq -s '{docs:.}'
-        else
-          cat
         fi
       }
 }
@@ -921,7 +789,6 @@ case $subcommand in
   remove)      sub_remove "$@" ;;
   install)     sub_install "$@" ;;
   list)        sub_list "$@" ;;
-  doc)         sub_doc "$@" ;;
   hook-dump)   sub_hook_dump "$@" ;;
   hook-source) sub_hook_source "$@" ;;
   log-dump)    sub_log_dump "$@" ;;

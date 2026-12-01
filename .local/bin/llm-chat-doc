@@ -1,0 +1,149 @@
+#!/bin/sh
+
+. llm-chat-common
+
+opt_state_dir=
+opt_json=
+while getopts "d:j" opt; do
+  case $opt in
+    d) opt_state_dir=$OPTARG ;;
+    j) opt_json=1 ;;
+    \?) exit 2 ;;
+  esac
+done
+shift "$((OPTIND - 1))"
+[ "$#" -ne 0 ] || { exit 2; }
+subcommand=$1
+shift
+
+case $subcommand in
+  list|read) ;;
+  *)
+    printf "unsupported subcommand: %s\n" "$subcommand" >&2
+    exit 2
+    ;;
+esac
+
+validate_kind() {
+  case $1 in
+    *[![:alnum:]_-]*|'')
+      printf "invalid doc category: %s\n" "$1" >&2
+      return 2
+      ;;
+  esac
+}
+
+validate_item() {
+  case $1 in
+    *[![:alnum:]._-]*|''|.*)
+      printf "invalid item: %s\n" "$1" >&2
+      return 2
+      ;;
+  esac
+}
+
+validate_entry() {
+  case $1 in
+    *:*) ;;
+    *)
+      printf "invalid entry: %s\n" "$1" >&2
+      return 2
+      ;;
+  esac
+
+  validate_item "${1%%:*}" || return
+}
+
+validate_globpattern() {
+  for pattern; do
+    case $pattern in
+      */.*|.*|*[[:space:]]*)
+        printf "invalid glob pattern: %s\n" "$pattern" >&2
+        return 2
+        ;;
+    esac
+  done
+}
+
+validate_statedir() {
+  [ -n "$opt_state_dir" ] || { printf "statedir not provided (use -d)\n" >&2; return 2; }
+  [ -d "$opt_state_dir" ] || { printf "'%s' is not a directory\n" "$opt_state_dir" >&2; return 2; }
+}
+
+llm_doc_glob() {
+  llm_doc_entry_prefix=$1; shift
+  llm_doc_dir=$(normpath -t / -- "$llmcu_config_item") || return
+  glob-expand -nb "$llm_doc_dir" -- "$@" \
+    | xargs -r0 -- sh -c '
+        docdir=$1; entry_prefix=$2; shift 2
+        for f; do
+          [ -f "$f" ] || continue
+          printf "%s\n" "$entry_prefix:${f#"$docdir"}"
+        done
+      ' sh "$llm_doc_dir" "$llm_doc_entry_prefix"
+  return 1
+}
+
+sub_list() {
+  [ "$1" = "--" ] && shift
+  [ "$#" -ge 2 ] || return 2
+  category=$1; llm_doc_item=$2; shift 2
+
+  validate_kind "$category" || return
+  validate_item "$llm_doc_item" || return
+  validate_globpattern "$@" || return
+
+  if [ -n "$opt_state_dir" ]; then
+    validate_statedir || return
+    llmcc_set_public_files_var "$opt_state_dir"
+  fi
+
+  llmcu_locate_config_item script "docs/scripts/list-$category"
+  if [ ! -f "$script" ]; then
+    printf "document for %s is not available\n" "$category" >&2
+    return 1
+  fi
+
+  . -- "$script" | {
+    if [ -n "$opt_json" ]; then
+      jq -Rnc -- '{doclist:[inputs]}'
+    else
+      cat
+    fi
+  }
+}
+
+sub_read() {
+  [ "$1" = "--" ] && shift
+  [ "$#" -ge 2 ] || return 2
+  category=$1; entry=$2; shift 2
+
+  validate_kind "$category" || return
+  validate_entry "$entry" || return
+  if [ -n "$opt_state_dir" ]; then
+    validate_statedir || return
+    llmcc_set_public_files_var "$opt_state_dir"
+  fi
+
+  llmcu_locate_config_item script "docs/scripts/realpath-$category"
+  if [ ! -f "$script" ]; then
+    printf "document for %s is not available\n" "$category" >&2
+    return 1
+  fi
+
+  llm_doc_item=${entry%%:*}
+  llm_doc_path=${entry#*:}
+  realpath=$(. -- "$script") || return
+  [ -f "$realpath" ] || { printf "no document for %s\n" "$entry" >&2; return 1; }
+  if [ -n "$opt_json" ]; then
+    jq -cn --arg entry "$entry" \
+      --rawfile content "$realpath" '{$entry,$content}'
+  else
+    cat -- "$realpath"
+  fi
+}
+
+case $subcommand in
+  list) sub_list "$@" ;;
+  read) sub_read "$@" ;;
+esac

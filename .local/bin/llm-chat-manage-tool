@@ -13,8 +13,6 @@ subcommands:
   disable   [<glob pattern>...]
   describe  [<glob pattern>...]
   list      [-esic] [-Esic] [<glob pattern>...]
-  doc       <tool> [<doc path>...]
-  listdoc   <tool> [<glob pattern>...]
 
 options:
   -d <statedir>  session state directory
@@ -39,7 +37,7 @@ subcommand=$1
 shift
 
 case $subcommand in
-  enable|disable|describe|list|doc|listdoc) ;;
+  enable|disable|describe|list) ;;
   *)
     printf "unsupported subcommand: %s\n" "$subcommand" >&2
     usage >&2
@@ -66,17 +64,6 @@ validate_globpattern() {
     case $pattern in
       */.*|.*|*[[:space:]].*)
         printf "invalid glob pattern: %s\n" "$pattern" >&2
-        return 2
-        ;;
-    esac
-  done
-}
-
-validate_docpath() {
-  for docpath; do
-    case $docpath in
-      ..|*/../*|*/..|../*)
-        printf "invalid document path: %s\n" "$docpath" >&2
         return 2
         ;;
     esac
@@ -273,87 +260,9 @@ sub_list() {
   }
 }
 
-sub_doc() {
-  # Currently no option supported
-  [ "$1" = "--" ] && shift
-  name=$1
-  shift
-  validate_toolname "$name" || return
-  [ "$#" -eq 0 ] && set -- "README.md"
-  validate_docpath "$@" || return
-
-  cat_doc() {
-    if [ -f "$llmcu_config_item" ]; then
-      if [ -n "$opt_json" ]; then
-        jq -Rsc \
-          --arg path "$docpath" -- \
-          '{docpath:$path,content:.}' "$llmcu_config_item"
-      else
-        printf "%s:%s\n" "$name" "$docpath"
-        cat -- "$llmcu_config_item"
-      fi
-      return 0
-    fi
-    return 1
-  }
-  for docpath; do
-    llmcu_for_config_item "tools/$name/doc/$docpath" cat_doc
-  done \
-    | if [ -n "$opt_json" ]; then
-        jq -s --arg name "$name" '{toolname:$name,docs:.}'
-      else
-        cat
-      fi
-}
-
-sub_listdoc() {
-  # Currently no option supported
-  [ "$1" = "--" ] && shift
-  [ "$#" -eq 0 ] && { printf "missing tool name\n" >&2; return 2; }
-  name=$1
-  shift
-  validate_toolname "$name" || return
-  validate_globpattern "$@" || return
-
-  case $# in
-    0)
-      print_all() {
-        find "$llmcu_config_item/." ! -name . -exec sh -c '
-          prefix="$1"
-          shift
-          for f; do
-            [ -d "$f" ] && f=${f%/}/
-            printf "%s\n" "${f#"$prefix"}"
-          done
-        ' sh "$llmcu_config_item/./" {} +
-      }
-      llmcu_for_config_item "tools/$name/doc/" print_all
-      ;;
-    *)
-      validate_globpattern "$@" || return
-      print_docs() {
-        [ -d "$llmcu_config_item" ] && set -- "${llmcu_config_item%/}/"
-        printf "%s\n" "${1#"$llmcu_dir/tools/$name/doc/"}"
-        return 1
-      }
-      for globpattern; do
-        llmcu_match_config_item "tools/$name/doc/$globpattern" print_docs
-      done
-    ;;
-  esac | sort -u | {
-    if [ -n "$opt_json" ]; then
-      jq --arg name "$name" -Rcn '{toolname:$name, doclist:[inputs]}'
-    else
-      cat -u
-    fi
-  }
-}
-
 case $subcommand in
   enable)   sub_operate_tool_list add "$@" ;;
   disable)  sub_operate_tool_list remove "$@" ;;
   describe) sub_describe "$@" ;;
   list)     sub_list "$@" ;;
-  doc)      sub_doc "$@" ;;
-  listdoc)  sub_listdoc "$@" ;;
 esac
