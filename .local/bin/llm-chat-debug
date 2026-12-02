@@ -141,6 +141,7 @@ jq -r -- '
 printf "@break\n" >>"$opt_state_dir/input"
 
 llm-chat \
+  -o deferred-command='' \
   -o command-before-repl='' \
   -o repl-prompt-template='' \
   -o repl-reader-ignore \
