@@ -589,11 +589,8 @@ sub_list_events() {
   done
   shift "$((OPTIND - 1))"
 
-  # $1 is the events directory (with a trailing slash) of one config
-  # base; print each found path relative to it and return 1 so all
-  # config bases are visited.
   do_find() {
-    find -L -- "$1" \( -type d -o -type l \) -exec sh -c '
+    find -L -- "$llmcu_config_item" \( -type d -o -type l \) -exec sh -c '
       prefix=$1
       shift
       for arg; do
@@ -606,7 +603,7 @@ sub_list_events() {
         esac
         printf "%s\n" "$rel"
       done
-    ' sh "$1" {} +
+    ' sh "$llmcu_config_item" {} +
     return 1
   }
 
