@@ -117,15 +117,12 @@ llmcu_for_config_item() {
 llmcu_source_configfile() {
   case $1 in
     @*)
-      do_source() {
-        command . -- "$llmcu_config_item"
-        return 0
-      }
-
-      llmcu_for_config_item "${1#@}" do_source || {
+      llmcu_locate_config_item llmcu_configfile "${1#@}" || {
         printf "can not find config file: %s\n" "$1" >&2
         return 1
       }
+
+      command . -- "$llmcu_configfile"
       ;;
     /*) command . -- "$1" ;;
     *)  command . -- "./$1" ;;
