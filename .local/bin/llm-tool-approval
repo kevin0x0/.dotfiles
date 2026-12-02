@@ -1,15 +1,6 @@
 #!/bin/sh
 
 OPTIND=1
-opt_fake_input=
-while getopts "F" opt; do
-  case $opt in
-    F)  opt_fake_input=1 ;;
-    \?) exit 2 ;;
-  esac
-done
-shift "$((OPTIND - 1))"
-
 opt_auto_approval=
 llm_tool_approval_tooldir=$1
 statedir=$2
@@ -68,9 +59,11 @@ else
 fi
 header=$'\033[31;1mneed approval for calling $toolname\033[0m'
 
+fake_input=
+[ -f "$llm_tool_approval_tooldir/tool-approval/on-fake-input" ] && fake_input=1
 
 tty-approval \
-  "-${opt_fake_input:+F}R" \
+  "-${fake_input:+F}R" \
   -p "$preview_command" \
   -P "$colored_preview_command" \
   -s "$summary_command" \

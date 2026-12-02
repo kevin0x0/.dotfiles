@@ -1,4 +1,3 @@
 #!/bin/sh
 
-set -- -F -- "$@"
 . -- llm-tool-approval
