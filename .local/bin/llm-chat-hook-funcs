@@ -1,27 +1,5 @@
 #!/bin/sh
 
-llm_chat_gen_tool_list() {
-  if [ -z "$opt_extra_tools_defer_loading" ]; then
-    llmcc_generate_tool_list
-    return
-  fi
-  case ${opt_extra_tools_defer_loading_mode:-inject} in
-    builtin)
-      llmcc_generate_tool_list -l
-      ;;
-    inject)
-      llmcc_generate_tool_list \
-        -d "$opt_extra_tools_description" \
-        -p "$opt_extra_tools_parameters"
-      ;;
-    *)
-      printf "invalid value of opt_extra_tools_defer_loading_mode: %s\n" \
-        "$opt_extra_tools_defer_loading_mode" >&2
-      exit 2
-      ;;
-  esac
-}
-
 llm_chat_add_input_content() {
   case $1 in
     text|image|file|text-from-file)

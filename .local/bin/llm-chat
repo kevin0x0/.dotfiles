@@ -787,7 +787,7 @@ state_init() {
   if [ -n "$opt_extra_tools_defer_loading" ]; then
     llmcc_operate_extra_tool -m add -- "$opt_extra_tools"
   fi
-  llm_chat_gen_tool_list
+  llmch_gen_tool_list
 
   {
     if [ -n "$opt_prompt" ]; then

@@ -25,11 +25,11 @@ entry.
   llmcc_hook_undump_vars, llmcc_hook_source_runtime_config,
   llmcc_hook_get_runtime_config),
   described in the manage_hooks documentation, and on the documented
-  "llm_chat_" symbols below.
-- Names starting with "llm_chat_" form the exposed interface. The
-  symbols documented in this file are stable; the other "llm_chat_"
-  names are dependencies of the exposed functions and must not be used
-  directly.
+  symbols below.
+- Whether a symbol is a stable, exposed interface depends solely on
+  whether it is described directly in this file, not on its name's
+  prefix. Any name not described here, whatever its prefix, is an
+  implementation detail and must not be used directly.
 
 ## Variables
 
@@ -139,7 +139,7 @@ these files.
   called until input is sent. instruction, and an omitted role, use
   the session's instruction role: the developer role on models that
   support it, the system role on those that do not.
-- llm_chat_gen_tool_list: regenerate the session's tool list from the
+- llmch_gen_tool_list: regenerate the session's tool list from the
   tool sets. The regenerated list is used by the next API call; a
   hook on agent-loop-api-call.enter regenerates in time for the call
   about to start. To change the extra tool set from a hook, edit the
@@ -225,4 +225,4 @@ Add text without a commit, merged into that message as well:
 Regenerate the tool list after changing the extra tool set:
 
     printf '%s\n' view_image >"$llm_chat_extra_tool_set"
-    llm_chat_gen_tool_list
+    llmch_gen_tool_list

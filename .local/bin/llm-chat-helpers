@@ -33,6 +33,28 @@ llmch_unset_secret() {
   unset opt_summarizer_api_key
 }
 
+llmch_gen_tool_list() {
+  if [ -z "$opt_extra_tools_defer_loading" ]; then
+    llmcc_generate_tool_list
+    return
+  fi
+  case ${opt_extra_tools_defer_loading_mode:-inject} in
+    builtin)
+      llmcc_generate_tool_list -l
+      ;;
+    inject)
+      llmcc_generate_tool_list \
+        -d "$opt_extra_tools_description" \
+        -p "$opt_extra_tools_parameters"
+      ;;
+    *)
+      printf "invalid value of opt_extra_tools_defer_loading_mode: %s\n" \
+        "$opt_extra_tools_defer_loading_mode" >&2
+      exit 2
+      ;;
+  esac
+}
+
 llmch_jq_program_extract_text='
 inputs |
 if (.type // "message") == "message" then
