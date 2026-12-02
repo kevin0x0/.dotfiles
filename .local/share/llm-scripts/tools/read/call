@@ -1,19 +1,5 @@
 #!/bin/sh
 
-. llm-tool-utils
-
-tmp=
-cleanup() {
-  [ -n "$tmp" ] && rm -f -- "$tmp"
-  if [ -n "$1" ]; then
-    trap - "$1"
-    kill -"$1" "$$"
-  fi
-}
-trap 'cleanup' EXIT
-trap 'cleanup INT' INT
-trap 'cleanup TERM' TERM
-trap 'cleanup QUIT' QUIT
 
 {
   read -r pathname && read -r offset && read -r limit && read -r llmtu_output_json
@@ -181,7 +167,7 @@ elif [ ! -e "$pathname" ]; then
 elif [ ! -r "$pathname" ]; then
   output "access error" "$pathname" "unreadable file"
 elif [ -d "$pathname" ]; then
-  tmp=$(tmpfile) || exit 1
+  tmp=$llmtc_tmpdir/tmp
 
   findpath=$pathname/.
   case $findpath in

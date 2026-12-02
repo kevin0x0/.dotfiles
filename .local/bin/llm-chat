@@ -76,6 +76,7 @@ llmcu_opt_fromfd=
 . llm-chat-common
 . llm-chat-hook-funcs
 . llm-chat-helpers
+. llm-tool-call-utils
 
 llmru_opt_tool_output_lines=15
 
@@ -222,6 +223,10 @@ llm_chat_update_render_utils_options() {
   llmru_opt_state_dir=$opt_state_dir
 }
 
+llm_chat_update_tool_call_options() {
+  llmtc_opt_mock=$opt_mock_tool
+}
+
 llm_chat_update_compaction_threshold() {
   llm_chat_compaction_threshold=
 
@@ -251,14 +256,53 @@ llm_chat_update_compaction_threshold() {
   esac
 }
 
+llm_chat_update_exposed_options() {
+  llm_chat_opt_state_dir=$opt_state_dir
+  llm_chat_opt_api_key=$opt_api_key
+  llm_chat_opt_files_base_url=$opt_files_base_url
+  llm_chat_opt_cache_key=$opt_cache_key
+  llm_chat_opt_files_default_purpose=$opt_files_default_purpose
+}
+
 llm_chat_update_vars() {
   llm_chat_update_color_ansi
   llm_chat_update_render_utils_options
+  llm_chat_update_tool_call_options
   llm_chat_update_compaction_threshold
+  llm_chat_update_exposed_options
+}
+
+llm_chat_check_required_options() {
+  if [ -z "$opt_api_key" ]; then
+    i18n -n llm-scripts 'API key not provided' >&2
+    return 1
+  fi
+
+  if [ -z "$opt_responses_base_url" ]; then
+    i18n -n llm-scripts 'base URL not provided' >&2
+    return 1
+  fi
+
+  if [ -z "$opt_model" ]; then
+    i18n -n llm-scripts 'model not provided' >&2
+    return 1
+  fi
+}
+
+llm_chat_options_ok=
+llm_chat_evaluate_required_options() {
+  [ -n "$llm_chat_options_ok" ] && return 0
+
+  llmcu_eval_deferred_command || return
+  llm_chat_check_required_options || return
+  llm_chat_update_vars
+
+  llm_chat_options_ok=1
+  return 0
 }
 
 file_input() {
-  llmch_evaluate_required_options || return
+  llm_chat_evaluate_required_options || return
 
   is_image=
   [ "${1%%/*}" = @image ] && is_image=1
@@ -299,7 +343,7 @@ file_input() {
       [ -n "$opt_mock_file" ] && get_fileid=llmcc_get_fake_fileid
 
       if fileid=$(trap - INT; "$get_fileid" "$opt_files_base_url" "$opt_api_key" "$opt_cache_key" "$opt_files_default_purpose" "$file" && echo x); then
-        fileid=${fileid%$'\nx'}
+        fileid=${fileid%x}
       fi
       if [ -n "$fileid" ]; then
         i18n -n llm-scripts 'file selected, file id: $1' "$fileid"
@@ -549,23 +593,13 @@ EOF
 )
 
 call_tool() {
-  set -- "$@" \
-    -D "$llmcu_runtime_configdir" \
-    -i "$llm_chat_pending_items" -- \
-    "$opt_state_dir" "$opt_files_base_url" \
-    "$opt_cache_key" "$opt_files_default_purpose"
-  [ -n "$opt_mock_tool" ] && set -- -M "$opt_mock_tool" "$@"
-
   (
     tee "$llm_chat_tool_output" <"$transfer_fifo" \
       | llm-render-events \
       | llmru_dispatch_render_event "$llm_chat_render_event_fifo" &
     pids=$!
 
-    trap ':' INT
-    llm-tool-call -NS llm_chat_opt_api_key=0 "$@" <<EOF >"$transfer_fifo"
-$opt_api_key
-EOF
+    llmtc_call "$@" >"$transfer_fifo" <"$llm_chat_pending_items"
 
     exitcode=$?
     while ! wait; do
@@ -692,6 +726,7 @@ build_env_and_run_hook() {
 
   (
     unset -v opt_api_key
+    unset -v llm_chat_opt_api_key
     llmch_unset_secret
     trap - INT
     . -- "$1"
@@ -852,16 +887,19 @@ set_session_vars() {
   llm_chat_hook_input=$opt_state_dir/hook-input
 
   llmcc_set_public_files_var "$opt_state_dir"
+  llmtc_init "$opt_state_dir/tool-call-state" 1
   # Symbols exposed to hooks
   llm_chat_volatile_fileids=$llmcc_volatile_fileids
   llm_chat_persistent_fileids=$llmcc_persistent_fileids
   llm_chat_tool_list=$llmcc_tool_list
   llm_chat_default_tool_set=$llmcc_default_tool_name_list
   llm_chat_extra_tool_set=$llmcc_extra_tool_name_list
+
+  llm_chat_update_exposed_options
 }
 
 llm_chat_compact_context() {
-  llmch_evaluate_required_options || return
+  llm_chat_evaluate_required_options || return
   llmch_compact_context || return
   llm_chat_estimated_tokens=$(llmch_estimate_tokens <"$llm_chat_conversation") \
     || llm_chat_estimated_tokens=0
@@ -939,9 +977,9 @@ while :; do
     read-loop)
       read_loop
 
-      if [ -z "$llmch_options_ok" ]; then
+      if [ -z "$llm_chat_options_ok" ]; then
         if [ "$llm_chat_next_state" != end ]; then
-          llmch_evaluate_required_options || llm_chat_next_state=read-loop
+          llm_chat_evaluate_required_options || llm_chat_next_state=read-loop
         fi
       fi
       ;;

@@ -1,9 +1,7 @@
 #!/bin/sh
 
-. -- llm-tool-utils
-
-stderr=$llm_tool_call_tmpdir/stderr
-stdout=$llm_tool_call_tmpdir/stdout
+stderr=$llmtc_tmpdir/stderr
+stdout=$llmtc_tmpdir/stdout
 line_prefix='| '
 
 error() {
@@ -16,7 +14,7 @@ error() {
 }
 
 llmtu_output_json=
-if ! jq -e -- 'type == "object" and (.command | type) == "string" and (.intent | type) == "string"' "$llm_tool_approval_argfile" >/dev/null 2>&1; then
+if ! jq -e -- 'type == "object" and (.command | type) == "string" and (.intent | type) == "string"' "$llmtc_tool_input" >/dev/null 2>&1; then
   error 'bad argument: both "command" and "intent" fields must be provided'
   exit 0
 fi
@@ -26,7 +24,7 @@ fi
 } <<EOF || error "invalid json"
 $(llm-jq -r '
   include "parse-arguments";
-  (.output_json | parse_boolean)' <"$llm_tool_approval_argfile")
+  (.output_json | parse_boolean)' <"$llmtc_tool_input")
 EOF
 
 if command -v bash >/dev/null 2>&1; then
@@ -37,7 +35,7 @@ fi
 
 case $1 in
   approval)
-    jq -j '.command' <"$llm_tool_approval_argfile" | "$interpreter" >"$stdout" 2>"$stderr"
+    jq -j '.command' <"$llmtc_tool_input" | "$interpreter" >"$stdout" 2>"$stderr"
     ;;
   fake-input)
     "$interpreter" >"$stdout" 2>"$stderr"

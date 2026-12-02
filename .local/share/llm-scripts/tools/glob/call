@@ -1,7 +1,5 @@
 #!/bin/sh
 
-. llm-tool-utils
-
 {
   read -r pathname && read -r patterns && read -r limit && read -r llmtu_output_json
 } <<EOF || llmtu_bad_argument "invalid JSON"

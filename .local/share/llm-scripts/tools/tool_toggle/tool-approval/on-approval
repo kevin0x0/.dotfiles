@@ -1,7 +1,5 @@
 #!/bin/sh
 
-. -- llm-tool-utils
-
 llmtu_output_json=1
 
 {
@@ -26,10 +24,11 @@ if [ -z "$pattern" ]; then
   llmtu_error "bad argument: pattern is not given or is empty"
 fi
 
-outfile=$llm_tool_call_tmpdir/stdout
-errfile=$llm_tool_call_tmpdir/stderr
+outfile=$llmtc_tmpdir/stdout
+errfile=$llmtc_tmpdir/stderr
 
-set -- -jd "$2" "$op" -- "$pattern"
+statedir=${llmtc_chat_session_available:+$llm_chat_opt_state_dir}
+set -- -jd "$statedir" "$op" -- "$pattern"
 llm-chat-manage-tool "$@" >"$outfile" 2>"$errfile"
 exitcode=$?
 if [ "$exitcode" -eq 0 ]; then

@@ -1,11 +1,9 @@
 #!/bin/sh
 
-. -- llm-tool-utils
+orchfile=$llmtc_tmpdir/orchestration
+run_err=$llmtc_tmpdir/run-err
 
 llmtu_output_json=1
-
-orchfile=$llm_tool_call_tmpdir/orchestration
-run_err=$llm_tool_call_tmpdir/run-err
 
 {
   read -r orchestration \

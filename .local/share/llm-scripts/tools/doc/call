@@ -1,25 +1,7 @@
 #!/bin/sh
 
-statedir=$2
-
-. llm-tool-utils
-
-cleanup() {
-  [ -n "$tmpdir" ] && rm -rf -- "$tmpdir"
-  if [ -n "$1" ]; then
-    trap - "$1"
-    kill -"$1" "$$"
-  fi
-}
-trap 'cleanup' EXIT
-trap 'cleanup INT' INT
-trap 'cleanup TERM' TERM
-trap 'cleanup QUIT' QUIT
-
-tmpdir=
-tmpdir=$(tmpfile -d) || exit 1
-outfile=$tmpdir/stdout
-errfile=$tmpdir/stderr
+outfile=$llmtc_tmpdir/stdout
+errfile=$llmtc_tmpdir/stderr
 
 
 llmtu_output_json=1
@@ -62,7 +44,8 @@ if [ -z "$category" ]; then
   llmtu_bad_argument "'category' is missing"
 fi
 
-set -- -jd "$statedir" "$op" -- "$category"
+[ -n "$llmtc_chat_session_available" ] || llm_chat_opt_state_dir=
+set -- -jd "$llm_chat_opt_state_dir" "$op" -- "$category"
 case $op in
   list)
     set -- "$@" "$item"

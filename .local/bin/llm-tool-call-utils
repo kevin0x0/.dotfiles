@@ -1,0 +1,236 @@
+# vim: ft=sh
+# requires llm-config-utils
+
+. llm-tool-utils
+
+llmtc_opt_mock=
+
+llmtc_really_call() {
+  : >"$llmtc_errmsg_file"
+  if [ -n "$llmtc_opt_interrupt" ]; then
+    llmtc_call_exit=129
+  elif [ -n "$llmtc_opt_mock" ]; then
+    jq --argjson call_id "$llmtc_call_id" -r -- '
+    def chunk: if length != 0 then range(0;length;512) as $n | .[$n:$n+512] end;
+      .[$call_id] |
+      if .status == "interrupted" then
+        "interrupted"
+      elif .status == "failed" then
+        "failed"
+      else
+        "output", (.output // {"llm-tool-call-mock-text":"mocked tool output"} | @json | chunk)
+      end
+    ' "$llmtc_opt_mock" | (
+      read -r mode
+      mock_tool_call_exitcode=0
+      case $mode in
+        interrupted) mock_tool_call_exitcode=129 ;;
+        failed) mock_tool_call_exitcode=1 ;;
+      esac
+
+      while read -r line; do
+        printf "%s\n" "$line"
+      done | jq -j '.' | llm-make-mcontent -t
+
+      exit "$mock_tool_call_exitcode"
+    )
+    llmtc_call_exit=$?
+    case $llmtc_call_exit in
+      1)
+        notify-state "$llmtc_failure_state"
+        ;;
+    esac
+  elif [ -z "$llmtc_execpath" ]; then
+    printf "missing tool: '%s'\n" "$llmtc_toolname" >&2
+    printf "%s\n" 'can not find this tool' >"$llmtc_errmsg_file"
+    llmtc_call_exit=1
+  else
+    llmtc_tooldir=${llmtc_execpath%/*}
+    # Allow interruption
+    (trap - INT; . -- "$llmtc_execpath")
+    llmtc_call_exit=$?
+  fi
+
+  [ "$llmtc_call_exit" -eq 0 ] && return 0
+  if [ "$llmtc_call_exit" -gt 128 ]; then
+    # Consider it to be interrupted
+    notify-state "$llmtc_interruption_state"
+    printf "interrupted by user\n" >"$llmtc_errmsg_file"
+    return "$llmtc_call_exit"
+  else
+    if [ ! -s "$llmtc_errmsg_file" ]; then
+      printf "failed to execute this tool\n" >"$llmtc_errmsg_file"
+    fi
+    return "$llmtc_call_exit"
+  fi
+}
+
+llmtc_call_normal() {
+  {
+    if ! llmtc_really_call "$@" <"$llmtc_tool_input"; then
+      # Output a NUL character, so jq must fail and write nothing to stdout
+      printf "\0"
+    fi
+  } | jq -cs --argjson call_id "$llmtc_call_id" --arg type "$llmtc_type" --arg name "$llmtc_toolname" \
+      '{$name,$call_id,$type,output:.}' 2>/dev/null
+
+  if [ "$?" -ne 0 ]; then
+    # jq failed
+    if [ ! -s "$llmtc_errmsg_file" ]; then
+      printf "this tool generated broken json(can not parsed as StringOutput or OutputContentList)\n" >"$llmtc_errmsg_file"
+    fi
+    jq -Rsc '{"llm-tool-call-error":.}' <"$llmtc_errmsg_file" \
+      | llm-make-mcontent -t \
+      | jq -cs --argjson call_id "$llmtc_call_id" --arg type "$llmtc_type" --arg name "$llmtc_toolname" \
+          '{$name,$call_id,$type,"output":.}'
+  fi
+  true
+}
+
+llmtc_call_builtin() {
+  llmtc_really_call "$@" <"$llmtc_tool_input"
+  llmtc_exitcode=$?
+  if [ "$llmtc_exitcode" -gt 128 ]; then
+    # Consider it to be interrupted
+    on_interruption=
+    llmcu_locate_config_item on_interruption "tools/$llmtc_toolname/on-interruption"
+
+    if [ -z "$on_interruption" ]; then
+      printf "'%s' not found\n" "tools/$llmtc_toolname/on-interruption" >&2
+      return "$llmtc_exitcode"
+    fi
+
+    if ! "$on_interruption" <"$llmtc_tool_input"; then
+      printf "'%s' failed\n" "$on_interruption" >&2
+      return 1
+    fi
+
+    return 0
+  fi
+}
+
+llmtc_find_and_call() {
+  case $llmtc_type in
+    function_call)
+      llmtc_type=function_call_output
+      ;;
+    custom_tool_call)
+      llmtc_type=custom_tool_call_output
+      ;;
+    api_builtin)
+      llmtc_type=
+      ;;
+    *)
+      while IFS= read -r argpart; do
+        case $argpart in
+          __END__)
+            break
+            ;;
+        esac
+      done
+      ;;
+  esac
+
+  llmtc_execpath=
+  llmcu_locate_config_item llmtc_execpath "tools/$llmtc_toolname/${llmtc_opt_mock:+mock-}call"
+  [ -f "$llmtc_execpath" ] || llmtc_execpath=
+
+  while IFS= read -r argpart; do
+    case $argpart in
+      __END__)
+        break
+        ;;
+    esac
+    printf "%s" "$argpart"
+  done | jq -j '.' >"$llmtc_tool_input"
+
+  if [ -z "$llmtc_type" ]; then
+    # built-in tool
+    llmtc_call_builtin "$@"
+  else
+    llmtc_call_normal "$@"
+  fi
+}
+
+llmtc_init() {
+  llmtc_statedir=$1
+  llmtc_chat_session_available=
+  [ -n "$2" ] && llmtc_chat_session_available=1
+  [ -n "$llmtc_statedir" ] || return 1
+
+  llmtc_tmpdir=$llmtc_statedir/tmp
+  [ -d "$llmtc_statedir" ] || mkdir -p -- "$llmtc_statedir" || exit
+  [ -d "$llmtc_tmpdir" ] || mkdir -p -- "$llmtc_tmpdir" || exit
+
+  llmtc_tool_input=$llmtc_statedir/tool-input
+  llmtc_errmsg_file=$llmtc_statedir/errmsg
+  llmtc_interruption_state=llm-tool-call-interrupted-$$
+  llmtc_failure_state=llm-tool-call-failure-$$
+
+  llmtc_jq_program='
+  def chunk: if length != 0 then range(0;length;512) as $n | .[$n:$n+512] end;
+  select((.type | endswith("_call"))) |
+    if $llmtc_filterout_call[.type] or .call_id == null then
+      .type, "", "server_side@"
+    elif .type == "function_call" or .type == "custom_tool_call" then
+      .type, (.call_id | @json), .name, (.arguments // .input | chunk | @json), "__END__"
+    elif .type == "apply_patch_call" or (.type == "tool_search_call" and .execution == "client") or
+      (.type == "shell_call" and (.environment == null or .environment.type == "local")) or
+      (.type == "computer_call") then
+      "api_builtin", null, "_builtin_" + (.type | rtrimstr("_call")), @json, "__END__"
+    else
+      .type, "", "server_side@"
+    end
+    '
+
+  # These tool calls are handled in server side.
+  llmtc_filterout_call='{
+    "file_search_call":true,
+    "web_search_call":true,
+    "image_generation_call":true,
+    "code_interpreter_call":true,
+    "mcp_call":true
+  }'
+}
+
+llmtc_call() (
+  OPTIND=1
+  while getopts "I" llmtc_opt; do
+    case $llmtc_opt in
+      I)  llmtc_opt_interrupt=1 ;;
+      \?) exit 2 ;;
+    esac
+  done
+  shift "$((OPTIND - 1))"
+
+  trap '[ -n "$llmtc_tmpdir" ] && rm -rf -- "$llmtc_tmpdir/"* "$llmtc_tmpdir/".[!.]*' EXIT
+
+  jq -rc --argjson llmtc_filterout_call "$llmtc_filterout_call" "$llmtc_jq_program" \
+    | {
+    llmtc_server_side_tool_call_exists=
+    while read -r llmtc_type && read -r llmtc_call_id && read -r llmtc_toolname; do
+      if [ "$llmtc_toolname" = "server_side@" ]; then
+        llmtc_server_side_tool_call_exists=1
+        continue
+      fi
+      llmtc_find_and_call "$@" || notify-state "$llmtc_failure_state"
+    done
+
+    if notify-state -t "$llmtc_interruption_state" "$llmtc_failure_state"; then
+      llmtc_exitcode=
+      if notify-state -t "$llmtc_interruption_state"; then
+        llmtc_exitcode=5
+      elif notify-state -t "$llmtc_failure_state"; then
+        llmtc_exitcode=1
+      else
+        llmtc_exitcode=1 # Should not happen
+      fi
+      notify-state -c "$llmtc_interruption_state" "$llmtc_failure_state"
+      exit "$llmtc_exitcode"
+    elif [ -n "$llmtc_server_side_tool_call_exists" ]; then
+      exit 4
+    else
+      exit 0
+    fi
+  }
+)

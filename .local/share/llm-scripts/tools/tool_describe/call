@@ -1,26 +1,9 @@
 #!/bin/sh
 
-statedir=$2
-. -- llm-tool-utils
-
 llmtu_output_json=1
 
-cleanup() {
-  [ -n "$tmpdir" ] && rm -rf -- "$tmpdir"
-  if [ -n "$1" ]; then
-    trap - "$1"
-    kill -"$1" "$$"
-  fi
-}
-trap 'cleanup' EXIT
-for sig in INT TERM QUIT; do
-  trap "cleanup $sig" "$sig"
-done
-
-tmpdir=
-tmpdir=$(tmpfile -d) || exit 1
-outfile=$tmpdir/stdout
-errfile=$tmpdir/stderr
+outfile=$llmtc_tmpdir/stdout
+errfile=$llmtc_tmpdir/stderr
 
 {
   read -r pattern && read -r dummy
@@ -30,6 +13,7 @@ $(llm-jq -r '
   (.pattern | parse_simple_string), null')
 EOF
 
+statedir=${llmtc_chat_session_available:+$llm_chat_opt_state_dir}
 set -- -jd "$statedir" describe
 [ "$pattern" ] && set -- "$@" -- "$pattern"
 

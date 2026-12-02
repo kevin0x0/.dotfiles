@@ -5,7 +5,7 @@ line_prefix='| '
 {
   read -r llmtu_output_json
 } <<EOF
-$(llm-jq -r 'include "parse-arguments"; (.output_json | parse_boolean)' <"$llm_tool_approval_argfile")
+$(llm-jq -r 'include "parse-arguments"; (.output_json | parse_boolean)' <"$llmtc_tool_input")
 EOF
 
 if [ -n "$llmtu_output_json" ]; then

@@ -6,9 +6,8 @@ examples of common uses, not a limit on what hooks can do.
 
 The events fire on every entry into this state; use a "oneshot" hook
 for one-time work. This state is not a turn boundary: per-completed-
-turn logic belongs at agent-loop-end (a failed turn does not reach
-agent-loop-end), and llm_chat_pending_items may hold
-uncommitted items of a failed turn.
+turn logic belongs at agent-loop-end, and llm_chat_pending_items may
+hold uncommitted items of a failed turn.
 
 - enter: initialize once at session start. A "oneshot" hook can add
   a first message to the conversation:

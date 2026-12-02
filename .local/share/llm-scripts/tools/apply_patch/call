@@ -1,5 +1,5 @@
 #!/bin/sh
 
-shift
-llm-v4a-patch 1 "$@" | llm-make-mcontent -t
+statedir=${llmtc_chat_session_available:+$llm_chat_opt_state_dir}
+llm-v4a-patch 1 "$statedir" | llm-make-mcontent -t
 exit 0

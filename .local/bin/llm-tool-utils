@@ -1,6 +1,7 @@
 #!/bin/sh
 
 llmtu_output_json=
+llmtu_opt_auto_approval=
 
 llmtu_error() {
   if [ -n "$llmtu_output_json" ]; then
@@ -18,4 +19,74 @@ llmtu_bad_argument() {
 llmtu_eval_string() {
   command eval " llmtu_value=\$$1" || exit
   command eval " $1=$llmtu_value" || llmtu_bad_argument "invalid $1: $llmtu_value"
+}
+
+llmtu_approval() {
+  if [ -n "$llmtc_chat_session_available" ]; then
+    llmcc_source_component_config tool-approval
+  else
+    llm_chat_opt_state_dir=
+  fi
+
+  llmtu_on_approval() {
+    (. -- "$llmtc_tooldir/tool-approval/on-approval")
+    exit
+  }
+
+  llmtu_on_fake_input() {
+    (. -- "$llmtc_tooldir/tool-approval/on-fake-input")
+    exit
+  }
+
+  llmtu_on_rejection() {
+    f=$llmtc_tooldir/tool-approval/on-rejection
+    if [ -f "$f" ]; then
+      (. -- "$f")
+    else
+      jq -Rcs '{rejected:.}' | llm-make-mcontent -t
+    fi
+    exit
+  }
+
+  case " $llmtu_opt_auto_approval " in
+    *" $llmtc_toolname "*)
+      llmtu_on_approval
+      ;;
+  esac
+
+
+  trap ':' INT TERM QUIT
+
+  llmtu_approval_out=$llmtc_tmpdir/.llm-approval-out
+
+  llmtu_summary_command=$(shell-escape -- sh -- "$llmtc_tooldir/tool-approval/summary" -d "$llmtc_tooldir" -s "$llm_chat_opt_state_dir")
+  llmtu_preview_command=$(shell-escape -- sh -- "$llmtc_tooldir/tool-approval/preview" -d "$llmtc_tooldir" -s "$llm_chat_opt_state_dir")
+  llmtu_colored_preview_scripts=$llmtc_tooldir/tool-approval/colored-preview
+  if [ ! -f "$llmtu_colored_preview_scripts" ]; then
+    llmtu_colored_preview_command="$llmtu_preview_command -c always"
+  else
+    llmtu_colored_preview_command=$(shell-escape -- sh -- "$llmtu_colored_preview_scripts" -d "$llmtc_tooldir" -s "$llm_chat_opt_state_dir")
+  fi
+  llmtu_header=$'\033[31;1mneed approval for calling $llmtc_toolname\033[0m'
+
+  llmtu_fake_input=
+  [ -f "$llmtc_tooldir/tool-approval/on-fake-input" ] && llmtu_fake_input=1
+
+  tty-approval \
+    "-${llmtu_fake_input:+F}R" \
+    -p "$llmtu_preview_command" \
+    -P "$llmtu_colored_preview_command" \
+    -s "$llmtu_summary_command" \
+    -h "$llmtu_header" \
+    -i "$llmtc_tool_input" >"$llmtu_approval_out"
+
+  case $? in
+    0) llmtu_on_approval <"$llmtc_tool_input" ;;
+    1) llmtu_on_rejection <"$llmtu_approval_out" ;;
+    3) llmtu_on_fake_input <"$llmtu_approval_out" ;;
+    *)
+      jq -nc '{"llm-tool-approval-error":"approval agent exited abnormally"}' \
+        | llm-make-mcontent -t
+      ;;
+  esac
 }

@@ -1,24 +1,25 @@
 #!/bin/sh
 
 . llm-config-utils
+. llm-tool-call-utils
 
-opt_input=
 opt_trim_newline=
 opt_interrupt=
-opt_mock=
-while getopts "i:M:INS:D:" opt; do
+opt_chat_state_dir=
+while getopts "M:INo:O:S:D:" opt; do
   case $opt in
-    i)
-      opt_input=$OPTARG
-      ;;
     M)
-      opt_mock=$OPTARG
+      llmtc_opt_mock=$OPTARG
       ;;
     I)
       opt_interrupt=1
       ;;
     N)
       opt_trim_newline=1
+      ;;
+    [oO])
+      [ "$opt" = O ] && option_prefix= || option_prefix=opt_
+      llmcu_evaluate_option "$option_prefix$OPTARG"
       ;;
     S)
       case $OPTARG in
@@ -38,7 +39,7 @@ while getopts "i:M:INS:D:" opt; do
       eval " $option_key"='$tmp'
       ;;
     D)
-      llmcu_runtime_configdir=$OPTARG
+      opt_chat_state_dir=$OPTARG
       ;;
     \?)
       exit 2
@@ -46,178 +47,6 @@ while getopts "i:M:INS:D:" opt; do
   esac
 done
 shift "$((OPTIND - 1))"
-
-if [ -z "$opt_input" ]; then
-  exec 3<&0
-else
-  exec 3<"$opt_input"
-fi
-
-execprefix=${opt_mock:+mock-}
-
-call() {
-  : >"$errmsg"
-  if [ -n "$opt_interrupt" ]; then
-    call_exit=129
-  elif [ -n "$opt_mock" ]; then
-    jq --argjson call_id "$id" -r -- '
-    def chunk: if length != 0 then range(0;length;512) as $n | .[$n:$n+512] end;
-      .[$call_id] |
-      if .status == "interrupted" then
-        "interrupted"
-      elif .status == "failed" then
-        "failed"
-      else
-        "output", (.output // {"llm-tool-call-mock-text":"mocked tool output"} | @json | chunk)
-      end
-    ' "$opt_mock" | (
-      read -r mode
-      mock_tool_call_exitcode=0
-      case $mode in
-        interrupted) mock_tool_call_exitcode=129 ;;
-        failed) mock_tool_call_exitcode=1 ;;
-      esac
-
-      while read -r line; do
-        printf "%s\n" "$line"
-      done | jq -j '.' | llm-make-mcontent -t
-
-      exit "$mock_tool_call_exitcode"
-    )
-    call_exit=$?
-    case $call_exit in
-      1)
-        notify-state "$failure_state"
-        ;;
-    esac
-  elif [ -z "$execpath" ]; then
-    printf "missing tool: '%s'\n" "$name" >&2
-    printf "%s\n" 'can not find this tool' >"$errmsg"
-    call_exit=1
-  else
-    llm_tool_call_tmpdir=$statedir/tmp/$seq
-    mkdir -p -- "$llm_tool_call_tmpdir"
-    set -- "${execpath%/*}" "$@"
-    # Allow interruption
-    trap ':' INT
-    if [ -x "$execpath" ]; then
-      llm_tool_call_tmpdir=$llm_tool_call_tmpdir "$execpath" "$@"
-    elif [ -r "$execpath" ]; then
-      (. -- "$execpath")
-    else
-      printf "%s is neither executable nor readable\n" "$execpath" >&2
-      printf "%s\n" 'this tool neither executable nor readable' >"$errmsg"
-      false
-    fi
-    call_exit=$?
-    trap '' INT
-  fi
-
-  [ "$call_exit" -eq 0 ] && return 0
-  if [ "$call_exit" -gt 128 ]; then
-    # Consider it to be interrupted
-    notify-state "$interruption_state"
-    printf "interrupted by user\n" >"$errmsg"
-    return "$call_exit"
-  else
-    if [ ! -s "$errmsg" ]; then
-      printf "failed to execute this tool\n" >"$errmsg"
-    fi
-    return "$call_exit"
-  fi
-}
-
-call_normal() {
-  {
-    if ! call "$@" <"$tool_input"; then
-      # Output a NUL character, so jq must fail and write nothing to stdout
-      printf "\0"
-    fi
-  } | jq -cs --argjson call_id "$id" --arg type "$type" --arg name "$name" \
-      '{$name,$call_id,$type,output:.}' 2>/dev/null
-
-  if [ "$?" -ne 0 ]; then
-    # jq failed
-    if [ ! -s "$errmsg" ]; then
-      printf "this tool generated broken json(can not parsed as StringOutput or OutputContentList)\n" >"$errmsg"
-    fi
-    jq -Rsc '{"llm-tool-call-error":.}' <"$errmsg" \
-      | llm-make-mcontent -t \
-      | jq -cs --argjson call_id "$id" --arg type "$type" --arg name "$name" \
-          '{$name,$call_id,$type,"output":.}'
-  fi
-  true
-}
-
-call_builtin() {
-  call "$@" <"$tool_input"
-  exitcode=$?
-  if [ "$exitcode" -gt 128 ]; then
-    # Consider it to be interrupted
-    on_interruption=
-    llmcu_locate_config_item on_interruption "tools/$name/on-interruption"
-
-    if [ -z "$on_interruption" ]; then
-      printf "'%s' not found\n" "tools/$name/on-interruption" >&2
-      return "$exitcode"
-    fi
-
-    if ! "$on_interruption" <"$tool_input"; then
-      printf "'%s' failed\n" "$on_interruption" >&2
-      return 1
-    fi
-
-    return 0
-  fi
-}
-
-find_and_call() {
-  type=$1
-  id=$2
-  name=$3
-  shift 3
-
-  case $type in
-    function_call)
-      type=function_call_output
-      ;;
-    custom_tool_call)
-      type=custom_tool_call_output
-      ;;
-    api_builtin)
-      type=
-      ;;
-    *)
-      while IFS= read -r argpart; do
-        case $argpart in
-          __END__)
-            break
-            ;;
-        esac
-      done
-      ;;
-  esac
-
-  execpath=
-  llmcu_locate_config_item execpath "tools/$name/${execprefix}call"
-  [ -f "$execpath" ] || execpath=
-
-  while IFS= read -r argpart; do
-    case $argpart in
-      __END__)
-        break
-        ;;
-    esac
-    printf "%s" "$argpart"
-  done | jq -j '.' >"$tool_input"
-
-  if [ -z "$type" ]; then
-    # built-in tool
-    call_builtin "$@"
-  else
-    call_normal "$@"
-  fi
-}
 
 cleanup() {
   [ -n "$statedir" ] && rm -rf -- "$statedir"
@@ -228,69 +57,19 @@ cleanup() {
 }
 statedir=
 statedir=$(tmpfile -d)
-tool_input=$statedir/tool-input
-errmsg=$statedir/errmsg
 
 trap 'cleanup' EXIT
 trap 'cleanup TERM' TERM
 trap 'cleanup QUIT' QUIT
 trap '' INT
 
-interruption_state=llm-tool-call-interrupted-$$
-failure_state=llm-tool-call-failure-$$
+if [ -n "$opt_chat_state_dir" ]; then
+  . llm-chat-common
+  . llm-chat-helpers
+  llmcc_set_public_files_var "$opt_chat_state_dir"
+fi
+llmtc_init "$statedir" "${opt_chat_state_dir:+1}"
 
-jq_program='
-def chunk: if length != 0 then range(0;length;512) as $n | .[$n:$n+512] end;
-select((.type | endswith("_call"))) |
-  if $filterout[.type] or .call_id == null then
-    .type, "", "server_side@"
-  elif .type == "function_call" or .type == "custom_tool_call" then
-    .type, (.call_id | @json), .name, (.arguments // .input | chunk | @json), "__END__"
-  elif (.type == "tool_search_call" and .execution == "client") or
-    (.type == "shell_call" and (.environment == null or .environment.type == "local")) or
-    (.type == "computer_call") then
-    "api_builtin", null, "_builtin_" + (.type | rtrimstr("_call")), @json, "__END__"
-  else
-    .type, "", "server_side@"
-  end
-'
-
-# These tool calls are handled in server side.
-filterout='{
-  "file_search_call":true,
-  "web_search_call":true,
-  "image_generation_call":true,
-  "code_interpreter_call":true,
-  "mcp_call":true
-}'
-
-jq -rc --argjson filterout "$filterout" "$jq_program" <&3 \
-  | {
-      seq=0
-      server_side_tool_call_exists=
-      while read -r type && read -r id && read -r toolname; do
-        if [ "$toolname" = "server_side@" ]; then
-          server_side_tool_call_exists=1
-          continue
-        fi
-        find_and_call "$type" "$id" "$toolname" "$@" || notify-state "$failure_state"
-        seq=$((seq + 1))
-      done
-
-      if notify-state -t "$interruption_state" "$failure_state"; then
-        exitcode=
-        if notify-state -t "$interruption_state"; then
-          exitcode=5
-        elif notify-state -t "$failure_state"; then
-          exitcode=1
-        else
-          exitcode=1 # Should not happen
-        fi
-        notify-state -c "$interruption_state" "$failure_state"
-        exit "$exitcode"
-      elif [ -n "$server_side_tool_call_exists" ]; then
-        exit 4
-      else
-        exit 0
-      fi
-    }
+set --
+[ -n "$opt_interrupt" ] && set -- "$@" -I
+llmtc_call "$@"

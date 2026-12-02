@@ -1,4 +1,4 @@
 #!/bin/sh
 
 set -- fake-input
-. "$llm_tool_approval_tooldir/lib/run-command"
+. "$llmtc_tooldir/lib/run-command"

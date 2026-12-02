@@ -1,7 +1,5 @@
 #!/bin/sh
 
-. llm-tool-utils
-
 {
   read -r pathname \
     && read -r pattern \
@@ -27,21 +25,7 @@ llmtu_eval_string pattern
 [ -n "$pathname" ] || pathname=$PWD
 [ "$limit" -ge 0 ] || llmtu_bad_argument "limit must be non-negative"
 
-cleanup() {
-  [ -n "$tmpdir" ] && rm -rf -- "$tmpdir"
-  if [ -n "$1" ]; then
-    trap - "$1"
-    kill -"$1" "$$"
-  fi
-}
-
-trap 'cleanup' EXIT
-for sig in TERM INT QUIT; do
-  trap "cleanup $sig" "$sig"
-done
-
-tmpdir=
-tmpdir=$(tmpfile -d) || exit
+tmpdir=$llmtc_tmpdir
 
 printf "%s\n" "$pattern" >"$tmpdir/patterns"
 

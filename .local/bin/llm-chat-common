@@ -309,7 +309,7 @@ llmcc_remember_fileid() {
   fi
 
   cat "$tmp" >>"$add_to_file"
-  jq -r -- '.id' "$tmp"
+  jq -j -- '.id' "$tmp"
   jq -cs -- 'unique_by(.id)[]' "$add_to_file" >"$tmp"
   cp -- "$tmp" "$add_to_file"
 }

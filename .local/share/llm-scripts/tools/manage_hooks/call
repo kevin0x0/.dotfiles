@@ -1,30 +1,15 @@
 #!/bin/sh
 
-. -- llm-chat-common
-. -- llm-tool-utils
-llmcc_set_public_files_var "$2"
-llmcc_tool_source_runtime_config "manage_hooks"
+if [ -n "$llmtc_chat_session_available" ]; then
+  llmcc_set_public_files_var "$llm_chat_opt_state_dir"
+  llmcc_tool_source_runtime_config "manage_hooks"
+fi
 
 llmtu_output_json=1
 
-cleanup() {
-  [ -n "$tmpdir" ] && rm -rf -- "$tmpdir"
-  if [ -n "$1" ]; then
-    trap - "$1"
-    kill -"$1" "$$"
-  fi
-}
-trap 'cleanup' EXIT
-trap 'cleanup INT' INT
-trap 'cleanup TERM' TERM
-trap 'cleanup QUIT' QUIT
-
-tmpdir=
-tmpdir=$(tmpfile -d) || exit 1
-argfile=$tmpdir/arg
-outfile=$tmpdir/stdout
-errfile=$tmpdir/stderr
-approval_out=$tmpdir/approval-out
+outfile=$llmtc_tmpdir/stdout
+errfile=$llmtc_tmpdir/stderr
+approval_out=$llmtc_tmpdir/approval-out
 
 {
   read -r op \
@@ -39,7 +24,7 @@ approval_out=$tmpdir/approval-out
     && read -r name \
     && read -r files
 } <<EOF || llmtu_bad_argument "invalid JSON"
-$(tee -- "$argfile" | llm-jq -r '
+$(llm-jq -r '
   include "parse-arguments";
   (.operation, .event, .what // "hooks", .mode // "command" |
     parse_simple_string),
@@ -65,18 +50,18 @@ esac
 if [ "$op" = create ] || [ "$op" = remove ] || [ "$op" = install ]; then
   case $op in
     install)
-      summary=$(jq -j '.files // [] | if type != "array" then [.] end | join(" ")' <"$argfile")
+      summary=$(jq -j '.files // [] | if type != "array" then [.] end | join(" ")' <"$llmtc_tool_input")
       ;;
     *)
-      summary=$(jq -j '[.event, (.name // empty)] | map(select(. != null)) | join("/")' <"$argfile")
+      summary=$(jq -j '[.event, (.name // empty)] | map(select(. != null)) | join("/")' <"$llmtc_tool_input")
       ;;
   esac
-  preview_command="$(shell-escape -- sh -- "$1/render-call" -d "$1" -s "$2")"
+  preview_command="$(shell-escape -- sh -- "$llmtc_tooldir/render-call" -d "$llmtc_tooldir")"
   colored_preview_command="$preview_command -c always"
   if [ "$op" = create ] && [ -n "$append" ]; then
-    summary_command="$(shell-escape -- sh -- "$1/lib/render-operation" -d "$1" -s "$2" -A "$op" -P -S "$summary")"
+    summary_command="$(shell-escape -- sh -- "$llmtc_tooldir/lib/render-operation" -d "$llmtc_tooldir" -A "$op" -P -S "$summary")"
   else
-    summary_command="$(shell-escape -- sh -- "$1/lib/render-operation" -d "$1" -s "$2" -A "$op" -S "$summary")"
+    summary_command="$(shell-escape -- sh -- "$llmtc_tooldir/lib/render-operation" -d "$llmtc_tooldir" -A "$op" -S "$summary")"
   fi
   header=$'\033[31;1mrequest to manage hook:\033[0m'
   tty-approval \
@@ -86,7 +71,7 @@ if [ "$op" = create ] || [ "$op" = remove ] || [ "$op" = install ]; then
     -P "$colored_preview_command" \
     -s "$summary_command" \
     -h "$header" \
-    -i "$argfile" >"$approval_out"
+    -i "$llmtc_tool_input" >"$approval_out"
 
   case $? in
     0|3)
@@ -102,7 +87,7 @@ if [ "$op" = create ] || [ "$op" = remove ] || [ "$op" = install ]; then
   esac
 fi
 
-set -- -jP -d "$2" "$op"
+set -- -jP -d "$llm_chat_opt_state_dir" "$op"
 
 case $op in
   create)
