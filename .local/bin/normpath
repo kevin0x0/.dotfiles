@@ -16,7 +16,7 @@ while getopts "t:d:nR" opt; do
       esac
       ;;
     n)
-      opt_terminator='\0000'
+      opt_terminator='\0'
       ;;
     R)
       opt_empty_root=1
@@ -62,5 +62,5 @@ for path; do
   if [ -z "$opt_empty_root" ]; then
     norm=${norm:-/}
   fi
-  printf "%s%b" "$norm" "$opt_terminator"
+  printf "%s$opt_terminator" "$norm"
 done
