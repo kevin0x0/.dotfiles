@@ -6,7 +6,7 @@ opt_summarizer_model=
 opt_summarizer_api_key=
 opt_summarizer_responses_base_url=
 opt_summarizer_instruction_role=
-opt_summarizer_prompt_template=
+opt_summarizer_prompt=
 opt_summarizer_keep_turns=3
 
 opt_summarizer_split_context=
@@ -21,7 +21,7 @@ opt_token_estimator
 opt_summarizer_model
 opt_summarizer_responses_base_url
 opt_summarizer_instruction_role
-opt_summarizer_prompt_template
+opt_summarizer_prompt
 opt_summarizer_keep_turns
 
 opt_summarizer_split_context
@@ -202,33 +202,45 @@ llmch_default_make_summarizer_input() {
     <"$llmch_dropped_context" >"$dropped_context_text"
   llmch_extract_text <"$llm_chat_last_summary" >"$last_summary_text"
 
-  prompt_template=$opt_summarizer_prompt_template
-  if [ -z "$prompt_template" ]; then
-    if ! llmcu_locate_config_item prompt_template prompts/default-summarizer.template; then
-      printf "summarizer prompt template not provided and the default prompt is not available\n" >&2
+  summarizer_prompt=$opt_summarizer_prompt
+  if [ -z "$summarizer_prompt" ]; then
+    if ! llmcu_locate_config_item summarizer_prompt prompts/default-summarizer; then
+      printf "summarizer prompt not provided and the default prompt is not available\n" >&2
       return 1
     fi
   fi
 
-  if [ ! -f "$prompt_template" ]; then
-    printf "summarizer prompt template doesn't exist or is not a file: %s" \
-      "$prompt_template" >&2
+  if [ ! -f "$summarizer_prompt" ]; then
+    printf "summarizer prompt doesn't exist or is not a file: %s" \
+      "$summarizer_prompt" >&2
     return 1
   fi
 
   instruction_role=${opt_summarizer_instruction_role:-$opt_instruction_role}
   [ -n "$instruction_role" ] || instruction_role=developer
 
-  (
-    trap ':' INT
-    stpl \
-      -v context_file="$dropped_context_text" \
-      -v last_summary_file="$last_summary_text" \
-      -- "$prompt_template" \
-      | llm-make-mcontent -t \
-      | llm-make-message -pr "$instruction_role" \
-      >"$llmch_summarizer_input"
-  ) || return
+  {
+    llm-make-message -r "$instruction_role" -ftE "$summarizer_prompt" || return
+
+    {
+      if [ -s "$last_summary_text" ]; then
+        cat <<EOF
+An earlier summary already exists (shown below). Merge the
+conversation into it: keep still-relevant details, update or
+drop obsolete ones, and follow the same section structure.
+
+Existing summary:
+EOF
+        sed 's/^/  &/' <"$last_summary_text"
+      else
+        printf "%s\n" "This is the first summary; no earlier summary exists."
+      fi
+
+      echo
+      printf "%s\n" "Conversation to summarize:"
+      sed 's/^/  &/' <"$dropped_context_text"
+    } | llm-make-message -r user -ftE ''
+  } >"$llmch_summarizer_input"
 }
 
 llmch_default_summarize() {

@@ -1,4 +1,3 @@
-{# Structured context-summarization prompt. #}
 You are performing a context compaction. Create a handoff summary for the
 AI agent that will resume this session, so it can continue seamlessly
 without re-doing anything. The conversation below has already happened;
@@ -20,22 +19,3 @@ Preserve exact identifiers verbatim (file paths, command/function names,
 error messages, version numbers). Write the content in the language of the
 conversation; keep the section labels in English. Output only the summary,
 with no preamble or trailing text; use "None" where a section has nothing.
-
-{*EOF*}
-
-if [ -s "$last_summary_file" ]; then
-  printf "%s\n" "An earlier summary already exists (shown below). Merge the"
-  printf "%s\n" "conversation into it: keep still-relevant details, update or"
-  printf "%s\n" "drop obsolete ones, and follow the same section structure."
-  echo
-  printf "%s\n" "Existing summary:"
-  sed 's/^/  &/' <"$last_summary_file"
-else
-  printf "%s\n" "This is the first summary; no earlier summary exists."
-fi
-
-echo
-printf "%s\n" "Conversation to summarize:"
-sed 's/^/  &/' <"$context_file"
-
-{*EOF*}
