@@ -16,6 +16,7 @@ opt_default_role=user
 opt_instruction_role=developer
 opt_prompt=
 opt_prompt_file=
+opt_prompt_command=
 
 opt_compaction_threshold=80%
 
@@ -799,6 +800,10 @@ state_init() {
     fi
     if [ -n "$opt_prompt_file" ]; then
       llm-make-message -r "$opt_instruction_role" -ftE "$opt_prompt_file"
+    fi
+    if [ -n "$opt_prompt_command" ]; then
+      (eval " $opt_prompt_command") \
+        | llm-make-message -r "$opt_instruction_role" -ftE ''
     fi
   } | tee "$llm_chat_system_prompt_base" >"$llm_chat_conversation"
 
