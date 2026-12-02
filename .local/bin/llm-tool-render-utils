@@ -183,7 +183,7 @@ llmtr_mark_common_cntrl_chars() {
   # The sentinel is internal: it is rendered as the \0 mark below and
   # never appears as itself in the output. The marks of the other
   # control characters are escape sequences, one per line.
-  llmtr_cntrl_marks=$(printf '%s\n' '\e' '\b' '\v' '\f' '\r' '\0' '\177' \
+  llmtr_cntrl_marks=$(printf '%s ' '\e' '\b' '\v' '\f' '\r' '\0' '\177' \
     | sed 's/\\/\\\\/g')
   { tr '\0' '\036'; echo; } | awk \
     -v colored="$llmtr_color_enabled" \
@@ -197,7 +197,7 @@ llmtr_mark_common_cntrl_chars() {
       }
       BEGIN {
         n = length(chars)
-        split(marks, mark, "\n")
+        split(marks, mark, " ")
         for (i = 1; i <= n; ++i)
           repl[i] = (colored != "" ? "\033[" color "m" mark[i] "\033[0m" : mark[i])
         pending_line = ""
