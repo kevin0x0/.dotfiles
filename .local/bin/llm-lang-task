@@ -60,33 +60,39 @@ esac
 target_parenthetical_note=
 if [ -n "$opt_target_is_code" ]; then
   case "$opt_target" in
-    *_*) target_parenthetical_note="(language and territory code)" ;;
-    *)   target_parenthetical_note="(language code)" ;;
+    *_*) target_parenthetical_note=" (language and territory code)" ;;
+    *)   target_parenthetical_note=" (language code)" ;;
   esac
 fi
 
 source_parenthetical_note=
 if [ -n "$opt_source_is_code" ]; then
   case "$opt_source" in
-    *_*) source_parenthetical_note="(language and territory code)" ;;
-    *)   source_parenthetical_note="(language code)" ;;
+    *_*) source_parenthetical_note=" (language and territory code)" ;;
+    *)   source_parenthetical_note=" (language code)" ;;
   esac
 fi
 
 target_lang="$opt_target$target_parenthetical_note"
 source_lang="$opt_source$source_parenthetical_note"
 
-{
-  stpl -v "source_lang=$source_lang" -v "target_lang=$target_lang" -- "$opt_prompt_template"
-  if [ "$#" -eq 0 ]; then
-    cat
-  else
-    printf "%s" "$1"
-    shift
-    [ "$#" -ne 0 ] && printf " %s" "$@"
-  fi
-} | llm-oneshot \
+prompt_command=$(shell-escape -- \
+  stpl \
+  -v "source_lang=$source_lang" \
+  -v "target_lang=$target_lang" \
+  -- "$opt_prompt_template")
+
+if [ "$#" -eq 0 ]; then
+  cat
+else
+  printf "%s" "$1"
+  shift
+  [ "$#" -ne 0 ] && printf " %s" "$@"
+fi | llm-oneshot \
+  --enable-cmd \
   -t "" \
   -c @renderers/assistant-message-only \
   -o prompt= \
-  -o default-role=instruction
+  -o prompt-file= \
+  -o prompt-command="$prompt_command" \
+  @text-from-file @add
