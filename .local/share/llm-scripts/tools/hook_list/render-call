@@ -1,0 +1,29 @@
+#!/bin/sh
+
+. llm-tool-render-utils
+
+llmtr_parse_options "" "$@"
+
+program='
+include "functions";
+
+try (
+  fromjson |
+  (.what // "hooks") as $what_arg |
+  (.pattern // "") as $pattern_arg |
+  if $what_arg == "events" then
+    ("" | print_strings, " | ",
+     render_withflags("operation"; "-A list -S " + ($what_arg | @sh)))
+  else
+    ($pattern_arg | print_strings, " | ",
+     render_withflags("operation";
+       "-A list -S " + ($what_arg | @sh) + " -K plain"))
+  end
+) catch (
+  halt
+)
+'
+
+jq -Rsj --arg libpath "$llmtr_opt_tool_dir/lib" \
+  -L "$llmtr_opt_tool_dir/lib" -- "$program" \
+  | sh -s -- "$@"

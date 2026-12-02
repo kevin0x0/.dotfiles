@@ -24,8 +24,8 @@ entry.
   llmcc_hook_dump_vars, llmcc_hook_get_shared_state_dir,
   llmcc_hook_undump_vars, llmcc_hook_source_runtime_config,
   llmcc_hook_get_runtime_config),
-  described in the manage_hooks documentation, and on the documented
-  symbols below.
+  described in the hook runtime document (hook_manage's runtime.md),
+  and on the documented symbols below.
 - Whether a symbol is a stable, exposed interface depends solely on
   whether it is described directly in this file, not on its name's
   prefix. Any name not described here, whatever its prefix, is an

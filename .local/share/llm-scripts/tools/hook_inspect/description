@@ -1,0 +1,33 @@
+# Synopsis
+
+Dump a hook's script content, print a symlink hook's source, or dump
+the hook log into a file.
+
+# Operations
+
+- "hook-dump": write the hook's script content to the file named by
+  "output_file", which must not exist yet. Requires "event", "name"
+  and "output_file".
+- "hook-source": print the source file of a "symlink" hook. Requires
+  "event" and "name"; the hook must be a symlink (an error otherwise).
+  The source is an absolute pathname.
+- "log-dump": write the hook log lines within which "pattern" (a POSIX
+  ERE) is searched (all lines when "pattern" is omitted) to the file
+  named by "output_file", which must not exist yet. Lines without a
+  match produce an empty dump, not an error. Requires "output_file".
+
+# Returns
+
+A JSON object. On success: hook-dump and log-dump return
+{"dump":{"path":...,"count":...}}; hook-source returns {"source":...}.
+On failure: {"error": <reason>}.
+
+# Notes
+
+The "pattern" EREs are searched unanchored within the matched text;
+anchor them with "^" and "$" to require a full match.
+
+Use this tool to read back what a hook did: a hook's standard output
+goes to the user's terminal, not to the model; its standard error is
+appended to the hook log, which "log-dump" filters into a file. The
+hook log can grow; read the dump with tail or grep.

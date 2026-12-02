@@ -1,0 +1,45 @@
+#!/bin/sh
+
+llmtu_output_json=1
+
+outfile=$llmtc_tmpdir/stdout
+errfile=$llmtc_tmpdir/stderr
+
+{
+  read -r what \
+    && read -r with_summary \
+    && read -r pattern
+} <<EOF || llmtu_bad_argument "invalid JSON"
+$(llm-jq -r '
+  include "parse-arguments";
+  (.what // "hooks" | parse_simple_string),
+  (.with_summary | parse_boolean),
+  (.pattern | parse_string)')
+EOF
+
+llmtu_eval_string pattern
+
+[ -n "$llmtc_chat_session_available" ] || llm_chat_opt_state_dir=
+set -- -jP -d "$llm_chat_opt_state_dir" list "$what"
+
+case $what in
+  hooks|shared-state|refs)
+    [ -n "$pattern" ] && set -- "$@" -- "$pattern"
+    ;;
+  events)
+    [ -n "$with_summary" ] && set -- "$@" -s
+    [ -n "$pattern" ] && set -- "$@" -- "$pattern"
+    ;;
+esac
+
+llm-chat-manage-hook "$@" >"$outfile" 2>"$errfile"
+exitcode=$?
+if [ "$exitcode" -eq 0 ]; then
+  cat -- "$outfile" | llm-make-mcontent -t
+elif [ -s "$errfile" ]; then
+  head -n 1 -- "$errfile" | jq -Rsc '{error:rtrimstr("\n")}' \
+    | llm-make-mcontent -t
+else
+  printf '{"error":"failed"}\n' | llm-make-mcontent -t
+fi
+exit 0

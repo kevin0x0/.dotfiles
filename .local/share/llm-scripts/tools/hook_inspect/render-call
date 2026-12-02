@@ -1,0 +1,34 @@
+#!/bin/sh
+
+. llm-tool-render-utils
+
+llmtr_parse_options "" "$@"
+
+program='
+include "functions";
+
+try (
+  fromjson |
+  ([.event, (.name // empty)]
+     | map(select(. != null)) | join("/")) as $summary |
+  (.output_file // "?") as $output_file_arg |
+  (.pattern // "") as $pattern_arg |
+  if .operation == "hook-dump" then
+    ("" | print_strings, " | ", render_withflags("operation"; "-A hook-dump -S " + ($summary | @sh)))
+  elif .operation == "hook-source" then
+    ("" | print_strings, " | ", render_withflags("operation"; "-A hook-source -S " + ($summary | @sh)))
+  elif .operation == "log-dump" then
+    ($pattern_arg | print_strings, " | ",
+      render_withflags("operation";
+        "-A log-dump -K plain -S " + ($output_file_arg | @sh)))
+  else
+    ("unknown hook operation: " + (.operation // "?") | print_strings, " | ", render("error"))
+  end
+) catch (
+  halt
+)
+'
+
+jq -Rsj --arg libpath "$llmtr_opt_tool_dir/lib" \
+  -L "$llmtr_opt_tool_dir/lib" -- "$program" \
+  | sh -s -- "$@"

@@ -1,0 +1,23 @@
+{
+  "type": "object",
+  "properties": {
+    "what": {
+      "type": "string",
+      "enum": [
+        "hooks",
+        "events",
+        "shared-state",
+        "refs"
+      ],
+      "description": "The kind of things to list. Defaults to \"hooks\". The result shapes and the argument requirements of each kind are in the tool description."
+    },
+    "pattern": {
+      "type": "string",
+      "description": "A POSIX ERE searched within the listed names; do not use non-POSIX extensions. Optional; all items are listed when omitted."
+    },
+    "with_summary": {
+      "type": "boolean",
+      "description": "Only for \"what\":\"events\": when true, include each item's summary."
+    }
+  }
+}

@@ -36,18 +36,18 @@ returns, for example:
 
     {"doclist": ["builtin.:summary", "builtin.state.:environment.md", "builtin.state.:states.md", "builtin.state.:summary"]}
 
-List the README documents of the `manage_hooks` tool:
+List the README documents of the `hook_manage` tool:
 
-    {"operation": "list", "category": "tool", "item": "manage_hooks", "pattern": "**/README.md"}
+    {"operation": "list", "category": "tool", "item": "hook_manage", "pattern": "**/README.md"}
 
 returns:
 
-    {"doclist": ["manage_hooks:README.md"]}
+    {"doclist": ["hook_manage:README.md"]}
 
 Read one of the entries the above `list` returned:
 
-    {"operation": "read", "category": "tool", "entry": "manage_hooks:README.md"}
+    {"operation": "read", "category": "tool", "entry": "hook_manage:README.md"}
 
 returns:
 
-    {"entry": "manage_hooks:README.md", "content": "# manage_hooks\n\n..."}
+    {"entry": "hook_manage:README.md", "content": "# hook_manage\n\n..."}

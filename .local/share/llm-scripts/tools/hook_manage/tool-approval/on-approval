@@ -1,0 +1,82 @@
+#!/bin/sh
+
+llmtu_output_json=1
+
+outfile=$llmtc_tmpdir/stdout
+errfile=$llmtc_tmpdir/stderr
+
+{
+  read -r op \
+    && read -r event \
+    && read -r mode \
+    && read -r append \
+    && read -r source \
+    && read -r name \
+    && read -r files
+} <<EOF || llmtu_bad_argument "invalid JSON"
+$(llm-jq -r '
+  include "parse-arguments";
+  (.operation, .event, .mode // "command" | parse_simple_string),
+  (.append | parse_boolean),
+  (.source, .name | parse_string),
+  (.files | parse_string_array)')
+EOF
+
+llmtu_eval_string source
+llmtu_eval_string name
+
+case $op in
+  create|remove|install) ;;
+  *)
+    llm-make-mcontent -t -- '{"error":"bad argument: operation must be create, remove or install"}'
+    exit 0
+    ;;
+esac
+
+[ -n "$llmtc_chat_session_available" ] || llm_chat_opt_state_dir=
+set -- -jP -d "$llm_chat_opt_state_dir" "$op"
+
+case $op in
+  create)
+    [ -n "$event" ] && set -- "$@" "$event"
+    if [ -n "$append" ]; then
+      set -- "$@" -a
+    fi
+    case $mode in
+      command)
+        set -- "$@" -c
+        ;;
+      copy)
+        ;;
+      symlink)
+        set -- "$@" -L
+        ;;
+      *)
+        jq -cn --arg mode "$mode" '{error:"invalid mode: " + $mode}' \
+          | llm-make-mcontent -t
+        exit 0
+        ;;
+    esac
+    set -- "$@" -- "$source"
+    [ -n "$name" ] && set -- "$@" "$name"
+    ;;
+  remove)
+    set -- "$@" -- "$event" "$name"
+    ;;
+  install)
+    command eval 'set -- "$@" -- '"$files" \
+      || llmtu_bad_argument "invalid files: $files"
+    ;;
+esac
+
+llm-chat-manage-hook "$@" >"$outfile" 2>"$errfile"
+exitcode=$?
+if [ "$exitcode" -eq 0 ]; then
+  cat -- "$outfile" | llm-make-mcontent -t
+elif [ -s "$errfile" ]; then
+  head -n 1 -- "$errfile" | jq -Rsc '{error:rtrimstr("\n")}' \
+    | llm-make-mcontent -t
+else
+  printf '{"error":"failed"}\n' | llm-make-mcontent -t
+fi
+exit 0

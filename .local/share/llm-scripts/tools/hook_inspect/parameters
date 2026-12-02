@@ -1,0 +1,33 @@
+{
+  "type": "object",
+  "properties": {
+    "operation": {
+      "type": "string",
+      "enum": [
+        "hook-dump",
+        "hook-source",
+        "log-dump"
+      ],
+      "description": "The operation to perform."
+    },
+    "event": {
+      "type": "string",
+      "description": "The event of the hook. Required for hook-dump and hook-source."
+    },
+    "name": {
+      "type": "string",
+      "description": "Hook name with its type suffix, e.g. \"notify.oneshot\". Required for hook-dump and hook-source."
+    },
+    "output_file": {
+      "type": "string",
+      "description": "The pathname of the file to write the result to. The file must not exist yet (\"file exists\" otherwise); its directory must exist (\"output directory does not exist\" otherwise). The pathname may be relative to the session's working directory. Required for hook-dump and log-dump."
+    },
+    "pattern": {
+      "type": "string",
+      "description": "Only for log-dump: a POSIX ERE searched within the hook log lines; do not use non-POSIX extensions. All lines are dumped when omitted."
+    }
+  },
+  "required": [
+    "operation"
+  ]
+}

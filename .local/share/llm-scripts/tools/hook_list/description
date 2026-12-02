@@ -1,0 +1,58 @@
+# Synopsis
+
+List the session's hooks, the installed events, the shared state
+directories, or the predefined hook references.
+
+# Events
+
+A hookable event is a lowercase dot-separated name, e.g.
+"state.read-loop.enter". Events are installed by the framework and by
+third parties. The events form a namespace tree: entries ending with
+"." are namespaces, other entries are events.
+An event or namespace entry may hold a "SUMMARY" file with a short
+description; its content is the summary, taken verbatim (including
+trailing newlines).
+
+# Operation
+
+List things of one kind, selected by "what" (default "hooks"):
+
+- "hooks": the hooks currently installed in the session. "pattern" can
+  be a POSIX ERE searched within the "event/base.type" hook paths (all
+  of them when omitted). Each entry reports "kind": "regular" or
+  "symlink".
+- "events": the installed events and namespaces (namespace names end
+  with "."). "pattern" can be a POSIX ERE searched within the listed
+  names (all of them when "pattern" is omitted; the names include the
+  trailing "." of namespaces); "with_summary" adds each item's
+  summary.
+- "shared-state": the shared state directories currently present in
+  the session (the directories hooks created through
+  llmcc_hook_get_shared_state_dir). "pattern" can be a POSIX ERE
+  searched within the ids (all of them when omitted). Use it before
+  picking an id for a new hook, to avoid collisions.
+- "refs": the predefined hook references (the hook files under the
+  llm-scripts hooks directory), each with the event declared by the
+  file's first "# event: <event>" line (empty when the file has none).
+  "pattern" can be a POSIX ERE searched within the references (all of
+  them when omitted). They are the operands of "install" in the
+  hook_manage tool.
+
+# Returns
+
+A JSON object. On success, by "what": "hooks"
+{"hooks":[{"kind":...,"rel":...},...]}, "events"
+{"events":[{"name":...,"summary":...},...]}, "shared-state"
+{"shared_state":[{"id":...},...]}, "refs"
+{"refs":[{"ref":...,"event":...},...]}. On failure:
+{"error": <reason>}.
+
+# Notes
+
+The "pattern" EREs are searched unanchored within the matched text;
+anchor them with "^" and "$" to require a full match.
+
+Use this tool to discover the installed events before creating a hook
+with the hook_manage tool, and to inspect what is currently installed.
+Read the documents of an event before creating a hook for it, as they
+may describe its execution environment, with the "doc" tool.

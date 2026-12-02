@@ -1,0 +1,23 @@
+#!/bin/sh
+
+. llm-tool-render-utils
+llmtr_parse_options "" "$@"
+
+{
+  read -r op && read -r subject && read -r append
+} <<EOF
+$(jq -j '
+  (.operation),
+  (if .operation == "install" then
+     (.files // [] | if type != "array" then [.] end | join(" "))
+   else
+     ([.event, (.name // empty)] | map(select(. != null)) | join("/"))
+   end),
+  (if .append then "1" else "" end)')
+EOF
+
+if [ "$op" = create ] && [ -n "$append" ]; then
+  sh -- "$llmtr_opt_tool_dir/lib/render-operation" -d "$llmtr_opt_tool_dir" -A "$op" -P -S "$subject"
+else
+  sh -- "$llmtr_opt_tool_dir/lib/render-operation" -d "$llmtr_opt_tool_dir" -A "$op" -S "$subject"
+fi

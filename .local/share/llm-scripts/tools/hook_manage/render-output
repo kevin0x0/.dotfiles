@@ -1,0 +1,45 @@
+#!/bin/sh
+
+. llm-tool-render-utils
+
+llmtr_parse_options "" "$@"
+
+program='
+include "functions";
+
+select(.type == "input_text") | .text |
+try (
+  fromjson |
+  (.created // null)  as $created |
+  (.appended // null) as $appended |
+  (.removed // null)  as $removed |
+  (.installed // null) as $installed |
+  (.error // null)    as $error |
+  (.rejected // null) as $rejected |
+  (if $created != null then
+     ("" | print_strings, " | ", render_withflags("change"; "-A created -S " + ($created | @sh)))
+   else empty end),
+  (if $appended != null then
+     ("" | print_strings, " | ", render_withflags("change"; "-A appended -S " + ($appended | @sh)))
+   else empty end),
+  (if $removed != null then
+     ("" | print_strings, " | ", render_withflags("change"; "-A removed -S " + ($removed | @sh)))
+   else empty end),
+  (if $installed != null then
+     ($installed | map(.created) | join("\n") | print_strings, " | ",
+      render("installed"))
+   else empty end),
+  (if $error != null then
+     ($error | print_strings, " | ", render("error"))
+   else empty end),
+  (if $rejected != null then
+     ($rejected | print_strings, " | ", render("rejected"))
+   else empty end)
+) catch (
+  halt
+)
+'
+
+jq -j --arg libpath "$llmtr_opt_tool_dir/lib" \
+  -L "$llmtr_opt_tool_dir/lib" -- "$program" \
+  | sh -s -- "$@"

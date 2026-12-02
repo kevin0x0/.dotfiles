@@ -1,0 +1,49 @@
+{
+  "type": "object",
+  "properties": {
+    "operation": {
+      "type": "string",
+      "enum": [
+        "create",
+        "remove",
+        "install"
+      ],
+      "description": "The operation to perform."
+    },
+    "event": {
+      "type": "string",
+      "description": "The event the hook is attached to. Required for create and remove; create requires it to be installed, remove only validates the name syntactically."
+    },
+    "name": {
+      "type": "string",
+      "description": "Hook name with its type suffix, e.g. \"notify.oneshot\". Required for remove; optional for create; required when append is true."
+    },
+    "mode": {
+      "type": "string",
+      "enum": [
+        "command",
+        "copy",
+        "symlink"
+      ],
+      "description": "Only for create: how the hook content is provided. command (default): source is the script text. copy: source is a file whose content is copied. symlink: source is a file the hook links to."
+    },
+    "source": {
+      "type": "string",
+      "description": "Only for create: the hook script text (mode=command) or a file pathname (mode=copy or mode=symlink)."
+    },
+    "append": {
+      "type": "boolean",
+      "description": "Only for create: append to the hook with the same name instead of failing with \"hook already exists\". Cannot be used with mode=symlink."
+    },
+    "files": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Only for install: the hook references to install. Each names a hook file under the llm-scripts hooks directory, of the form \"<ref>[:<event>][><name>]\". An empty list installs nothing."
+    }
+  },
+  "required": [
+    "operation"
+  ]
+}

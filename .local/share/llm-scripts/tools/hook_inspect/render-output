@@ -1,0 +1,33 @@
+#!/bin/sh
+
+. llm-tool-render-utils
+
+llmtr_parse_options "" "$@"
+
+program='
+include "functions";
+
+select(.type == "input_text") | .text |
+try (
+  fromjson |
+  (.dump // null)   as $dump |
+  (.source // null) as $source |
+  (.error // null)  as $error |
+  (if $dump != null then
+     (($dump.count | tostring) + " lines -> " + $dump.path
+       | print_strings, " | ", render("dump"))
+   else empty end),
+  (if $source != null then
+     ($source | print_strings, " | ", render("source"))
+   else empty end),
+  (if $error != null then
+     ($error | print_strings, " | ", render("error"))
+   else empty end)
+) catch (
+  halt
+)
+'
+
+jq -j --arg libpath "$llmtr_opt_tool_dir/lib" \
+  -L "$llmtr_opt_tool_dir/lib" -- "$program" \
+  | sh -s -- "$@"

@@ -1,0 +1,81 @@
+# Synopsis
+
+Create, remove or install session hooks: shell scripts that run on
+session events.
+
+# Events
+
+A hookable event is a lowercase dot-separated name, e.g.
+"state.read-loop.enter". Events are installed by the framework and by
+third parties; "create" requires the event to be installed. The events
+form a namespace tree: entries ending with "." are namespaces, other
+entries are events.
+An event or namespace entry may hold a "SUMMARY" file with a short
+description; its content is the summary, taken verbatim (including
+trailing newlines).
+
+# Operations
+
+- "create": create a hook for an event (not a namespace); discover the
+  installed events with the "hook_list" tool. Requires "source". "mode"
+  selects how the hook content is provided: "command" (source is the
+  script text), "copy" (source is a file whose content is copied: a
+  snapshot taken at creation time), "symlink" (source is a file the
+  hook links to: it follows later changes to the file). "name" has the
+  form "<base>.<type>": the type suffix selects the run policy
+  ("oneshot" runs once then is removed, "always" runs every time;
+  other types are accepted and currently behave like "always", but do
+  not rely on that); "name" is optional (an auto-generated "oneshot"
+  name is used when omitted; a name of the form ".<type>" uses an
+  auto-generated name with the given type).
+  "append" (requires "name") appends to the hook with the same name,
+  creating it if it does not exist, instead of failing with "hook
+  already exists". The result reports the hook as "event/base.type".
+- "remove": remove a hook. Requires "event" and "name" (with the exact
+  type suffix of the installed hook).
+- "install": install one or more hook references as "symlink" hooks in
+  one operation. Requires "files" (hook references). A reference names
+  a hook file under the llm-scripts hooks directory (subdirectories
+  included) and has the form "<ref>[:<event>][><name>]": ":<event>"
+  replaces the event named by the file's first "# event: <event>"
+  line (the event must be installed), and "><name>" replaces the hook
+  name (of the form "<base>.<type>"; otherwise the reference's own
+  name is used, so the reference itself must end in that form).
+  Either all of them are installed, or none: when a later one fails,
+  the ones already installed are removed again and the error is
+  reported.
+
+# Approval
+
+"create", "remove" and "install" require the user's approval. In
+non-interactive sessions they are rejected unless automatic approval is
+configured.
+
+# Returns
+
+A JSON object. On success: create returns {"created":"<rel>"}
+({"appended":"<rel>"} when appending); remove returns
+{"removed":"<rel>"}; install returns
+{"installed":[{"created":"<rel>",...},...]}.
+On failure: {"error": <reason>}; when rejected: {"rejected": <reason>}.
+
+<rel> is the relative hook path in the form event/base.type.
+
+# Notes
+
+Parameters that do not apply to the requested operation are silently
+ignored.
+
+Use this tool to install scripts that run automatically on session
+events (for example desktop notifications or log appends), not to run
+commands directly; use the shell tool for that. Read the documents of
+an event before creating a hook for it, as they may describe its
+execution environment, with the "doc" tool. A hook's standard output
+goes to the user's terminal, not to the model; its standard error is
+appended to the hook log. To observe a hook's result, have it write to
+the hook log ("llmcc_hook_log" or standard error) and read the dump
+back with the "hook_inspect" tool.
+
+The tool documents "README.md" (the interface details and result
+examples) and "runtime.md" (how hooks run and what they can use) are
+read with the "doc" tool.

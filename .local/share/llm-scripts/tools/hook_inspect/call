@@ -1,0 +1,68 @@
+#!/bin/sh
+
+llmtu_output_json=1
+
+outfile=$llmtc_tmpdir/stdout
+errfile=$llmtc_tmpdir/stderr
+
+{
+  read -r op \
+    && read -r event \
+    && read -r name \
+    && read -r output_file \
+    && read -r pattern
+} <<EOF || llmtu_bad_argument "invalid JSON"
+$(llm-jq -r '
+  include "parse-arguments";
+  (.operation, .event | parse_simple_string),
+  (.name, .output_file, .pattern | parse_string)')
+EOF
+
+llmtu_eval_string name
+llmtu_eval_string output_file
+llmtu_eval_string pattern
+
+case $op in
+  hook-dump|hook-source|log-dump) ;;
+  *)
+    llm-make-mcontent -t -- '{"error":"bad argument: operation must be hook-dump, hook-source or log-dump"}'
+    exit 0
+    ;;
+esac
+
+[ -n "$llmtc_chat_session_available" ] || llm_chat_opt_state_dir=
+set -- -jP -d "$llm_chat_opt_state_dir" "$op"
+
+case $op in
+  hook-source)
+    set -- "$@" -- "$event" "$name"
+    ;;
+  hook-dump)
+    if [ -z "$output_file" ]; then
+      llm-make-mcontent -t -- '{"error":"bad argument: output_file is not given or is empty"}'
+      exit 0
+    fi
+    set -- "$@" -- "$event" "$name" "$output_file"
+    ;;
+  log-dump)
+    if [ -z "$output_file" ]; then
+      llm-make-mcontent -t -- '{"error":"bad argument: output_file is not given or is empty"}'
+      exit 0
+    fi
+    set -- "$@" --
+    [ -n "$pattern" ] && set -- "$@" "$pattern"
+    set -- "$@" "$output_file"
+    ;;
+esac
+
+llm-chat-manage-hook "$@" >"$outfile" 2>"$errfile"
+exitcode=$?
+if [ "$exitcode" -eq 0 ]; then
+  cat -- "$outfile" | llm-make-mcontent -t
+elif [ -s "$errfile" ]; then
+  head -n 1 -- "$errfile" | jq -Rsc '{error:rtrimstr("\n")}' \
+    | llm-make-mcontent -t
+else
+  printf '{"error":"failed"}\n' | llm-make-mcontent -t
+fi
+exit 0
