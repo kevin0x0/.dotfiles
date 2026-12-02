@@ -8,7 +8,7 @@ select(.type == "input_text").text |
 try (
   fromjson |
   if .error != null then
-    "tool_toggle error",
+    "tool_manage error",
     .error
   elif .rejected != null then
     "rejected",
@@ -30,11 +30,11 @@ try (
   IFS= read -r line
   color=33
   case $line in
-    "tool_toggle error") color=31 ;;
+    "tool_manage error") color=31 ;;
   esac
   printf "%s\n" "$line" | llmtr_run_on_color llmtr_color_pattern \
     '1' '36;1' '^(enabled|disabled) tools' '&' \
-    '1' '31;1' '^(tool_toggle error|rejected)' '&'
+    '1' '31;1' '^(tool_manage error|rejected)' '&'
 
   llmtr_complete_newline \
     | llmtr_run_filter_on_color llmtr_filter_color_line "$color" \

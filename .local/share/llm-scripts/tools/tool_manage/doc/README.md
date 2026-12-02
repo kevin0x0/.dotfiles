@@ -1,4 +1,4 @@
-# tool_toggle
+# tool_manage
 
 Supplementary reference for enabling and disabling tools in the
 session's extra tool set. The tool description covers the operations,
