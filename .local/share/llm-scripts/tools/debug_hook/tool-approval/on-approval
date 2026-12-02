@@ -1,0 +1,81 @@
+#!/bin/sh
+
+. -- llm-tool-utils
+
+llmtu_output_json=1
+
+orchfile=$llm_tool_call_tmpdir/orchestration
+run_err=$llm_tool_call_tmpdir/run-err
+
+{
+  read -r orchestration \
+    && read -r orchestration_file \
+    && read -r hooks \
+    && read -r envs \
+    && read -r hooks_json \
+    && read -r result_dir \
+    && read -r output
+} <<EOF || llmtu_bad_argument "invalid JSON"
+$(llm-jq -r '
+  include "parse-arguments";
+  (.orchestration, .orchestration_file | parse_string),
+  (.hooks | parse_string_array),
+  (.envs | parse_string_array_with_filter(select(test("^[A-Za-z_][A-Za-z0-9_]*=")))),
+  (.hooks | @json),
+  (.result_dir | parse_string),
+  (.output // "auto" | parse_simple_string),
+  null')
+EOF
+
+llmtu_eval_string orchestration
+llmtu_eval_string orchestration_file
+llmtu_eval_string result_dir
+
+if [ -n "$orchestration_file" ]; then
+  :
+elif [ -n "$orchestration" ]; then
+  printf "%s\n" "$orchestration" >"$orchfile"
+  orchestration_file=$orchfile
+else
+  llm-make-mcontent -t -- '{"error":"bad argument: exactly one of orchestration or orchestration_file must be provided"}'
+  exit 0
+fi
+
+set -- llm-chat-debug-hook -o "$orchestration_file"
+[ -n "$result_dir" ] && set -- "$@" -r "$result_dir"
+eval "set -- env -- $envs \"\$@\" -- $hooks"
+
+actual_result_dir=$("$@" 2>"$run_err")
+exitcode=$?
+
+if [ "$exitcode" -ne 0 ]; then
+  err=$(head -n 1 -- "$run_err")
+  jq -cn --arg err "${err:-failed}" '{error:$err}' | llm-make-mcontent -t
+  exit 0
+fi
+
+if [ "$output" != path ]; then
+  size=0
+  [ -e "$actual_result_dir/link-hook-log" ] || : >"$actual_result_dir/link-hook-log"
+  [ -e "$actual_result_dir/stdout" ] || : >"$actual_result_dir/stdout"
+  [ -e "$actual_result_dir/stderr" ] || : >"$actual_result_dir/stderr"
+  size=$((size + $(wc -c <"$actual_result_dir/link-hook-log")))
+  size=$((size + $(wc -c <"$actual_result_dir/stdout")))
+  size=$((size + $(wc -c <"$actual_result_dir/stderr")))
+
+  if [ "$output" = content ] || [ "$size" -lt 8192 ]; then
+    jq -cn --arg dir "$actual_result_dir" --argjson hooks "$hooks_json" \
+      --rawfile hook_log "$actual_result_dir/link-hook-log" \
+      --rawfile stdout "$actual_result_dir/stdout" \
+      --rawfile stderr "$actual_result_dir/stderr" \
+      '{result_dir:$dir, hooks:$hooks, $hook_log, $stdout, $stderr}' \
+      | llm-make-mcontent -t
+    exit 0
+  fi
+fi
+
+jq -cn --arg dir "$actual_result_dir" --argjson hooks "$hooks_json" \
+  '{result_dir:$dir, hooks:$hooks}' \
+  | llm-make-mcontent -t
+
+exit 0

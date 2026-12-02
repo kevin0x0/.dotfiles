@@ -1,0 +1,5 @@
+#!/bin/sh
+
+printf "\033[33;1mdebug hooks: "
+jq -j '.hooks // [] | map(sub(".*/"; "") | sub(":.*"; "") | sub(">.*"; "")) | join(" ")'
+printf "\033[0m\n"

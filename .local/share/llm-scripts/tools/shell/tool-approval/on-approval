@@ -1,0 +1,4 @@
+#!/bin/sh
+
+set -- approval
+. "$llm_tool_approval_tooldir/lib/run-command"

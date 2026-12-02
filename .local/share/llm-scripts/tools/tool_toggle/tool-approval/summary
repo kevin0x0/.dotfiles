@@ -1,0 +1,5 @@
+#!/bin/sh
+
+printf "\033[33;1m"
+jq -j '"\(.operation // "enable") tools matching patterns: \(.pattern)"'
+printf "\033[0m\n"

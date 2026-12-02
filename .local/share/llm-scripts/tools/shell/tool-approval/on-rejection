@@ -1,0 +1,16 @@
+#!/bin/sh
+
+line_prefix='| '
+
+{
+  read -r llmtu_output_json
+} <<EOF
+$(llm-jq -r 'include "parse-arguments"; (.output_json | parse_boolean)' <"$llm_tool_approval_argfile")
+EOF
+
+if [ -n "$llmtu_output_json" ]; then
+  jq -Rsc -- '{rejected:.}'
+else
+  printf "rejected:\n"
+  awk -v line_prefix="$line_prefix" '{print line_prefix $0}'
+fi | llm-make-mcontent -t

@@ -1,0 +1,6 @@
+#!/bin/sh
+
+. llm-tool-render-utils
+llmtr_parse_options "" "$@"
+
+jq -j '.command' | sh -- "$llmtr_opt_tool_dir/lib/render-command" "$@"

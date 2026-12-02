@@ -1,0 +1,79 @@
+#!/bin/sh
+
+. -- llm-tool-utils
+
+stderr=$llm_tool_call_tmpdir/stderr
+stdout=$llm_tool_call_tmpdir/stdout
+line_prefix='| '
+
+error() {
+  if [ -n "$llmtu_output_json" ]; then
+    jq -nc --arg error "$1" -- '{$error}'
+  else
+    printf "error:\n%s%s\n" "$line_prefix" "$1"
+  fi | llm-make-mcontent -t
+  exit 0
+}
+
+llmtu_output_json=
+if ! jq -e -- 'type == "object" and (.command | type) == "string" and (.intent | type) == "string"' "$llm_tool_approval_argfile" >/dev/null 2>&1; then
+  error 'bad argument: both "command" and "intent" fields must be provided'
+  exit 0
+fi
+
+{
+  read -r llmtu_output_json
+} <<EOF || error "invalid json"
+$(llm-jq -r '
+  include "parse-arguments";
+  (.output_json | parse_boolean)' <"$llm_tool_approval_argfile")
+EOF
+
+if command -v bash >/dev/null 2>&1; then
+  interpreter=bash
+else
+  interpreter=sh
+fi
+
+case $1 in
+  approval)
+    jq -j '.command' <"$llm_tool_approval_argfile" | "$interpreter" >"$stdout" 2>"$stderr"
+    ;;
+  fake-input)
+    "$interpreter" >"$stdout" 2>"$stderr"
+    ;;
+  *)
+    exit 2
+    ;;
+esac
+exitcode=$?
+
+if [ -n "$llmtu_output_json" ]; then
+  jq -cn --rawfile stdout "$stdout" \
+    --rawfile stderr "$stderr" \
+    --argjson exitcode "$exitcode" \
+    '{$stdout,$stderr,$exitcode}'
+else
+  missing_newline() {
+    [ -n "$(tail -c 1 <"$1" | tr -c '\n' '[x*]')" ]
+  }
+
+  print_out() {
+    if [ -s "$1" ]; then
+      if missing_newline "$1"; then
+        echo >>"$1"
+        printf "%s (no trailing newline):\n" "$2"
+      else
+        printf "%s:\n" "$2"
+      fi
+      tr -d '\000' <"$1" | \
+        awk -v line_prefix="$line_prefix" '{print line_prefix $0}'
+    fi
+  }
+
+  printf "exitcode: %s\n" "$exitcode"
+  print_out "$stderr" "stderr"
+  print_out "$stdout" "stdout"
+fi | llm-make-mcontent -t --
+
+exit 0

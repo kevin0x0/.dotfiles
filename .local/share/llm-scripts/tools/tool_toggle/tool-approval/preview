@@ -8,7 +8,7 @@ jq -Rsr '
 try (
   fromjson |
     if .operation == "enable" or .operation == "disable" then
-      .operation + ": " + (.pattern | tostring | gsub("\n"; " ")),
+      .operation + ": " + (.pattern | tostring | gsub("\n"; " "))
     else
       "error: bad argument"
     end

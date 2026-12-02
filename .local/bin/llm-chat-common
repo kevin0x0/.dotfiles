@@ -147,8 +147,17 @@ llmcc_source_runtime_config() {
   llmcc_source_config "$llmcu_runtime_configdir/$1"
 }
 
+llmcc_get_component_config() {
+  llmcc_get_runtime_config "$1" "config/$2"
+}
+
+llmcc_source_component_config() {
+  llmcc_get_component_config llmcc_f "$1"
+  llmcc_source_config "$llmcc_f"
+}
+
 llmcc_tool_get_runtime_config() {
-  llmcc_get_runtime_config "$1" "config/tools/$2"
+  llmcc_get_component_config "$1" "tools/$2"
 }
 
 llmcc_tool_source_runtime_config() {
@@ -157,7 +166,7 @@ llmcc_tool_source_runtime_config() {
 }
 
 llmcc_hook_get_runtime_config() {
-  llmcc_get_runtime_config "$1" "config/hooks/$2"
+  llmcc_get_component_config "$1" "hooks/$2"
 }
 
 llmcc_hook_source_runtime_config() {
