@@ -1,4 +1,4 @@
 hook_manage
 hook_list
 hook_inspect
-debug_hook
+hook_debug
