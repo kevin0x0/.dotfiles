@@ -61,7 +61,7 @@ if [ "$#" -eq 1 ] && [ -z "$opt_fromfile" ]; then
   fmt='{"type":$type,$key:$value}'
   exec 3</dev/null
 else
-  if [ "$#" -eq 1 ]; then
+  if [ -n "$1" ]; then
     exec 3<"$1"
   else
     exec 3<&0
