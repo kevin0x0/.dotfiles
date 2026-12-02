@@ -717,6 +717,10 @@ read_loop() {
           break
         fi
         ;;
+      re-enter)
+        llm_chat_next_state=read-loop
+        break
+        ;;
     esac
   done
 }
@@ -978,7 +982,7 @@ while :; do
       read_loop
 
       if [ -z "$llm_chat_options_ok" ]; then
-        if [ "$llm_chat_next_state" != end ]; then
+        if [ "$llm_chat_next_state" != end ] && [ "$llm_chat_next_state" != read-loop ]; then
           llm_chat_evaluate_required_options || llm_chat_next_state=read-loop
         fi
       fi
