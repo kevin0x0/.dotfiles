@@ -11,7 +11,8 @@ llmtr_parse_options "" "$@"
 $(llm-jq -r '
   include "parse-arguments";
   (.path // "." | parse_string),
-  (.patterns | parse_string_array)' 2>/dev/null || true)
+  (.pattern | if . then parse_string else "" end) + " " + (.patterns | parse_string_array)
+  ' 2>/dev/null || true)
 EOF
 
 command eval "set -- $pathname $patterns" 2>/dev/null \
