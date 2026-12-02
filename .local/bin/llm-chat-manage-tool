@@ -22,12 +22,14 @@ EOF
 }
 
 opt_state_dir=
+opt_next_state_event=builtin.state.agent-loop-tool-call.leave
 opt_json=
-while getopts "d:hj" opt; do
+while getopts "d:hjE:" opt; do
   case $opt in
     d) opt_state_dir=$OPTARG ;;
     h) usage; exit 0 ;;
     j) opt_json=1 ;;
+    E) opt_next_state_event=$OPTARG ;;
     \?) exit 2 ;;
   esac
 done
@@ -82,7 +84,7 @@ sub_operate_tool_list() {
   set -o pipefail
   {
     llm-chat-manage-hook -d "$opt_state_dir" \
-      create builtin.state.agent-loop-tool-call.leave \
+      create "$opt_next_state_event" \
       -c llmch_gen_tool_list >/dev/null || exit 1
 
     if ! llmcc_operate_extra_tool -pm "$action" -- "$@"; then
