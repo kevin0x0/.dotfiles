@@ -1,2 +1,3 @@
 Waiting for user input; entered on session start, after every agent
-turn, and after a failure or interrupt.
+turn, after a failure or interrupt, and when a command re-enters the
+loop.

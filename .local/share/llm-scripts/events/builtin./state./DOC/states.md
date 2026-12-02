@@ -13,6 +13,7 @@ The transitions are:
 
   read-loop -> agent-loop-api-call-prepare (the input is sent; a
       closed session goes to "end" instead)
+  read-loop -> read-loop (a command re-enters the loop)
   agent-loop-api-call-prepare -> agent-loop-api-call (the pending
       items were committed), or agent-loop-failure
   agent-loop-api-call -> agent-loop-tool-call (any completed response,

@@ -1,7 +1,8 @@
 # Scenarios: read-loop
 
 Waiting for user input; entered on session start, after every agent
-turn, and after a failure or interrupt. The scenarios below are
+turn, after a failure or interrupt, and when a command re-enters the
+loop. The scenarios below are
 examples of common uses, not a limit on what hooks can do.
 
 The events fire on every entry into this state; use a "oneshot" hook
