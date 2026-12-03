@@ -424,18 +424,17 @@ make_stream_output() {
   }
 
   emit_on_advance() {
-    if [ ! -e "$buffer_statedir/$current_item_index/$prefix$current_content_index" ]; then
-      if [ -e "$buffer_statedir/$current_item_index/${prefix}0" ]; then
+    if [ ! -e "$buffer_statedir/$current_item_index-$prefix$current_content_index" ]; then
+      if [ -e "$buffer_statedir/$current_item_index-${prefix}0" ]; then
         # There is a content part in this output item, which is already output, skip.
         return
       fi
 
-      cat -- "$buffer_statedir/$current_item_index/done"
+      cat -- "$buffer_statedir/$current_item_index-done"
       return
     fi
       
-    dir="$buffer_statedir/$current_item_index/$prefix$current_content_index"
-    part_file=$dir/part
+    part_file="$buffer_statedir/$current_item_index-$prefix$current_content_index-part"
     if [ -e "$part_file" ]; then
       cat -- "$part_file"
       rm -- "$part_file"
@@ -444,16 +443,16 @@ make_stream_output() {
 
   emit_and_advance_index() {
     prefix=
-    [ -e "$buffer_statedir/$current_item_index/is_summary" ] && prefix=summary-
+    [ -e "$buffer_statedir/$current_item_index-is_summary" ] && prefix=summary-
     while :; do
-      if [ -e "$buffer_statedir/$current_item_index/$prefix$current_content_index/done" ]; then
+      if [ -e "$buffer_statedir/$current_item_index-$prefix$current_content_index-done" ]; then
         emit_on_advance
         current_content_index=$((current_content_index + 1))
         continue
       fi
-      if [ -e "$buffer_statedir/$current_item_index/done" ]; then
-        if [ ! -e "$buffer_statedir/$current_item_index/0" ] \
-          && [ ! -e "$buffer_statedir/$current_item_index/summary-0" ]; then
+      if [ -e "$buffer_statedir/$current_item_index-done" ]; then
+        if [ ! -e "$buffer_statedir/$current_item_index-0" ] \
+          && [ ! -e "$buffer_statedir/$current_item_index-summary-0" ]; then
           # For output item that contains no content array, always emit an
           # event.
           emit_on_advance
@@ -465,7 +464,7 @@ make_stream_output() {
         current_item_index=$((current_item_index + 1))
         current_content_index=0
         prefix=
-        [ -e "$buffer_statedir/$current_item_index/is_summary" ] && prefix=summary-
+        [ -e "$buffer_statedir/$current_item_index-is_summary" ] && prefix=summary-
         continue
       fi
 
@@ -484,7 +483,7 @@ make_stream_output() {
   }
 
   should_set_output_kind() {
-    [ ! -e "$buffer_statedir/$output_index/is_nonsummary" ] && [ ! -e "$buffer_statedir/$output_index/is_summary" ]
+    [ ! -e "$buffer_statedir/$output_index-is_nonsummary" ] && [ ! -e "$buffer_statedir/$output_index-is_summary" ]
   }
 
   extra_info_exists=
@@ -508,7 +507,7 @@ make_stream_output() {
 
     case $type in
       response.reasoning_summary_part.done)
-        f=$buffer_statedir/$output_index/summary-$summary_index/done
+        f=$buffer_statedir/$output_index-summary-$summary_index-done
         if [ ! -f "$f" ]; then
           : >"$f"
           done_pending=${output_index}-null-$summary_index
@@ -518,73 +517,70 @@ make_stream_output() {
         if is_current && [ -n "$current_is_summary" ]; then
           emit_render_event "$render_event" "$payload"
         else
-          f=$buffer_statedir/$output_index/summary-$summary_index/part
+          f=$buffer_statedir/$output_index-summary-$summary_index-part
           emit_render_event "$render_event" "$payload" >>"$f"
         fi
         ;;
       response.reasoning_text.delta)
-        # If output kind unset or directory not created, set it and create it.
+        # If output kind unset, set it.
         # This should not happen on restrict server-side implementation of
         # OpenAI Response API, but some non-restrict implementation may miss
         # or misuse some events(for example, qwen) and make this happen.
         if should_set_current_output_kind; then
           current_is_nonsummary=1
-          d=$buffer_statedir/$output_index/$content_index
-          [ ! -d "$d" ] && mkdir -p -- "$d"
+          : >"$buffer_statedir/$output_index-$content_index"
         fi
 
         if is_current && [ -z "$current_is_summary" ]; then
           emit_render_event "$render_event" "$payload"
         else
-          d=$buffer_statedir/$output_index/$content_index
-          emit_render_event "$render_event" "$payload" >>"$d/part"
+          f=$buffer_statedir/$output_index-$content_index-part
+          emit_render_event "$render_event" "$payload" >>"$f"
         fi
         ;;
       response.output_text.delta)
         if is_current && [ -z "$current_is_summary" ]; then
           emit_render_event "$render_event" "$payload"
         else
-          d=$buffer_statedir/$output_index/$content_index
-          [ ! -d "$d" ] && mkdir -p -- "$d"
-          emit_render_event "$render_event" "$payload" >>"$d/part"
+          f=$buffer_statedir/$output_index-$content_index-part
+          emit_render_event "$render_event" "$payload" >>"$f"
         fi
         ;;
       response.refusal.delta)
         if is_current && [ -z "$current_is_summary" ]; then
           emit_render_event "$render_event" "$payload"
         else
-          d=$buffer_statedir/$output_index/$content_index
-          [ ! -d "$d" ] && mkdir -p -- "$d"
-          emit_render_event "$render_event" "$payload" >>"$d/part"
+          f=$buffer_statedir/$output_index-$content_index-part
+          emit_render_event "$render_event" "$payload" >>"$f"
         fi
         ;;
       response.content_part.added)
-        d=$buffer_statedir/$output_index/$content_index
-        [ ! -d "$d" ] && mkdir -p -- "$d"
+        f=$buffer_statedir/$output_index-$content_index
+        [ ! -e "$f" ] && : >"$f"
         should_set_current_output_kind && current_is_nonsummary=1
-        should_set_output_kind && : >"$buffer_statedir/$output_index/is_nonsummary"
+        should_set_output_kind && : >"$buffer_statedir/$output_index-is_nonsummary"
         if is_current && [ -n "$current_is_nonsummary" ]; then
           emit_render_event "$render_event" "$payload"
         else
-          emit_render_event "$render_event" "$payload" >>"$d/part"
+          emit_render_event "$render_event" "$payload" >>"$f-part"
         fi
         ;;
       response.content_part.done)
-        f=$buffer_statedir/$output_index/$content_index/done
+        f=$buffer_statedir/$output_index-$content_index-done
         if [ ! -f "$f" ]; then
           : >"$f"
           done_pending=${output_index}-${content_index}-null
         fi
         ;;
       response.output_item.added)
-        d=$buffer_statedir/$output_index
-        [ ! -d "$d" ] && mkdir -- "$d"
+        f=$buffer_statedir/$output_index
+        [ ! -e "$f" ] && : >"$f"
         if [ -n "$render_event" ] && [ "$output_index" -eq "$current_item_index" ]; then
           emit_render_event "$render_event" "$payload"
         fi
         ;;
       response.output_item.done)
-        f=$buffer_statedir/$output_index/done
+        f=$buffer_statedir/$output_index-done
         emit_render_event "$render_event" "$payload" >>"$f"
         done_pending=${output_index}-null-null
         if [ "$output_index" -eq "$current_item_index" ]; then
@@ -593,14 +589,14 @@ make_stream_output() {
         fi
         ;;
       response.reasoning_summary_part.added)
-        d=$buffer_statedir/$output_index/summary-$summary_index
-        [ ! -d "$d" ] && mkdir -- "$d"
+        f=$buffer_statedir/$output_index-summary-$summary_index
+        [ ! -e "$f" ] && : >"$f"
         should_set_current_output_kind && current_is_summary=1
-        should_set_output_kind && : >"$buffer_statedir/$output_index/is_summary"
+        should_set_output_kind && : >"$buffer_statedir/$output_index-is_summary"
         if is_current && [ -n "$current_is_summary" ]; then
           emit_render_event "$render_event" "$payload"
         else
-          emit_render_event "$render_event" "$payload" >>"$d/part"
+          emit_render_event "$render_event" "$payload" >>"$f-part"
         fi
         ;;
       _my_extra_info)
