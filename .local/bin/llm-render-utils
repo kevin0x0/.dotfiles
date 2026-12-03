@@ -103,7 +103,7 @@ llmru_default_renderer_tool_output() {
           .output |
           if type == "string" then
             [{type:"input_text",text:.}]
-          end | .[]
+          end
         end
       )' | llmru_call_tool_renderer -on "$1"
   else

@@ -7,7 +7,7 @@ llmtr_parse_options "" "$@"
 program='
 include "functions";
 
-select(.type == "input_text") | .text |
+.[] | select(.type == "input_text") | .text |
 try (
   fromjson |
   (.hooks // null)    as $hooks |

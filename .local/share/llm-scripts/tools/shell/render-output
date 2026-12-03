@@ -9,7 +9,7 @@ line_prefix='| '
 program='
 include "functions";
 
-select(.type == "input_text") | .text |
+.[] | select(.type == "input_text") | .text |
   if startswith("{") then
     fromjson
   else

@@ -5,7 +5,7 @@
 llmtr_parse_options "" "$@"
 
 jq -r '
-select(.type == "input_text").text |
+.[] | select(.type == "input_text").text |
 try (
   fromjson |
   if .error != null then
