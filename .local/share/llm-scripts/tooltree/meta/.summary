@@ -1,1 +1,1 @@
-Tools that manage the session itself: its hooks and its tool set, and debug hooks.
+Tools that manage the session itself: manage and debug hooks (hook/), manage the tool set (tool/), and read the harness documentation (doc).
