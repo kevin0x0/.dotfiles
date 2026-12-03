@@ -146,7 +146,7 @@ list_with_summary() {
     printf "%s\n" "$toolspec"
     case $toolspec in
       */)
-        llmcu_for_config_item "tooltree/$toolspec/.summary" cat_summary
+        llmcu_for_config_item "category-tree/$toolspec/.summary" cat_summary
         ;;
       *)
         name=${toolspec##*/}
