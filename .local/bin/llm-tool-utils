@@ -55,7 +55,7 @@ llmtu_approval() {
   esac
 
 
-  trap ':' INT TERM QUIT
+  trap ':' TERM QUIT
 
   llmtu_approval_out=$llmtc_tmpdir/.llm-approval-out
 
