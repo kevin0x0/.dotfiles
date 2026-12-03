@@ -4,23 +4,20 @@
 llmtr_parse_options "" "$@"
 
 jq -r '
-.[] | select(.type == "input_text").text |
-try (
-  fromjson |
-  if .doclist != null then
-    "listed documents",
-    .doclist[]
-  elif .content != null then
-    "read documents",
-    .entry
-  else
-    "doc error",
-    .error
-  end
-) catch (
-  "error",
-  "bad output"
-)
+if type == "array" then
+  .[] | select(.type == "input_text").text |
+  "doc error", .
+else
+  try (
+    if .entry != null then
+      "read document", .entry
+    elif .entries != null then
+      "listed documents", .entries[]
+    else
+      "doc error", "bad output"
+    end
+  ) catch ("doc error", "bad output")
+end
 ' | {
   IFS= read -r line
   color=33

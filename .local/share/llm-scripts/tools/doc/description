@@ -34,9 +34,12 @@ ancestors:
 
     {"operation": "list", "category": "event", "item": "builtin.state.", "pattern": "**"}
 
-returns, for example:
+returns, for example, one entry per line:
 
-    {"doclist": ["builtin.:summary", "builtin.state.:environment.md", "builtin.state.:states.md", "builtin.state.:summary"]}
+    builtin.:summary
+    builtin.state.:environment.md
+    builtin.state.:states.md
+    builtin.state.:summary
 
 List the README documents of the `hook_manage` tool:
 
@@ -44,12 +47,14 @@ List the README documents of the `hook_manage` tool:
 
 returns:
 
-    {"doclist": ["hook_manage:README.md"]}
+    hook_manage:README.md
 
 Read one of the entries the above `list` returned:
 
     {"operation": "read", "category": "tool", "entry": "hook_manage:README.md"}
 
-returns:
+returns the document's content verbatim, for example:
 
-    {"entry": "hook_manage:README.md", "content": "# hook_manage\n\n..."}
+    # hook_manage
+
+    Supplementary reference for ...

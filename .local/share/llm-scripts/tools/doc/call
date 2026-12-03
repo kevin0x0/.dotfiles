@@ -45,7 +45,7 @@ if [ -z "$category" ]; then
 fi
 
 [ -n "$llmtc_chat_session_available" ] || llm_chat_opt_state_dir=
-set -- -jd "$llm_chat_opt_state_dir" "$op" -- "$category"
+set -- -d "$llm_chat_opt_state_dir" "$op" -- "$category"
 case $op in
   list)
     set -- "$@" "$item"
@@ -60,11 +60,18 @@ esac
 llm-chat-doc "$@" >"$outfile" 2>"$errfile"
 exitcode=$?
 if [ "$exitcode" -eq 0 ]; then
+  case $op in
+    read)
+      jq -cn --arg entry "$entry" '{info_for_rendering:{entry:$entry}}' >"$llmtc_tool_output_metainfo"
+      ;;
+    list)
+      jq -Rcn '{info_for_rendering:{entries:[inputs | select(length > 0)]}}' "$outfile" >"$llmtc_tool_output_metainfo"
+      ;;
+  esac
   llm-make-mcontent -ft -- "$outfile"
 elif [ -s "$errfile" ]; then
-  jq -Rsc '{error:rtrimstr("\n")}' "$errfile" \
-    | llm-make-mcontent -t
+  head -n 1 -- "$errfile" | tr -d '\n' | llm-make-mcontent -t
 else
-  llm-make-mcontent -t '{"error":"failed"}'
+  llm-make-mcontent -t 'failed'
 fi
 exit 0
