@@ -2,3 +2,4 @@ hook_manage
 hook_list
 hook_inspect
 hook_debug
+doc

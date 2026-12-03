@@ -1,10 +1,12 @@
 # Synopsis
 
-List and read the documents of the project.
+List and read the documentation of this agent harness (the framework
+running you): how its events, tools, hooks and runtime work. It is not
+a general knowledge base and does not read user files.
 
 # Documents
 
-The project documents itself so that you can look up how it works.
+The harness documents itself so that you can look up how it works.
 Documents are grouped into categories; each category contains items,
 and each item has a set of document pathnames. A document is
 identified by an entry, the string `"<item>:<docpath>"`, where `<item>`
