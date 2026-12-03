@@ -9,6 +9,7 @@ llmtc_really_call() {
   llmtc_errmsg=
   llmtc_this_call_interrupted=
   llmtc_framework_error=
+  : >"$llmtc_tool_output_metainfo"
   if [ -n "$llmtc_opt_interrupt" ]; then
     llmtc_call_exit=129
   elif [ -n "$llmtc_opt_mock" ]; then
@@ -67,8 +68,15 @@ llmtc_really_call() {
 
 llmtc_call_normal() {
   if llmtc_really_call <"$llmtc_tool_input" >"$llmtc_tool_output"; then
-    jq -cs --argjson call_id "$llmtc_call_id" --arg type "$llmtc_type" --arg name "$llmtc_toolname" \
-      '{$name,$call_id,$type,output:.}' <"$llmtc_tool_output"
+    jq -cs \
+      --slurpfile meta "$llmtc_tool_output_metainfo" \
+      --argjson call_id "$llmtc_call_id" \
+      --arg type "$llmtc_type" \
+      --arg name "$llmtc_toolname" '
+      {$name,$call_id,$type,output:.} |
+      if $meta[0] then
+        .__llm_scripts = $meta[0]
+      end' <"$llmtc_tool_output"
     [ "$?" -eq 0 ] && return 0
     llmtc_errmsg="'$llmtc_toolname' tool generated broken json(can not parsed as StringOutput or OutputContentList)"
   fi
@@ -164,6 +172,7 @@ llmtc_init() {
 
   llmtc_tool_input=$llmtc_statedir/tool-input
   llmtc_tool_output=$llmtc_statedir/tool-output
+  llmtc_tool_output_metainfo=$llmtc_statedir/tool-output-meta
   llmtc_errmsg=
 
   llmtc_jq_program='

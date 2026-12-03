@@ -97,11 +97,15 @@ llmru_default_renderer_tool_call() {
 
 llmru_default_renderer_tool_output() {
   if llmru_test_tool_render -otn "$1"; then
-    if [ "$2" != is_builtin ]; then
-      jq -c '.output | if type == "string" then [{type:"input_text",text:.}] end | .[]'
-    else
-      cat -u
-    fi | llmru_call_tool_renderer -on "$1"
+    jq -c --arg is_builtin "$2" '
+      .__llm_scripts?.output // (
+        if $is_builtin != "is_builtin" then
+          .output |
+          if type == "string" then
+            [{type:"input_text",text:.}]
+          end | .[]
+        end
+      )' | llmru_call_tool_renderer -on "$1"
   else
     llmru_default_renderer_notify_header "called $1"
     echo

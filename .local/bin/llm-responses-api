@@ -116,7 +116,7 @@ make_input() {
   if [ -z "$opt_tools_file$opt_tools" ]; then
     opt_tools=null
   fi
-  jq -cs \
+  jq -cn \
     --argjson stream "$stream" \
     --"${opt_tools:+argjson}${opt_tools_file:+slurpfile}" tools "${opt_tools_file:-[$opt_tools]}" \
     --arg reasoning "$opt_reasoning" \
@@ -125,7 +125,8 @@ make_input() {
     --argjson top_p "${opt_top_p:-null}" \
     --argjson max_output_tokens "${opt_max_output_tokens:-null}" \
     --argjson extra "${opt_extra_request_args:-{\}}" \
-    '{"model":$model,"stream":$stream,"reasoning":{"effort":$reasoning},"input":.} + $extra |
+    '[inputs | del(.__llm_scripts)] |
+    {"model":$model,"stream":$stream,"reasoning":{"effort":$reasoning},"input":.} + $extra |
     if $tools[0] != null then .tools = $tools[0] end |
     if $top_p then .top_p = $top_p end |
     if $temperature then .temperature = $temperature end |
