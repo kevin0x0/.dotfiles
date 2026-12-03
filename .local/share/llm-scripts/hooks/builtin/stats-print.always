@@ -112,6 +112,47 @@ validate_specifier() {
   return 0
 }
 
+render_context() {
+  _max_length=$1
+  _context_ratio=$(percent "$llm_chat_last_total_tokens" "$opt_model_context_size")
+  _context_ratio_length=${#_context_ratio}
+
+  _color_fg=33
+  if [ "$_context_ratio" != "?" ] && [ "${_context_ratio%%.*}" -gt 60 ]; then
+    _color_fg=31
+  fi
+
+  _colored_context_ratio=$(color "$_color_fg" "$_context_ratio")
+
+  _context_text="($_colored_context_ratio%)"
+  _context_length=$((3 + _context_ratio_length))
+  _progress_bar_length=$((_max_length - _context_length - 3))
+
+  if [ "$_progress_bar_length" -gt 0 ] && [ "$_context_ratio" != "?" ]; then
+    _prog_bar=$(progress_bar "$_context_ratio" "$_progress_bar_length" && echo x)
+    _prog_bar=${_prog_bar%x}
+    _colored_prog_bar=$(color "$_color_fg" "$_prog_bar")
+    _context_text="│$_colored_prog_bar│ $_context_text"
+    _context_length=$((_context_length + 3 + _progress_bar_length))
+  fi
+}
+stats_render_textline_context='
+render_context "$max_length"
+text=$_context_text
+length=$_context_length
+'
+stats_render_header_context='
+render_context "$((max_length / 2))"
+text=$_context_text
+length=$_context_length
+'
+stats_render_kvpair_context='
+key_length=${key_length:-${#key_text}}
+render_context "$((max_length * 9 / 10))"
+value_text=$_context_text
+value_length=$_context_length
+'
+
 render_header() {
   left_padding=$1
   right_padding=$2
@@ -808,34 +849,6 @@ parse_line() {
   push_values "$result"
 }
 
-render_textline_context() {
-  context_ratio=$(percent "$llm_chat_last_total_tokens" "$opt_model_context_size")
-  header_text="context"
-  header_length=${#header_text}
-  context_ratio_length=${#context_ratio}
-  progress_bar_length=$((max_length - header_length - context_ratio_length - 8))
-
-  color_fg=33
-  if [ "$context_ratio" != "?" ] && [ "${context_ratio%%.*}" -gt 60 ]; then
-    color_fg=31
-  fi
-
-  colored_context_ratio=$(color "$color_fg" "$context_ratio")
-  colored_header_text=$(color '1' "$header_text")
-
-  textline_text="$colored_header_text ($colored_context_ratio%)"
-  textline_length=$((header_length + 4 + context_ratio_length))
-
-  if [ "$progress_bar_length" -gt 0 ] && [ "$context_ratio" != "?" ]; then
-    prog_bar=$(progress_bar "$context_ratio" "$progress_bar_length" && echo x)
-    prog_bar=${prog_bar%x}
-    colored_prog_bar=$(color "$color_fg" "$prog_bar")
-    textline_text="$textline_text  │$colored_prog_bar│"
-    textline_length=$((textline_length + 4 + progress_bar_length))
-  fi
-}
-stats_render_textline_context=render_textline_context
-
 parse_textline() {
   next_token
   match_token "("
@@ -856,16 +869,16 @@ parse_textline() {
         set -- "$@" "$curr_token_attr_displaylen:$curr_token_attr"
         ;;
       id)
-        textline_text=
-        textline_length=
+        text=
+        length=
         if command eval cmd="\$stats_render_textline_$curr_token_attr"; then
           if [ -z "$cmd" ]; then
             user_visible_log WARN "commands for rendering textline $curr_token_attr is empty"
             continue
           fi
           if command eval " $cmd"; then
-            textline_length=${textline_length:-${#textline_text}}
-            set -- "$@" "$textline_length:$textline_text"
+            length=${length:-${#text}}
+            set -- "$@" "$length:$text"
           fi
         fi
         ;;
