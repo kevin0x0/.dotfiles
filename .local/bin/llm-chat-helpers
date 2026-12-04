@@ -291,9 +291,10 @@ EOF
     return 1
   fi
 
-  llmch_extract_text <"$summarizer_response_output" \
-    | llm-make-mcontent -t \
-    | llm-make-message -pr "$opt_instruction_role" \
+  {
+    llmch_extract_text <"$summarizer_response_output"
+    echo # Make sure that the summary always ends with a newline.
+  } | llm-make-message -r "$opt_instruction_role" -ftE '' \
     >"$llmch_this_summary"
 }
 
