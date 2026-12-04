@@ -22,7 +22,7 @@ and "count" page the result (see the tool's document).
 # Patterns
 
 Space separated glob patterns; an entry matches when it matches any of
-them. "**" matches any number of path components. Patterns without "/"
+them. `**` matches any number of path components. Patterns without "/"
 match tool names; patterns containing "/" match paths in the category
 tree (directory entries end with "/"), and a pattern starting with "/"
 matches from the category tree root. A word starting with "#" names a

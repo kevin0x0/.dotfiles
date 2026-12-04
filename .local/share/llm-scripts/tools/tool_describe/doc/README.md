@@ -11,7 +11,7 @@ present for "function" and "custom" tools: "name" is the tool's name,
 "description" explains what the tool does and how to call it (it may be
 empty). A "function" tool additionally has a "parameters" field holding
 the JSON schema of its arguments; a "custom" tool has no "parameters"
-field. A builtin tool ("_builtin_*") has only a "type" field holding its
+field. A builtin tool (`_builtin_*`) has only a "type" field holding its
 kind, e.g. "web_search".
 
 Fields: "described" (the number of entries in "tools"), "tools" (the

@@ -20,7 +20,7 @@ parameters, not this tool's.
 # Patterns
 
 Space separated glob patterns; a tool matches when it matches any of
-them. "**" matches any number of path components. Patterns without "/"
+them. `**` matches any number of path components. Patterns without "/"
 match tool names, with "/" match paths in the category tree. A word
 starting with "#" names a tool preset.
 

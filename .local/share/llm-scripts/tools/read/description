@@ -87,12 +87,12 @@ shows its target, and a special file shows its type in parentheses:
 # Name escaping
 
 A pathname, a symbolic link target, and each entry name in a
-directory listing, is shown shell-quoted (in the $'...' form) when it
+directory listing, is shown shell-quoted (in the `$'...'` form) when it
 contains any of the characters : , > $ ( ) " ' , a whitespace
 character, or a control character; otherwise it is shown as-is.
-Inside the $'...' form the escapes \\, \', \a, \b, \f, \n, \r, \t and
+Inside the `$'...'` form the escapes \\, \', \a, \b, \f, \n, \r, \t and
 \v are decoded, and any other character is literal. A name that is not
-wrapped in $'...' is literal.
+wrapped in `$'...'` is literal.
 
 # JSON format
 

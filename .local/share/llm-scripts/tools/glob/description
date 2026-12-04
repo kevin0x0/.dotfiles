@@ -11,21 +11,21 @@ them, and they are combined when both are given. A path matches when it
 matches any of them.
 
 The glob semantics are those of POSIX pathname expansion, plus the
-recursive "**" extension: "**" matches zero or more path components, so
-"**/name" matches "name" at any depth, and "dir/**" matches "dir" itself
+recursive `**` extension: `**` matches zero or more path components, so
+`**/name` matches "name" at any depth, and `dir/**` matches "dir" itself
 and everything below it. Patterns are relative to "path" (the working
 directory by default).
 
 Dot-prefixed (hidden) names are matched only by a pattern component that
-starts with "."; other components skip them. For example ".*" lists the
-hidden entries directly under "path", and "foo/.*" those directly under
+starts with "."; other components skip them. For example `.*` lists the
+hidden entries directly under "path", and `foo/.*` those directly under
 "foo".
 
-- "*.txt"     files ending in ".txt" directly under "path"
-- "**/*.txt"  files ending in ".txt" at any depth under "path"
-- "sub/*"     entries directly under "sub"
-- "sub"       the entry "sub" itself
-- "foo/.*"    hidden entries directly under "foo"
+- `*.txt`     files ending in ".txt" directly under "path"
+- `**/*.txt`  files ending in ".txt" at any depth under "path"
+- `sub/*`     entries directly under "sub"
+- `sub`       the entry "sub" itself
+- `foo/.*`    hidden entries directly under "foo"
 
 # Result
 
@@ -60,5 +60,5 @@ a malformed argument.
 # Notes
 
 - "limit" must be non-negative.
-- A pattern matches directly under "path" unless it contains "**" to
+- A pattern matches directly under "path" unless it contains `**` to
   match across directory levels.

@@ -53,22 +53,22 @@ with them.
 
 Recipes:
 
-- "/*"          top level of the category tree
-- "builtin/*"   entries directly under the builtin category
-- "cat1/*/"     category directories under cat1 (ends with "/")
-- "**/name"     a tool named "name" at any depth in the category tree
-- "category/**" "category" itself and everything below it
-- "manage_*"    tools whose name starts with "manage_"
-- "manage_* builtin/*"  name mode and category-tree mode mixed in one
+- `/*`          top level of the category tree
+- `builtin/*`   entries directly under the builtin category
+- `cat1/*/`     category directories under cat1 (ends with "/")
+- `**/name`     a tool named "name" at any depth in the category tree
+- `category/**` "category" itself and everything below it
+- `manage_*`    tools whose name starts with "manage_"
+- `manage_* builtin/*`  name mode and category-tree mode mixed in one
   list; an entry matches when it matches either
-- "m?"          tools whose name has two characters and starts with "m"
-- "[a-z]*"      tools whose name starts with a lowercase letter
-- "[!m]*"       tools whose name does not start with "m"
-- "[![:alnum:]]*"  tools whose name does not start with an alphanumeric
+- `m?`          tools whose name has two characters and starts with "m"
+- `[a-z]*`      tools whose name starts with a lowercase letter
+- `[!m]*`       tools whose name does not start with "m"
+- `[![:alnum:]]*`  tools whose name does not start with an alphanumeric
   character
-- "shell"       the exact tool name
-- "*"           all tools (name mode)
-- "#default"    the tools of a named preset; can be mixed with other words
+- `shell`       the exact tool name
+- `*`           all tools (name mode)
+- `#default`    the tools of a named preset; can be mixed with other words
 
 # Category tree
 
@@ -78,7 +78,7 @@ may appear under multiple categories, and each position is listed
 separately. Directory entries end with "/"; a pattern ending with "/"
 matches only directories. A file directly under the category tree root is a
 general-purpose tool that belongs to no category. A pattern starting
-with "/" matches from the category tree root (e.g. "/*" lists the top
+with "/" matches from the category tree root (e.g. `/*` lists the top
 level).
 
 # Pagination
