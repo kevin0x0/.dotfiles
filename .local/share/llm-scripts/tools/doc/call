@@ -4,7 +4,7 @@ outfile=$llmtc_tmpdir/stdout
 errfile=$llmtc_tmpdir/stderr
 
 
-llmtu_output_json=1
+llmtu_output_json=
 {
   read -r op \
     && read -r category \
