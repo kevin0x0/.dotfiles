@@ -67,7 +67,7 @@ llmtu_approval() {
   else
     llmtu_colored_preview_command=$(shell-escape -- sh -- "$llmtu_colored_preview_scripts" -d "$llmtc_tooldir" -s "$llm_chat_opt_state_dir")
   fi
-  llmtu_header=$'\033[31;1mneed approval for calling $llmtc_toolname\033[0m'
+  llmtu_header=$'\033[31;1mneed approval for calling \033[33;1m'$llmtc_toolname$'\033[0m'
 
   llmtu_fake_input=
   [ -f "$llmtc_tooldir/tool-approval/on-fake-input" ] && llmtu_fake_input=1
