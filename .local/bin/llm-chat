@@ -111,10 +111,6 @@ while getopts "$llm_chat_options" opt; do
       option_prefix=opt_
       [ "$opt" = O ] && option_prefix=
       llmcu_evaluate_option "$option_prefix$OPTARG"
-      case $option_prefix$OPTARG in
-        opt_prompt=*)       opt_prompt_file= ;;
-        opt_prompt-file=*)  opt_prompt= ;;
-      esac
       ;;
     n)
       llmcu_set_boolean_option llmcu_opt_inverse_boolean_option
