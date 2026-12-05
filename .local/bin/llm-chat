@@ -82,9 +82,22 @@ llmcu_opt_fromfd=
 llmru_opt_tool_output_lines=15
 
 llm_scriptname=llm-chat
-[ -f "$llmcu_configdir/chat-config" ] && . -- "$llmcu_configdir/chat-config"
 
-llm_chat_options="fFnNswS:h:o:O:r:E:k:K:m:u:t:c:" 
+llm_chat_options="fFnNswCS:h:o:O:r:E:k:K:m:u:t:c:" 
+
+source_default_config=1
+while getopts "$llm_chat_options" opt; do
+  case $opt in
+    C)  source_default_config= ;;
+    \?) exit 2 ;;
+  esac
+done
+
+if [ -n "$source_default_config" ]; then
+  llmcu_source_configfile @chat-config
+fi
+
+OPTIND=1
 while getopts "$llm_chat_options" opt; do
   case $opt in
     [oO])
@@ -113,6 +126,9 @@ while getopts "$llm_chat_options" opt; do
       ;;
     w)
       llmcu_set_boolean_option opt_session_writeback
+      ;;
+    C)
+      # do nothing
       ;;
     S)
       llmcu_getarg opt_show_conversation_on_startup "$OPTARG"
@@ -155,8 +171,6 @@ if [ -n "$opt_print_options" ]; then
   printf "%s\n" "$llm_chat_options"
   exit 0
 fi
-
-[ -f "$llmcu_configdir/post-chat-config" ] && . -- "$llmcu_configdir/post-chat-config"
 
 if [ -n "$opt_repl_read_wrapper" ] && [ -z "$opt_repl_reader_ignore" ]; then
   if ! command eval " $opt_repl_read_wrapper"' "$0" -o repl-reader-ignore=1 "$@"'; then
