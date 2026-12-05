@@ -97,6 +97,13 @@ if [ -n "$source_default_config" ]; then
   llmcu_source_configfile @chat-config
 fi
 
+# According to POSIX specification:
+#   If the application sets OPTIND to the value 1, a new set of parameters can
+#   be used: either the current positional parameters  or  new arg  values.
+#
+# However, dash is not POSIX-compliant in this regard, so unset is used to
+# work around it.
+unset OPTIND
 OPTIND=1
 while getopts "$llm_chat_options" opt; do
   case $opt in
