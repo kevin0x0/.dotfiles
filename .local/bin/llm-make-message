@@ -8,7 +8,7 @@ emit() {
   llm-make-mcontent "$@"
 }
 
-options="pr:E:e:n:ftuUiID"
+options="Hpr:E:e:n:ftuUiID"
 
 generate() {
   OPTIND=1
@@ -20,7 +20,7 @@ generate() {
       p)
         cat
         ;;
-      r)
+      [rH])
         continue
         ;;
       E)
@@ -48,10 +48,14 @@ generate() {
 collect() {
   OPTIND=1
   opt_role=developer
+  opt_hide=
   while getopts "$options" opt; do
     case $opt in
       r)
         opt_role=$OPTARG
+        ;;
+      H)
+        opt_hide=1
         ;;
       [npEeftuUiID])
         continue
@@ -62,7 +66,11 @@ collect() {
     esac
   done
 
-  jq -cs --arg role "$opt_role" '{"content":., "role":$role, "type":"message"}'
+  jq -cs --arg role "$opt_role" --arg hide "$opt_hide" '
+    {"content":., "role":$role, "type":"message"} |
+    if $hide != "" then
+      .__llm_scripts = {hidden:true}
+    end'
 }
 
 generate "$@" | collect "$@"

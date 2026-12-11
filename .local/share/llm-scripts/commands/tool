@@ -7,4 +7,4 @@ llm-chat-manage-tool \
   -E builtin.state.read-loop.leave \
   "$@"
 
-input_end_action=re-enter
+llm_chat_input_end_action=re-enter

@@ -383,7 +383,7 @@ file_input() {
           "$mkcontent_url_opt" -- "$file" >&3
         ;;
     esac
-  done
+  done 3>>"$llm_chat_input_content"
 }
 
 dispatch_command() {
@@ -414,19 +414,19 @@ dispatch_command() {
     nop)
       ;;
     break)
-      input_end_action=break
+      llm_chat_input_end_action=break
       ;;
     add)
-      input_end_action=add
+      llm_chat_input_end_action=add
       ;;
     go)
-      input_end_action=go
+      llm_chat_input_end_action=go
       ;;
     drop-content)
-      input_end_action=drop-content
+      llm_chat_input_end_action=drop-content
       ;;
     drop-pending-items)
-      input_end_action=drop-pending-items
+      llm_chat_input_end_action=drop-pending-items
       ;;
     retry)
       shift
@@ -442,15 +442,15 @@ dispatch_command() {
           llm_chat_next_state=$llm_chat_last_error_state
           ;;
       esac
-      input_end_action=retry
+      llm_chat_input_end_action=retry
       ;;
     role)
       case $2 in
         instruction)
-          input_message_role=$opt_instruction_role
+          llm_chat_input_message_role=$opt_instruction_role
           ;;
         developer|system|user|assistant)
-          input_message_role=$2
+          llm_chat_input_message_role=$2
           ;;
         *)
           i18n -n llm-scripts 'invalid role: $1' "$2" >&2
@@ -460,8 +460,8 @@ dispatch_command() {
     text)
       shift
       for text; do
-        llm-make-mcontent -t -- "$text" >&3
-      done
+        llm-make-mcontent -t -- "$text"
+      done >>"$llm_chat_input_content"
       ;;
     file|image)
       file_input "$@"
@@ -472,7 +472,7 @@ dispatch_command() {
     command)
       shift
       trap ':' INT
-      command -- "$@" 3>&-
+      command -- "$@"
       trap '' INT
       ;;
     *)
@@ -673,15 +673,28 @@ read_wrapper() {
   command eval " $1"='$(trap - INT; '"$opt_repl_reader"')' 3>&1
 }
 
+llm_chat_add_message() {
+  llm-make-message -r "$llm_chat_input_message_role" -p <"$llm_chat_input_content" \
+    | tee -a "$llm_chat_pending_items" | llm-render-events | llmru_dispatch_render_event "$llm_chat_render_event_fifo"
+}
+
+llm_chat_add_hidden_text_message() {
+  if [ -s "$llm_chat_input_content" ]; then
+    llm_chat_add_message
+    : >"$llm_chat_input_content"
+  fi
+  llm-make-message -r "${1:-user}" -HftE '' >>"$llm_chat_pending_items"
+}
+
 read_loop() {
   while :; do
-    input_end_action=
+    llm_chat_input_end_action=
     if [ "$opt_default_role" = instruction ]; then
-      input_message_role=$opt_instruction_role
+      llm_chat_input_message_role=$opt_instruction_role
     else
-      input_message_role=${opt_default_role:-user}
+      llm_chat_input_message_role=${opt_default_role:-user}
     fi
-    : >"$text_input"
+    : >"$text_input" >"$llm_chat_input_content"
     input_exists=
     while read_wrapper line; do
       case $line in
@@ -692,28 +705,28 @@ read_loop() {
           ;;
         *)
           if [ -s "$text_input" ]; then
-            llm-make-mcontent -t <"$text_input" >&3
+            llm-make-mcontent -t <"$text_input" >>"$llm_chat_input_content"
             : >"$text_input"
           fi
 
           dispatch_command "$line"
-          [ -n "$input_end_action" ] && break
+          [ -n "$llm_chat_input_end_action" ] && break
           ;;
       esac
-    done 3>"$input_content"
-    [ -s "$text_input" ] && llm-make-mcontent -t <"$text_input" >>"$input_content"
+    done
+    [ -s "$text_input" ] && llm-make-mcontent -t <"$text_input" >>"$llm_chat_input_content"
 
-    if [ -z "$input_end_action" ]; then
-      if [ -s "$input_content" ] || [ -s "$llm_chat_pending_items" ]; then
-        input_end_action=go
+    if [ -z "$llm_chat_input_end_action" ]; then
+      if [ -s "$llm_chat_input_content" ] || [ -s "$llm_chat_pending_items" ]; then
+        llm_chat_input_end_action=go
       else
-        input_end_action=break
+        llm_chat_input_end_action=break
       fi
     fi
 
-    case $input_end_action in
+    case $llm_chat_input_end_action in
       drop-content)
-        : >"$input_content"
+        : >"$llm_chat_input_content"
         ;;
       drop-pending-items)
         : >"$llm_chat_pending_items"
@@ -725,15 +738,13 @@ read_loop() {
       retry)
         break
         ;;
-      go|add)
-        if [ "$input_end_action" = go ] && [ -s "$input_content" ] || [ "$input_end_action" = add ]; then
-          llm-make-message -r "$input_message_role" -p <"$input_content" \
-            | tee -a "$llm_chat_pending_items" | llm-render-events | llmru_dispatch_render_event "$llm_chat_render_event_fifo"
-        fi
-        if [ "$input_end_action" = go ]; then
-          llm_chat_next_state=agent-loop-api-call-prepare
-          break
-        fi
+      go)
+        [ -s "$llm_chat_input_content" ] && llm_chat_add_message
+        llm_chat_next_state=agent-loop-api-call-prepare
+        break
+        ;;
+      add)
+        llm_chat_add_message
         ;;
       re-enter)
         llm_chat_next_state=read-loop
@@ -796,7 +807,7 @@ state_init() {
   : >"$llm_chat_tool_output"
   : >"$llm_chat_response_extra_info_output"
   : >"$llm_chat_last_summary"
-  : >"$input_content"
+  : >"$llm_chat_input_content"
   : >"$text_input"
   : >"$tmp"
 
@@ -899,7 +910,7 @@ set_session_vars() {
   llm_chat_conversation=$opt_state_dir/conversation
   llm_chat_pending_items=$opt_state_dir/pending-items
   llm_chat_tool_output=$opt_state_dir/tool-output
-  input_content=$opt_state_dir/input-content
+  llm_chat_input_content=$opt_state_dir/input-content
   text_input=$opt_state_dir/text-input
   llm_chat_render_event_fifo=$opt_state_dir/render-event-fifo
   transfer_fifo=$opt_state_dir/transfer-fifo
@@ -933,13 +944,17 @@ llm_chat_compact_context() {
 }
 
 llm_chat_show_conversation() {
-  {
-    if [ -n "$3" ]; then
-      cat <"$llm_chat_conversation"
-    else
-      llmch_user_conversation
-    fi
-  } | llm-chat-conversation-slice -- "$1" "$2" \
+  llm_chat_flags=$3
+  case $llm_chat_flags in
+    *h*)  set -- -H -- "$1" "$2" ;;
+    *)    set -- -- "$1" "$2" ;;
+  esac
+
+  case $llm_chat_flags in
+    *f*)  cat <"$llm_chat_conversation" ;;
+    *)    llmch_user_conversation ;;
+  esac \
+    | llm-chat-conversation-slice "$@" \
     | llm-render-events \
     | llmru_dispatch_render_event "$llm_chat_render_event_fifo"
 }

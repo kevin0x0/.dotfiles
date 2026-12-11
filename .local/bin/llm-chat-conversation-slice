@@ -2,13 +2,17 @@
 
 opt_count=
 opt_split_by_call=
-while getopts "cC" opt; do
+opt_hide=
+while getopts "cCH" opt; do
   case $opt in
     c)
       opt_count=1
       ;;
     C)
       opt_split_by_call=1
+      ;;
+    H)
+      opt_hide=1
       ;;
     \?)
       exit 2
@@ -19,16 +23,21 @@ shift "$((OPTIND - 1))"
 
 [ -n "$opt_count" ] && opt_count=true || opt_count=false
 [ -n "$opt_split_by_call" ] && opt_split_by_call=true || opt_split_by_call=false
+[ -n "$opt_hide" ] && opt_hide=true || opt_hide=false
 llm-jq -cs \
   --argjson begin "${1:-null}" \
   --argjson end "${2:-null}" \
   --argjson opt_count "$opt_count" \
-  --argjson opt_split_by_call "$opt_split_by_call" '
+  --argjson opt_split_by_call "$opt_split_by_call" \
+  --argjson opt_hide "$opt_hide" '
   include "conversation-helper";
   group_by_turn |
   if $opt_split_by_call then map(split_by_call[]) end |
   [$begin // 0, $end // length] as [$begin, $end] |
   .[$begin:$end] |
+  if $opt_hide then
+    map(map(select(.__llm_scripts.hidden? | not)))
+  end |
   if $opt_count then
     length
   else
