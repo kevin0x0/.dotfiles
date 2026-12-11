@@ -48,6 +48,15 @@ llmtu_approval() {
     exit
   }
 
+  llmtu_make_render_cmd() {
+    llmtu_script_path=$1; shift
+    shell-escape -- . -- llm-tool-render-utils
+    printf ";"
+    shell-escape -- set -- -d "$llmtc_tooldir" -s "$llm_chat_opt_state_dir" "$@"
+    printf ";"
+    shell-escape -- . -- "$llmtu_script_path"
+  }
+
   case " $llmtu_opt_auto_approval " in
     *" $llmtc_toolname "*)
       llmtu_on_approval
@@ -59,14 +68,14 @@ llmtu_approval() {
 
   llmtu_approval_out=$llmtc_tmpdir/.llm-approval-out
 
-  llmtu_summary_command=$(shell-escape -- sh -- "$llmtc_tooldir/tool-approval/summary" -d "$llmtc_tooldir" -s "$llm_chat_opt_state_dir")
-  llmtu_preview_command=$(shell-escape -- sh -- "$llmtc_tooldir/tool-approval/preview" -d "$llmtc_tooldir" -s "$llm_chat_opt_state_dir")
+  llmtu_summary_command=$(llmtu_make_render_cmd "$llmtc_tooldir/tool-approval/summary")
+  llmtu_preview_command=$(llmtu_make_render_cmd "$llmtc_tooldir/tool-approval/preview")
   llmtu_colored_preview_scripts=$llmtc_tooldir/tool-approval/colored-preview
   if [ ! -f "$llmtu_colored_preview_scripts" ]; then
-    llmtu_colored_preview_command="$llmtu_preview_command -c always"
-  else
-    llmtu_colored_preview_command=$(shell-escape -- sh -- "$llmtu_colored_preview_scripts" -d "$llmtc_tooldir" -s "$llm_chat_opt_state_dir")
+    llmtu_colored_preview_scripts=$llmtc_tooldir/tool-approval/preview
   fi
+  llmtu_colored_preview_command=$(llmtu_make_render_cmd "$llmtu_colored_preview_scripts" -c always)
+
   llmtu_header=$'\033[31;1mneed approval for calling \033[33;1m'$llmtc_toolname$'\033[0m'
 
   llmtu_fake_input=

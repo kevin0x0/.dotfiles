@@ -1,7 +1,5 @@
 #!/bin/sh
 
-. llm-tool-render-utils
-
 llmtr_parse_options "" "$@"
 
 jq -jf -- "$llmtr_opt_tool_dir/lib/assemble.jq" | llm-v4a-render-patch "$@"

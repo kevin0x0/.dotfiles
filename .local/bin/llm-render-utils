@@ -1,5 +1,7 @@
 #!/bin/sh
 
+. llm-tool-render-utils
+
 llmru_opt_color_ansi=
 llmru_opt_tool_output_lines=
 llmru_opt_state_dir=
@@ -62,32 +64,36 @@ llmru_default_renderer_file_image() {
   printf "\n"
 }
 
-llmru_test_tool_render() {
-  llm-tool-render -D "$llmcu_runtime_configdir" "$@"
+llmru_locate_tool_renderer() {
+  llmcu_locate_config_item "$1" "tools/$2/render-$3" || eval " $1="
 }
 
-llmru_call_tool_renderer() {
-  llm-tool-render -D "$llmcu_runtime_configdir" "$@" -- \
+llmru_call_tool_renderer() (
+  llmru_renderer_path=$1
+
+  set -- \
+    -d "${llmru_renderer_path%/*}" \
     -s "$llmru_opt_state_dir" \
     -l "$llmru_opt_tool_output_lines" \
     -c "${llmru_opt_color_ansi:+always}"
-}
+
+  . -- "$llmru_renderer_path"
+)
 
 llmru_default_renderer_tool_preparing() {
-  if llmru_test_tool_render -ptn "$1"; then
+  llmru_locate_tool_renderer llmru_renderer_path "$1" prepare
+  if [ -f "$llmru_renderer_path" ]; then
     jq -j '.arguments // .input // @json' \
-      | llmru_call_tool_renderer -pn "$1"
-  else
-    llmru_default_renderer_notify_header "preparing to call: $1"
-    echo
+      | llmru_call_tool_renderer "$llmru_renderer_path"
   fi
   cat >/dev/null
 }
 
 llmru_default_renderer_tool_call() {
-  if llmru_test_tool_render -ctn "$1"; then
+  llmru_locate_tool_renderer llmru_renderer_path "$1" call
+  if [ -f "$llmru_renderer_path" ]; then
     jq -j '.arguments // .input // @json' \
-      | llmru_call_tool_renderer -cn "$1"
+      | llmru_call_tool_renderer "$llmru_renderer_path"
   else
     llmru_default_renderer_notify_header "calling $1"
     echo
@@ -96,7 +102,8 @@ llmru_default_renderer_tool_call() {
 }
 
 llmru_default_renderer_tool_output() {
-  if llmru_test_tool_render -otn "$1"; then
+  llmru_locate_tool_renderer llmru_renderer_path "$1" output
+  if [ -f "$llmru_renderer_path" ]; then
     jq -c --arg is_builtin "$2" '
       (
         .__llm_scripts | if type != "object" then {} end
@@ -116,7 +123,8 @@ llmru_default_renderer_tool_output() {
         else
           $meta.info_for_rendering
         end
-      end' | llmru_call_tool_renderer -on "$1"
+      end' \
+      | llmru_call_tool_renderer "$llmru_renderer_path"
   else
     llmru_default_renderer_notify_header "called $1"
     echo

@@ -1,13 +1,11 @@
 #!/bin/sh
 
-. llm-tool-render-utils
-
 llmtr_parse_options "" "$@"
 
 line_prefix='| '
 
 program='
-include "functions";
+include "renderer-dispatch";
 
 .[] | select(.type == "input_text") | .text |
   if startswith("{") then
@@ -46,11 +44,14 @@ include "functions";
       {}
     end
   end as $value |
-    "error", "stdout", "stderr", "rejected" | . as $field | $value[.] |
-    select(. != null and .!= "") | print_strings, " | ", render($field)
+    prepare_rendering,
+    (
+      "error", "stdout", "stderr", "rejected" | . as $field | $value[.] |
+      select(. != null and .!= "") | print_strings, " | ", render($field)
+    )
 '
 
-jq -j --arg line_prefix "$line_prefix" \
-  --arg libpath "$llmtr_opt_tool_dir/lib" \
-  -L "$llmtr_opt_tool_dir/lib" -- "$program" \
+llm-jq -j --arg line_prefix "$line_prefix" \
+  --arg llmtr_renderer_dir "$llmtr_opt_tool_dir/lib" \
+  -- "$program" \
   | sh -s -- "$@"

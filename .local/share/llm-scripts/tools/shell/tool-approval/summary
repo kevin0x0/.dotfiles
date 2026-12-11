@@ -1,6 +1,5 @@
 #!/bin/sh
 
-. llm-tool-render-utils
 llmtr_parse_options "" "$@"
 
-jq -j '.intent' | sh -- "$llmtr_opt_tool_dir/lib/render-intent" "$@"
+jq -j '.intent' | . -- "$llmtr_opt_tool_dir/lib/render-intent"

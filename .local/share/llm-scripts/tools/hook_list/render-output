@@ -1,44 +1,45 @@
 #!/bin/sh
 
-. llm-tool-render-utils
-
 llmtr_parse_options "" "$@"
 
 program='
-include "functions";
+include "renderer-dispatch";
 
 .[] | select(.type == "input_text") | .text |
 try (
   fromjson |
-  (.hooks // null)    as $hooks |
-  (.events // null)   as $events |
-  (.shared_state // null) as $shared_state |
-  (.refs // null)     as $refs |
-  (.error // null)    as $error |
-  (if $hooks != null then
-     ($hooks | map(.rel + (if .kind == "symlink" then " symlink" else "" end))
-       | join("\n") | print_strings, " | ", render("hooks"))
-   else empty end),
-  (if $events != null then
-     ($events | map(.name) | join("\n") | print_strings, " | ", render("events"))
-   else empty end),
-  (if $shared_state != null then
-     ($shared_state | map(.id) | join("\n") | print_strings, " | ",
-      render("shared-state"))
-   else empty end),
-  (if $refs != null then
-     ($refs | map(if .event != "" then .ref + " (" + .event + ")"
-                  else .ref end)
-       | join("\n") | print_strings, " | ", render("refs"))
-   else empty end),
-  (if $error != null then
-     ($error | print_strings, " | ", render("error"))
-   else empty end)
+  prepare_rendering,
+  (
+    (.hooks // null)    as $hooks |
+    (.events // null)   as $events |
+    (.shared_state // null) as $shared_state |
+    (.refs // null)     as $refs |
+    (.error // null)    as $error |
+    (if $hooks != null then
+       ($hooks | map(.rel + (if .kind == "symlink" then " symlink" else "" end))
+         | join("\n") | print_strings, " | ", render("hooks"))
+     else empty end),
+    (if $events != null then
+       ($events | map(.name) | join("\n") | print_strings, " | ", render("events"))
+     else empty end),
+    (if $shared_state != null then
+       ($shared_state | map(.id) | join("\n") | print_strings, " | ",
+        render("shared-state"))
+     else empty end),
+    (if $refs != null then
+       ($refs | map(if .event != "" then .ref + " (" + .event + ")"
+                    else .ref end)
+         | join("\n") | print_strings, " | ", render("refs"))
+     else empty end),
+    (if $error != null then
+       ($error | print_strings, " | ", render("error"))
+     else empty end)
+  )
 ) catch (
   halt
 )
 '
 
-jq -j --arg libpath "$llmtr_opt_tool_dir/lib" \
-  -L "$llmtr_opt_tool_dir/lib" -- "$program" \
+llm-jq -j --arg llmtr_renderer_dir "$llmtr_opt_tool_dir/lib" \
+  -- "$program" \
   | sh -s -- "$@"

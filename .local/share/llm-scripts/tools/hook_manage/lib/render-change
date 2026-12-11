@@ -1,7 +1,5 @@
 #!/bin/sh
 
-. llm-tool-render-utils
-
 opt_action=
 opt_subject=
 parse_my_option_A() {

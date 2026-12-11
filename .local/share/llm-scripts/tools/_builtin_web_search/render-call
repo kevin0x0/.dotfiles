@@ -1,7 +1,5 @@
 #!/bin/sh
 
-. llm-tool-render-utils
-
 llmtr_parse_options "" "$@"
 
 jq_program='

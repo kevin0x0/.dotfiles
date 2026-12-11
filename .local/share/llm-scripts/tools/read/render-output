@@ -1,7 +1,5 @@
 #!/bin/sh
 
-. llm-tool-render-utils
-
 llmtr_parse_options "" "$@"
 
 llmtr_render_header '32;1' 'read'

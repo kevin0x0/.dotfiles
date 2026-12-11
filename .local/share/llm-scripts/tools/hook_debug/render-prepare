@@ -1,0 +1,5 @@
+#!/bin/sh
+
+llmtr_parse_options "" "$@"
+
+llmtr_render_header '1' "writing orchestration to debug hook"

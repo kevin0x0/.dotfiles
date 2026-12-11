@@ -1,14 +1,13 @@
 #!/bin/sh
 
-. llm-tool-render-utils
-
 llmtr_parse_options "" "$@"
 
 program='
-include "functions";
+include "renderer-dispatch";
 
 try (
   fromjson |
+    prepare_rendering,
     (.intent // "" | print_strings, " | ", render("intent")),
     (
       .command // "" | print_strings, " | ",
@@ -18,6 +17,6 @@ try (
   halt
 )
 '
-jq -Rsj --arg libpath "$llmtr_opt_tool_dir/lib" \
-  -L "$llmtr_opt_tool_dir/lib" -- "$program" \
+llm-jq -Rsj --arg llmtr_renderer_dir "$llmtr_opt_tool_dir/lib" \
+  -- "$program" \
   | sh -s -- "$@"

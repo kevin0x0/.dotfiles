@@ -1,8 +1,5 @@
 #!/bin/sh
 
-. llm-tool-render-utils
-. llm-tool-utils
-
 llmtr_parse_options "" "$@"
 
 {
