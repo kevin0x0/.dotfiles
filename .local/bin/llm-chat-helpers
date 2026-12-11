@@ -2,6 +2,10 @@
 
 opt_token_estimator=
 
+opt_prompt=
+opt_prompt_file=
+opt_prompt_command=
+
 opt_summarizer_model=
 opt_summarizer_api_key=
 opt_summarizer_responses_base_url=
@@ -17,6 +21,8 @@ opt_session_save_options="
 $opt_session_save_options
 
 opt_token_estimator
+
+opt_prompt_command
 
 opt_summarizer_model
 opt_summarizer_responses_base_url
@@ -147,10 +153,42 @@ llmch_extract_text() {
     .[] | select(.type == "output_text" or .type == "input_text").text'
 }
 
+llmch_gen_system_prompt_static() {
+  if [ -n "$opt_prompt" ]; then
+    llm-make-message -r "$opt_instruction_role" -tE "$opt_prompt"
+  fi
+  if [ -n "$opt_prompt_file" ]; then
+    llm-make-message -r "$opt_instruction_role" -ftE "$opt_prompt_file"
+  fi
+} >"$llm_chat_system_prompt_static"
+
+llmch_gen_system_prompt_dynamic() {
+  if [ -n "$opt_prompt_command" ]; then
+    (eval " $opt_prompt_command") \
+      | llm-make-message -r "$opt_instruction_role" -ftE ''
+  fi
+} >"$llm_chat_system_prompt_dynamic"
+
+llmch_gen_system_prompt() {
+  llmch_gen_system_prompt_static
+  llmch_gen_system_prompt_dynamic
+
+  cat -- \
+    "$llm_chat_system_prompt_static" \
+    "$llm_chat_system_prompt_dynamic" \
+    >"$llm_chat_system_prompt"
+}
+
+llmch_regen_system_prompt() {
+  cat -- \
+    "$llm_chat_system_prompt_static" \
+    "$llm_chat_system_prompt_dynamic" \
+    "$llm_chat_last_summary" \
+    >"$llm_chat_system_prompt"
+}
+
 llmch_count_system_prompt_lines() {
-  llmch_lines=$(($(
-    cat -- "$llm_chat_system_prompt_base" "$llm_chat_last_summary" | wc -l
-  ))) || return
+  llmch_lines=$(($(wc -l <"$llm_chat_system_prompt"))) || return
   printf "%s\n" "$llmch_lines"
 }
 
@@ -351,7 +389,9 @@ llmch_do_compaction() (
 
   # All done, update last summary and construct new conversation
   cp -- "$llmch_this_summary" "$llm_chat_last_summary"
-  cat -- "$llm_chat_system_prompt_base" "$llmch_this_summary" \
+  llmch_regen_system_prompt
+  cat -- \
+    "$llm_chat_system_prompt" \
     "$llmch_kept_context" \
     >"$llm_chat_conversation"
 )

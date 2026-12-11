@@ -14,9 +14,6 @@ opt_files_base_url=
 opt_files_default_purpose=user_data
 opt_default_role=user
 opt_instruction_role=developer
-opt_prompt=
-opt_prompt_file=
-opt_prompt_command=
 
 opt_compaction_threshold=80%
 
@@ -822,18 +819,8 @@ state_init() {
   fi
   llmch_gen_tool_list
 
-  {
-    if [ -n "$opt_prompt" ]; then
-      llm-make-message -r "$opt_instruction_role" -tE "$opt_prompt"
-    fi
-    if [ -n "$opt_prompt_file" ]; then
-      llm-make-message -r "$opt_instruction_role" -ftE "$opt_prompt_file"
-    fi
-    if [ -n "$opt_prompt_command" ]; then
-      (eval " $opt_prompt_command") \
-        | llm-make-message -r "$opt_instruction_role" -ftE ''
-    fi
-  } | tee "$llm_chat_system_prompt_base" >"$llm_chat_conversation"
+  llmch_gen_system_prompt
+  cat -- "$llm_chat_system_prompt" >"$llm_chat_conversation"
 
   llm_chat_last_total_tokens=0
   llm_chat_last_status=unknown
@@ -916,7 +903,9 @@ set_session_vars() {
   transfer_fifo=$opt_state_dir/transfer-fifo
   response_event_output_fifo=$opt_state_dir/response-event-output-fifo
   llm_chat_response_extra_info_output=$opt_state_dir/response-extra-info-output
-  llm_chat_system_prompt_base=$opt_state_dir/system-prompt-base
+  llm_chat_system_prompt=$opt_state_dir/system-prompt
+  llm_chat_system_prompt_static=$opt_state_dir/system-prompt-static
+  llm_chat_system_prompt_dynamic=$opt_state_dir/system-prompt-dynamic
   llm_chat_last_summary=$opt_state_dir/last-conversation-summary
   dumped_session_option=$opt_state_dir/dumped-session-option
   dumped_session_data=$opt_state_dir/dumped-session-data
