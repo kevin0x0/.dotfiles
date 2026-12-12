@@ -98,10 +98,14 @@ fi
 #   If the application sets OPTIND to the value 1, a new set of parameters can
 #   be used: either the current positional parameters  or  new arg  values.
 #
-# However, dash is not POSIX-compliant in this regard, so unset is used to
-# work around it.
-unset OPTIND
+# However, setting OPTIND=1 alone doesn't work in dash 0.5.13.5-1, 
+# whereas
+#   OPTIND=1
+#   set -- "$@"
+# does work.
 OPTIND=1
+set -- "$@"
+
 while getopts "$llm_chat_options" opt; do
   case $opt in
     [oO])
@@ -158,8 +162,10 @@ while getopts "$llm_chat_options" opt; do
       llmcu_getarg opt_default_tools "$OPTARG"
       ;;
     c)
-      # Additional config
-      llmcu_source_configfile "$OPTARG"
+      llmcu_source_configfile_with_args "$OPTARG" "$OPTIND" "$@" || exit
+      shift "$llmcu_shift"
+      OPTIND=1
+      set -- "$@"
       ;;
     \?)
       exit 2

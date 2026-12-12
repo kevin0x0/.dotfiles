@@ -114,21 +114,6 @@ llmcu_for_config_item() {
   llmcu_for_item_in_datadirs "$llmcu_item" "$@"
 }
 
-llmcu_source_configfile() {
-  case $1 in
-    @*)
-      llmcu_locate_config_item llmcu_configfile "${1#@}" || {
-        printf "can not find config file: %s\n" "$1" >&2
-        return 1
-      }
-
-      command . -- "$llmcu_configfile"
-      ;;
-    /*) command . -- "$1" ;;
-    *)  command . -- "./$1" ;;
-  esac
-}
-
 llmcu_locate_config_item() {
   llmcu_location=
   set_location() {
@@ -141,6 +126,55 @@ llmcu_locate_config_item() {
   else
     return 1
   fi
+}
+
+llmcu_locate_configfile() {
+  case $2 in
+    @*)
+      llmcu_locate_config_item "$1" "${2#@}" || return
+      ;;
+    /*) eval " $1="'$2';;
+    *)  eval " $1="'./$2';;
+  esac
+}
+
+llmcu_source_configfile() {
+  if ! llmcu_locate_configfile llmcu_configfile "$1"; then
+    printf "can not find config file: %s\n" "$1" >&2
+    return 1
+  fi
+  command . -- "$llmcu_configfile"
+}
+
+llmcu_source_configfile_with_args() {
+  if ! llmcu_locate_configfile llmcu_configfile "$1"; then
+    printf "can not find config file: %s\n" "$1" >&2
+    return 1
+  fi
+
+  llmcu_narg=$(sed -n 's/^#[[:space:]]*require arguments:[[:space:]]*\([0123456789]*\)/\1/p; t a; b; :a; q' <"$llmcu_configfile")
+
+  [ -n "$llmcu_narg" ] || llmcu_narg=0
+
+  llmcu_optind=$2; shift 2
+  if [ "$((llmcu_optind + llmcu_narg - 1))" -gt "$#" ]; then
+    printf "%s arguments are required for %s\n" "$llmcu_narg" "$llmcu_configfile" >&2
+    return 1
+  fi
+  shift "$((llmcu_optind - 1))"
+
+  # for call to shift this number of arguments
+  llmcu_shift=$((llmcu_optind + llmcu_narg - 1))
+
+  llmcu_count=0
+  for llmcu_arg; do
+    [ "$llmcu_count" -eq 0 ] && set --
+    [ "$llmcu_count" -eq "$llmcu_narg" ] && break
+    llmcu_count=$((llmcu_count + 1))
+    set -- "$@" "$llmcu_arg"
+  done
+
+  command . -- "$llmcu_configfile"
 }
 
 llmcu_evaluate_option() {
