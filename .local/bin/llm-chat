@@ -804,6 +804,7 @@ state_init() {
   : >"$llm_chat_tool_output"
   : >"$llm_chat_response_extra_info_output"
   : >"$llm_chat_last_summary"
+  : >"$llm_chat_last_summary_body_text"
   : >"$llm_chat_input_content"
   : >"$text_input"
   : >"$tmp"
@@ -907,6 +908,7 @@ set_session_vars() {
   llm_chat_system_prompt_static=$opt_state_dir/system-prompt-static
   llm_chat_system_prompt_dynamic=$opt_state_dir/system-prompt-dynamic
   llm_chat_last_summary=$opt_state_dir/last-conversation-summary
+  llm_chat_last_summary_body_text=$opt_state_dir/last-conversation-summary-body-text
   dumped_session_option=$opt_state_dir/dumped-session-option
   dumped_session_data=$opt_state_dir/dumped-session-data
   tmp=$opt_state_dir/tmp

@@ -13,9 +13,19 @@ opt_summarizer_instruction_role=
 opt_summarizer_prompt=
 opt_summarizer_keep_turns=3
 
+
 opt_summarizer_split_context=
 opt_summarizer_make_summarizer_input=
 opt_summarizer_summarize=
+opt_summarizer_summary_header='
+## Summary of earlier conversation
+
+Another language model started to solve this problem and produced a summary of
+its thinking process. Use this to build on the work that has already been done
+and avoid duplicating work. Here is the summary produced by the other language
+model, use the information in this summary to assist with your own analysis:
+
+'
 
 opt_session_save_options="
 $opt_session_save_options
@@ -33,6 +43,7 @@ opt_summarizer_keep_turns
 opt_summarizer_split_context
 opt_summarizer_make_summarizer_input
 opt_summarizer_summarize
+opt_summarizer_summary_header
 "
 
 llmch_unset_secret() {
@@ -233,12 +244,10 @@ llmch_default_split_context() {
 }
 
 llmch_default_make_summarizer_input() {
-  last_summary_text=$(command tmpfile -p "$llmch_tmpdir") || return
   dropped_context_text=$(command tmpfile -p "$llmch_tmpdir") || return
 
   llmch_make_to_be_summarized_context \
     <"$llmch_dropped_context" >"$dropped_context_text"
-  llmch_extract_text <"$llm_chat_last_summary" >"$last_summary_text"
 
   summarizer_prompt=$opt_summarizer_prompt
   if [ -z "$summarizer_prompt" ]; then
@@ -261,7 +270,7 @@ llmch_default_make_summarizer_input() {
     llm-make-message -r "$instruction_role" -ftE "$summarizer_prompt" || return
 
     {
-      if [ -s "$last_summary_text" ]; then
+      if [ -s "$llm_chat_last_summary_body_text" ]; then
         cat <<EOF
 An earlier summary already exists (shown below). Merge the
 conversation into it: keep still-relevant details, update or
@@ -269,7 +278,7 @@ drop obsolete ones, and follow the same section structure.
 
 Existing summary:
 EOF
-        sed 's/^/  &/' <"$last_summary_text"
+        sed 's/^/  &/' <"$llm_chat_last_summary_body_text"
       else
         printf "%s\n" "This is the first summary; no earlier summary exists."
       fi
@@ -332,14 +341,14 @@ EOF
   {
     llmch_extract_text <"$summarizer_response_output"
     echo # Make sure that the summary always ends with a newline.
-  } | llm-make-message -r "$opt_instruction_role" -ftE '' \
-    >"$llmch_this_summary"
+  } >"$llmch_this_summary_body_text"
 }
 
 llmch_do_compaction() (
   llmch_tmpdir=$(command tmpfile -d) || exit
   trap 'rm -rf -- "$llmch_tmpdir"' EXIT
   trap 'exit 1' TERM QUIT
+  llmch_this_summary_body_text=$llmch_tmpdir/this-summary-body-text
   llmch_this_summary=$llmch_tmpdir/this-summary
   llmch_dropped_context=$llmch_tmpdir/dropped-context
   llmch_kept_context=$llmch_tmpdir/kept-context
@@ -347,7 +356,7 @@ llmch_do_compaction() (
   llmch_summarizer_input=$llmch_tmpdir/summarizer-input
   llmch_tmp=$llmch_tmpdir/tmp
   for f in \
-    "$llmch_this_summary" \
+    "$llmch_this_summary_body_text" \
     "$llmch_dropped_context" \
     "$llmch_kept_context" \
     "$llmch_full_context" \
@@ -376,19 +385,23 @@ llmch_do_compaction() (
   llmch_summarize=${opt_summarizer_summarize:-llmch_default_summarize}
   command eval " $llmch_summarize" || exit
 
-  # Make sure it is formatted in jsonl
-  jq -c -- '.' "$llmch_this_summary" >"$llmch_tmp" || exit
-  cp -- "$llmch_tmp" "$llmch_this_summary" || exit
+  # Assemble the final summary
+  {
+    printf "%s" "$opt_summarizer_summary_header"
+    cat -- "$llmch_this_summary_body_text"
+  } | llm-make-message -r "$opt_instruction_role" -ftE '' \
+    >"$llmch_this_summary"
 
   # Backup
   mkdir -p -- "$llmcc_conversation_dir" || exit
   cp -- "$llmch_full_context" \
     "$llmcc_conversation_dir/conversation-$llm_chat_compaction_count" || exit
-  cp -- "$llmch_this_summary" \
-    "$llmcc_conversation_dir/summary-$llm_chat_compaction_count" || exit
+  cp -- "$llmch_this_summary_body_text" \
+    "$llmcc_conversation_dir/summary-body-text-$llm_chat_compaction_count" || exit
 
   # All done, update last summary and construct new conversation
   cp -- "$llmch_this_summary" "$llm_chat_last_summary"
+  cp -- "$llmch_this_summary_body_text" "$llm_chat_last_summary_body_text"
   llmch_regen_system_prompt
   cat -- \
     "$llm_chat_system_prompt" \
