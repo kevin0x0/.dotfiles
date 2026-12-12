@@ -1,0 +1,13 @@
+#!/bin/sh
+
+llmtr_parse_options "" "$@"
+
+jq -Rsr '
+try (
+  fromjson | "skill: \(.name | gsub("\n"; " "))"
+) catch (
+  "error: bad argument"
+)
+' | llmtr_run_on_color llmtr_color_pattern \
+  '1' '36;1' '^skill:' '&' \
+  '1' '31;1' '^error:' '&'

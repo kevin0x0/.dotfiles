@@ -1,0 +1,7 @@
+#!/bin/sh
+
+[ "$1" = "--" ] && shift
+
+for f; do
+  sed -n '/^---$/{:a; p; n; /^---\|\.\.\.$/q; b a;};q;' <"$f" || exit
+done

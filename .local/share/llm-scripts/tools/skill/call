@@ -1,0 +1,42 @@
+#!/bin/sh
+
+llmtu_output_json=
+{
+  read -r name && read -r dummy
+} <<EOF || llmtu_bad_argument "invalid JSON"
+$(llm-jq -r '
+  include "parse-arguments";
+  (.name | parse_simple_string),
+  null')
+EOF
+
+if [ -z "$name" ]; then
+  llmtu_bad_argument "'name' is missing"
+fi
+
+case $name in
+  *[![:alnum:]_-]*)
+    llmtu_bad_argument "invalid name: $name"
+    ;;
+esac
+
+path=
+llmcu_locate_config_item path "skills/$name/SKILL.md"
+if [ -z "$path" ]; then
+  llmtu_bad_argument "no such skill: $name"
+fi
+
+outfile=$llmtc_tmpdir/stdout
+errfile=$llmtc_tmpdir/stderr
+
+llm-skill-body -h -- "$path" >"$outfile" 2>"$errfile"
+exitcode=$?
+if [ "$exitcode" -eq 0 ]; then
+  jq -nc --arg skillname "$name" '{info_for_rendering:{$skillname}}' >"$llmtc_tool_output_metainfo"
+  cat -- "$outfile" | llm-make-mcontent -t
+elif [ -s "$errfile" ]; then
+  llmtu_error "$(head -n 1 <"$errfile")"
+else
+  llmtu_error "unknown error"
+fi
+exit 0

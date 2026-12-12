@@ -1,0 +1,25 @@
+#!/bin/sh
+
+llmtr_parse_options "" "$@"
+
+jq -r '
+if type == "array" then
+  .[] | select(.type == "input_text").text |
+  "skill error", .
+else
+  "read skill", .skillname
+end
+' | {
+  IFS= read -r line
+  color=33
+  case $line in
+    "skill error") color=31 ;;
+  esac
+  printf "%s\n" "$line" | llmtr_run_on_color llmtr_color_pattern \
+    '1' '31;1' '^skill error$' '&' \
+    '1' '36;1' '^.*$' '&'
+
+  llmtr_complete_newline \
+    | llmtr_run_filter_on_color llmtr_filter_color_line "$color" \
+    | llmtr_render_lines
+}

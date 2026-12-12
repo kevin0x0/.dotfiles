@@ -1,0 +1,29 @@
+#!/bin/sh
+
+opt_header=
+while getopts "h" opt; do
+  case $opt in
+    h) opt_header=1 ;;
+    \?) exit 2 ;;
+  esac
+done
+shift "$((OPTIND - 1))"
+
+for f; do
+  path=$(normpath -t x -- "$f") || exit
+  path=${path%x}
+
+  [ -f "$path" ] || { printf "%s doesn't exist or is not a regular file\n" "$path" >&2; exit 1; }
+
+  if [ -n "$opt_header" ]; then
+    display_path=$path
+    case $path in
+      *$'\n'*)
+        display_path=$(shell-escape -t '' -- "$display_path")
+        ;;
+    esac
+    printf "the content of %s:\n" "$display_path"
+  fi
+
+  sed -n '/^---$/{:b; n; /^---\|\.\.\.$/b a; b b;}; p; :a; n;p;b a;' <"$path" || exit
+done

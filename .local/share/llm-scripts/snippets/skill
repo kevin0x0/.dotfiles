@@ -1,0 +1,11 @@
+#!/bin/sh
+# require arguments: 1
+
+opt_prompt_command="$opt_prompt_command"'
+echo
+printf "%s\n\n" "## Skill"
+printf "%s\n\n" "The following skills are available for you. Use skill tool to read the full SKILL.md file."
+llm-expand-skillspec -d -- '"$(shell-escape -- "$@")"'
+'
+
+opt_default_tools="$opt_default_tools #skill"

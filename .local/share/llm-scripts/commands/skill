@@ -1,0 +1,18 @@
+# vim: ft=sh
+
+(
+  shift
+  [ -n "$1" ] || { printf "skill name not provided\n"; exit; } 
+
+  path=
+  llmcu_locate_config_item path "skills/$1/SKILL.md"
+
+  [ -n "$path" ] || { printf "skill not found: %s\n" "$1"; exit; } 
+  [ -f "$path" ] || { printf "%s/SKILL.md is not a regular file\n" "$1"; exit; }
+
+  {
+    printf "\n%s\n" '````skill'
+    llm-skill-body -h -- "$path"
+    printf "\n%s\n" '````'
+  } | llm_chat_add_hidden_text_message user
+)

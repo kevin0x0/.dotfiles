@@ -1,0 +1,21 @@
+# Synopsis
+
+Read the SKILL.md of a named skill: the skill body. A skill is a
+reusable set of instructions for a particular kind of task; its SKILL.md
+is the entry point that describes the skill and how to use it.
+
+# Output
+
+The result begins with a header line like:
+
+    the content of <absolute pathname of the SKILL.md file>:
+
+followed by the body of the SKILL.md, verbatim.
+
+The header line is the absolute pathname of the SKILL.md; use it with
+the read tool to read the skill's other files (its scripts, references
+and so on), and use the shell tool to run a script.
+
+# Notes
+
+- If there is no skill with that name, the result is an error.

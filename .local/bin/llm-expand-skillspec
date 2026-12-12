@@ -1,0 +1,87 @@
+#!/bin/sh
+
+. llm-config-utils
+
+opt_description=
+while getopts "dD:" opt; do
+  case $opt in
+    d) opt_description=1 ;;
+    D) llmcu_runtime_configdir=$OPTARG ;;
+    \?) exit 2 ;;
+  esac
+done
+shift "$((OPTIND - 1))"
+
+print_skillname() {
+  set -- "${llmcu_config_item%"${llmcu_config_item##*[!/]}"}"
+  printf "%s\n" "${1##*/}"
+  return 1
+}
+
+expand_preset() {
+  patterns="$patterns $(llm-expand-preset -D "$llmcu_runtime_configdir" -p skills -- "$pattern")"
+}
+
+with_description() {
+  while IFS= read -r skill; do
+    llmcu_locate_config_item path "skills/$skill/SKILL.md" || continue
+    printf "%s\0" "$path"
+  done \
+    | xargs -r0 -- llm-skill-frontmatter -- \
+    | llm-jq -Rnj '
+        include "yaml";
+        state_create as $state |
+        lines_to_yamldoc_stream(inputs) |
+        try (
+          parse_yamldoc($state) |
+          construct |
+          if .name == null then
+            error("no name field")
+          elif .description == null then
+            error("no description for \(.name) skill")
+          else
+            "- \(.name | tostring | gsub("\n"; "")): " + (
+              .description |
+              tostring |
+              trim |
+              gsub("\n"; "\n  ")
+            ) + "\n"
+          end
+        ) catch (
+          ("error when parsing a skill front matter: \(.)\n" | stderr),
+          ""
+        )'
+}
+
+expand_skillspec() {
+  for patterns; do
+    while [ -n "$patterns" ]; do
+      case $patterns in
+        [[:space:]]*)
+          patterns=${patterns#[[:space:]]}
+          ;;
+        *)
+          pattern=${patterns%%[[:space:]]*}
+          patterns=${patterns#"$pattern"}
+          case $pattern in
+            '#'*)
+              expand_preset
+              ;;
+            *)
+              llmcu_match_config_item "skills/$pattern" print_skillname
+              ;;
+          esac
+          ;;
+      esac
+    done
+  done \
+    | sort -u \
+    | if [ -n "$opt_description" ]; then
+        with_description
+      else
+        cat
+      fi
+}
+
+
+expand_skillspec "$@"

@@ -1,0 +1,5 @@
+# vim: ft=sh
+
+llmcu_for_config_item "skills/$llm_doc_item/" \
+  llm_doc_glob "$llm_doc_item" "$@" \
+  | sort -u
