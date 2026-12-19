@@ -957,6 +957,7 @@ llm_chat_show_conversation() {
 }
 
 cleanup() {
+  trap '' EXIT QUIT TERM
   [ -n "$rm_dir_on_exit" ] && rm -rf -- "$rm_dir_on_exit"
   if [ "$1" ]; then
     trap - "$1"
