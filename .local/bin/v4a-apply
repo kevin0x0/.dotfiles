@@ -144,9 +144,9 @@ current_operation=$statedir/current-operation
 stderrfile=$statedir/stderr
 tmp=$statedir/tmp
 trap 'rm -rf -- "$statedir"' EXIT
-trap 'rm -rf -- "$statedir"; trap - INT; kill -INT "$$"' INT
-trap 'rm -rf -- "$statedir"; trap - QUIT; kill -QUIT "$$"' QUIT
-trap 'rm -rf -- "$statedir"; trap - TERM; kill -TERM "$$"' TERM
+trap 'rm -rf -- "$statedir"; trap - INT; kill -s INT "$$"' INT
+trap 'rm -rf -- "$statedir"; trap - QUIT; kill -s QUIT "$$"' QUIT
+trap 'rm -rf -- "$statedir"; trap - TERM; kill -s TERM "$$"' TERM
 
 line=
 while IFS= read -r line; do

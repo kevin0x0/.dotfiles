@@ -30,7 +30,7 @@ cleanup() {
   [ -n "$tmpdir" ] && rm -rf -- "$tmpdir"
   if [ -n "$1" ]; then
     trap - "$1"
-    kill -"$1" "$$"
+    kill -s "$1" "$$"
   fi
 }
 tmpdir=

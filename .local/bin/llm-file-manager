@@ -128,9 +128,9 @@ fi
 lockname=llm-file-manager-${url_idencoded}-${cachekey_idencoded}-${purpose_idencoded}
 lock "$lockname"
 trap 'unlock "$lockname"' EXIT
-trap 'unlock "$lockname"; trap - TERM; kill -TERM "$$"' TERM
-trap 'unlock "$lockname"; trap - QUIT; kill -QUIT "$$"' QUIT
-trap 'unlock "$lockname"; trap - INT; kill -INT "$$"' INT
+trap 'unlock "$lockname"; trap - TERM; kill -s TERM "$$"' TERM
+trap 'unlock "$lockname"; trap - QUIT; kill -s QUIT "$$"' QUIT
+trap 'unlock "$lockname"; trap - INT; kill -s INT "$$"' INT
 
 call_api() {
   {

@@ -25,9 +25,9 @@ statedir=$(tmpfile -d) || exit
 tmp=$statedir/tmp
 err=$statedir/stderr
 trap 'rm -rf -- "$statedir"' EXIT
-trap 'rm -rf -- "$statedir"; trap - INT; kill -INT "$$"' INT
-trap 'rm -rf -- "$statedir"; trap - QUIT; kill -QUIT "$$"' QUIT
-trap 'rm -rf -- "$statedir"; trap - TERM; kill -TERM "$$"' TERM
+trap 'rm -rf -- "$statedir"; trap - INT; kill -s INT "$$"' INT
+trap 'rm -rf -- "$statedir"; trap - QUIT; kill -s QUIT "$$"' QUIT
+trap 'rm -rf -- "$statedir"; trap - TERM; kill -s TERM "$$"' TERM
 
 if [ -n "$opt_initial_line_number" ]; then
   v4a-parse -d "${opt_base_dir:-./}" -n "$opt_initial_line_number"

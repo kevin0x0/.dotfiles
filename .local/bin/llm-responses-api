@@ -719,7 +719,7 @@ cleanup() {
   [ -n "$statedir" ] && rm -rf -- "$statedir"
   if [ -n "$1" ]; then
     trap - "$1"
-    kill -"$1" "$$"
+    kill -s "$1" "$$"
   fi
 }
 

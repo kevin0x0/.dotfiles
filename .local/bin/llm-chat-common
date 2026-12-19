@@ -36,7 +36,7 @@ llmcc_helper_set_tmp() {
 
     if [ -n "$1" ]; then
       trap - "$1"
-      kill -"$1" "$$"
+      kill -s "$1" "$$"
     fi
   }
   trap 'cleanup' EXIT

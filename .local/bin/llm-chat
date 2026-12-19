@@ -961,7 +961,7 @@ cleanup() {
   [ -n "$rm_dir_on_exit" ] && rm -rf -- "$rm_dir_on_exit"
   if [ "$1" ]; then
     trap - "$1"
-    kill -"$1" "$$"
+    kill -s "$1" "$$"
   fi
 }
 
