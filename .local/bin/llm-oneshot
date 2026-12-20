@@ -17,10 +17,7 @@ done
 options_end=$OPTIND
 
 call_llm_chat() {
-  exec llm-chat \
-    -o repl-prompt-template='' \
-    -o command-before-repl='' \
-    "$@"
+  exec llm-chat -C @oneshot-config "$@"
 }
 
 if [ -n "$opt_enable_cmd" ]; then
