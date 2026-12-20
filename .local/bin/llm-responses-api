@@ -1,7 +1,7 @@
 #!/bin/sh
 
 opt_responses_base_url=
-opt_api_key=
+opt_authorization=
 opt_stream=
 opt_reasoning=none
 opt_temperature=
@@ -20,7 +20,7 @@ opt_mock=
 
 . llm-config-utils
 
-while getopts "I:i:fFNu:k:sr:m:t:T:A:M:o:" opt; do
+while getopts "I:i:fFNu:a:sr:m:t:T:A:M:o:" opt; do
   case $opt in
     I)
       llmcu_getarg opt_info_output "$OPTARG"
@@ -40,8 +40,8 @@ while getopts "I:i:fFNu:k:sr:m:t:T:A:M:o:" opt; do
     u)
       llmcu_getarg opt_responses_base_url "$OPTARG"
       ;;
-    k)
-      llmcu_getarg opt_api_key "$OPTARG"
+    a)
+      llmcu_getarg opt_authorization "$OPTARG"
       ;;
     s)
       llmcu_set_boolean_option opt_stream
@@ -141,7 +141,7 @@ curl_file_escape() {
 call_curl() (
   if [ -n "$opt_mock" ]; then
     trap ':' INT
-    printf "%s" "$opt_api_key" | \
+    printf "%s" "$opt_authorization" | \
       command eval " $opt_mock" "$(shell-escape "$tmp_input")"
     exit
   fi
@@ -149,13 +149,19 @@ call_curl() (
   curl_file_escape escaped "$tmp_input"
   trap ':' INT
   opts=-sS${opt_stream:+N}
-  curl "$opts" "$opt_responses_base_url" \
+  set -- \
+    "$opts" "$opt_responses_base_url" \
     -H 'Content-Type: application/json' \
     -H 'Accept: application/json' \
-    -H @- \
-    -d "@$escaped" <<EOF
-Authorization: Bearer $opt_api_key
+    -d "@$escaped"
+
+  if [ -n "$opt_authorization" ]; then
+    curl -H @- "$@" <<EOF
+$opt_authorization
 EOF
+  else
+    curl "$@"
+  fi
 
   if [ "$?" -gt 128 ]; then
     printf "\n\0INTERRUPTED\n"

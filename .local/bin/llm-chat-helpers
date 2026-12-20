@@ -7,7 +7,7 @@ opt_prompt_file=
 opt_prompt_command=
 
 opt_summarizer_model=
-opt_summarizer_api_key=
+opt_summarizer_authorization=
 opt_summarizer_responses_base_url=
 opt_summarizer_instruction_role=
 opt_summarizer_prompt=
@@ -47,7 +47,7 @@ opt_summarizer_summary_header
 "
 
 llmch_unset_secret() {
-  unset opt_summarizer_api_key
+  unset opt_summarizer_authorization
 }
 
 llmch_gen_tool_list() {
@@ -295,12 +295,12 @@ llmch_default_summarize() {
   summarizer_response_output=$llmch_tmpdir/response-output
   summarizer_exitcode_file=$llmch_tmpdir/exitcode
 
-  summarizer_api_key=${opt_summarizer_api_key:-$opt_api_key}
+  summarizer_authorization=${opt_summarizer_authorization:-$opt_authorization}
   summarizer_model=${opt_summarizer_model:-$opt_model}
   summarizer_base_url=${opt_summarizer_responses_base_url:-$opt_responses_base_url}
 
   for kvpair in \
-    "api key=$summarizer_api_key" \
+    "api key=$summarizer_authorization" \
     "model=$summarizer_model" \
     "base url=$summarizer_base_url"; do
     key=${kvpair%%=*}
@@ -314,7 +314,7 @@ llmch_default_summarize() {
   (
     trap ':' INT
     llm-responses-api \
-      -sFNk 3 \
+      -sFNa 3 \
       -i "$llmch_summarizer_input" \
       -I "$summarizer_extra_info" \
       -u "$summarizer_base_url" \
@@ -323,7 +323,7 @@ llmch_default_summarize() {
       -o temperature=0 \
       -o max-output-tokens=3000 \
       -- "$summarizer_response_output" - 3<<EOF
-$summarizer_api_key
+$summarizer_authorization
 EOF
 
     exitcode=$?

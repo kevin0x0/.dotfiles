@@ -1,7 +1,7 @@
 #!/bin/sh
 
 opt_files_base_url=
-opt_api_key=
+opt_authorization=
 
 opt_purpose=user_data
 opt_getcontent=
@@ -14,13 +14,13 @@ opt_expire=
 
 . llm-config-utils
 
-while getopts "u:k:p:e:fFnNcUdlr" opt; do
+while getopts "u:a:p:e:fFnNcUdlr" opt; do
   case $opt in
     u)
       llmcu_getarg opt_files_base_url "$OPTARG"
       ;;
-    k)
-      llmcu_getarg opt_api_key "$OPTARG"
+    a)
+      llmcu_getarg opt_authorization "$OPTARG"
       ;;
     p)
       llmcu_getarg opt_purpose "$OPTARG"
@@ -67,11 +67,6 @@ if [ -z "$opt_files_base_url" ]; then
   exit 1
 fi
 
-if [ -z "$opt_api_key" ]; then
-  printf "api key not provided\n" >&2
-  exit 1
-fi
-
 if [ -z "$opt_getcontent$opt_upload$opt_delete$opt_list$opt_retrieve" ]; then
   opt_list=1
 fi
@@ -84,9 +79,14 @@ curl_file_escape() {
 set -o pipefail
 
 call_curl() {
-  curl -H @- "$@" <<EOF
-Authorization: Bearer $opt_api_key
+  if [ -n "$opt_authorization" ]; then
+    curl -H @- "$@" <<EOF
+$opt_authorization
 EOF
+  else
+    curl "$@"
+  fi
+
 }
 
 if [ -n "$opt_getcontent" ]; then

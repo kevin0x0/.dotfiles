@@ -1,7 +1,9 @@
 #!/bin/sh
 
+unset opt_authorization
 opt_files_base_url=
 opt_api_key=
+opt_authorization=
 opt_deferred_command=
 opt_cache_key=
 opt_purpose=user_data
@@ -21,7 +23,7 @@ opt_nul_terminated=
 llm_scriptname=llm-file-manager
 [ -f "$llmcu_configdir/file-manager-config" ] && . -- "$llmcu_configdir/file-manager-config"
 
-while getopts "c:u:E:k:K:p:fFNaCUlmdtn" opt; do
+while getopts "c:u:E:k:K:a:p:fFNaCUlmdtn" opt; do
   case $opt in
     c)
       llmcu_source_configfile "$OPTARG"
@@ -37,6 +39,9 @@ while getopts "c:u:E:k:K:p:fFNaCUlmdtn" opt; do
       ;;
     K)
       llmcu_getarg opt_cache_key "$OPTARG"
+      ;;
+    a)
+      llmcu_getarg opt_authorization "$OPTARG"
       ;;
     p)
       llmcu_getarg opt_purpose "$OPTARG"
@@ -85,6 +90,10 @@ shift "$((OPTIND - 1))"
 [ -f "$llmcu_configdir/post-file-manager-config" ] && . -- "$llmcu_configdir/post-file-manager-config"
 
 llmcu_eval_deferred_command || exit
+if [ -n "$opt_api_key" ]; then
+  opt_authorization="Authorization: Bearer $opt_api_key"
+  unset opt_api_key
+fi
 
 if [ -z "$opt_update$opt_list$opt_delete" ]; then
   opt_list=1
@@ -110,11 +119,6 @@ if [ -z "$opt_cache_key" ]; then
   exit 1
 fi
 
-if [ -z "$opt_api_key" ]; then
-  i18n -n llm-scripts 'API key not provided' >&2
-  exit 1
-fi
-
 url_idencoded=$(idencode -- "$opt_files_base_url")
 cachekey_idencoded=$(idencode -- "$opt_cache_key")
 purpose_idencoded=$(idencode -- "$opt_purpose")
@@ -134,11 +138,11 @@ trap 'unlock "$lockname"; trap - INT; kill -s INT "$$"' INT
 
 call_api() {
   {
-    jq -Rrs '"opt_api_key=" + (rtrimstr("\n") | @sh) + "\n"' <<EOF
-$opt_api_key
+    jq -Rrs '"opt_authorization=" + (rtrimstr("\n") | @sh) + "\n"' <<EOF
+$opt_authorization
 EOF
     jq -sr --arg fburl "$opt_files_base_url" --arg purpose "$opt_purpose" --arg mode "$1" -- \
-      'range(0;length;10) as $n | "llm-files-api -u " + ($fburl | @sh) + " -NFk 0 -p " + ($purpose | @sh) + " " + $mode + " -- " + (.[$n:$n+10] | map(@sh) | join(" ")) + " <<EOF\n$opt_api_key\nEOF"'
+      'range(0;length;10) as $n | "llm-files-api -u " + ($fburl | @sh) + " -NFa 0 -p " + ($purpose | @sh) + " " + $mode + " -- " + (.[$n:$n+10] | map(@sh) | join(" ")) + " <<EOF\n$opt_authorization\nEOF"'
   } | sh
 }
 

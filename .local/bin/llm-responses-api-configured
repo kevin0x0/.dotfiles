@@ -11,7 +11,9 @@ case $instance in
 esac
 
 
+unset opt_api_key opt_authorization
 opt_api_key=
+opt_authorization=
 
 . llm-config-utils
 
@@ -19,8 +21,13 @@ llm_scriptname=llm-responses-api-configured
 llmcu_source_configfile "@instances/$instance" || exit
 
 llmcu_eval_deferred_command || exit
+if [ -n "$opt_api_key" ]; then
+  opt_authorization="Authorization: Bearer $opt_api_key"
+  unset opt_api_key
+fi
+
 
 trap ':' INT
-llm-responses-api -u "$opt_responses_base_url" -m "$opt_model" -FNk 3 "$@" 3<<EOF
-$opt_api_key
+llm-responses-api -u "$opt_responses_base_url" -m "$opt_model" -FNa 3 "$@" 3<<EOF
+$opt_authorization
 EOF

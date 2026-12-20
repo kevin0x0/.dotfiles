@@ -335,11 +335,6 @@ llmcc_get_fileid() (
     exit 1
   fi
 
-  if [ -z "$2" ]; then
-    printf "api key not provided\n" >&2
-    exit 1
-  fi
-
   if [ -z "$3" ]; then
     printf "cache key not provided\n" >&2
     exit 1
@@ -363,7 +358,7 @@ llmcc_get_fileid() (
   llmcc_helper_set_tmp
 
   trap ':' INT
-  if ! llm-file-manager -u "$1" -FNk 0 -K "$3" -p "$4" -Ulm -- "$5" >"$tmp" <<EOF
+  if ! llm-file-manager -u "$1" -FNa 0 -K "$3" -p "$4" -Ulm -- "$5" >"$tmp" <<EOF
 $2
 EOF
   then

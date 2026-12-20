@@ -1,10 +1,11 @@
 #!/bin/sh
 
-unset opt_api_key opt_deferred_command
+unset opt_api_key opt_authorization opt_deferred_command
 
 opt_reasoning=none
 opt_stream=
 opt_api_key=
+opt_authorization=
 opt_deferred_command=
 opt_cache_key=
 opt_model=
@@ -81,7 +82,7 @@ llmru_opt_tool_output_lines=15
 
 llm_scriptname=llm-chat
 
-llm_chat_options="fFnNswC:S:h:o:O:r:E:k:K:m:u:t:c:" 
+llm_chat_options="fFnNswC:S:h:o:O:r:E:k:K:a:m:u:t:c:" 
 
 source_default_config=@chat-config
 while getopts "$llm_chat_options" opt; do
@@ -152,6 +153,9 @@ while getopts "$llm_chat_options" opt; do
       ;;
     K)
       llmcu_getarg opt_cache_key "$OPTARG"
+      ;;
+    a)
+      llmcu_getarg opt_authorization "$OPTARG"
       ;;
     m)
       llmcu_getarg opt_model "$OPTARG"
@@ -280,7 +284,7 @@ llm_chat_update_compaction_threshold() {
 
 llm_chat_update_exposed_options() {
   llm_chat_opt_state_dir=$opt_state_dir
-  llm_chat_opt_api_key=$opt_api_key
+  llm_chat_opt_authorization=$opt_authorization
   llm_chat_opt_files_base_url=$opt_files_base_url
   llm_chat_opt_cache_key=$opt_cache_key
   llm_chat_opt_files_default_purpose=$opt_files_default_purpose
@@ -295,11 +299,6 @@ llm_chat_update_vars() {
 }
 
 llm_chat_check_required_options() {
-  if [ -z "$opt_api_key" ]; then
-    i18n -n llm-scripts 'API key not provided' >&2
-    return 1
-  fi
-
   if [ -z "$opt_responses_base_url" ]; then
     i18n -n llm-scripts 'base URL not provided' >&2
     return 1
@@ -316,6 +315,10 @@ llm_chat_evaluate_required_options() {
   [ -n "$llm_chat_options_ok" ] && return 0
 
   llmcu_eval_deferred_command || return
+  if [ -n "$opt_api_key" ]; then
+    opt_authorization="Authorization: Bearer $opt_api_key"
+    unset opt_api_key
+  fi
   llm_chat_check_required_options || return
   llm_chat_update_vars
 
@@ -365,7 +368,7 @@ file_input() {
       get_fileid=llmcc_get_fileid
       [ -n "$opt_mock_file" ] && get_fileid=llmcc_get_fake_fileid
 
-      if fileid=$(trap - INT; "$get_fileid" "$opt_files_base_url" "$opt_api_key" "$opt_cache_key" "$opt_files_default_purpose" "$file" && echo x); then
+      if fileid=$(trap - INT; "$get_fileid" "$opt_files_base_url" "$opt_authorization" "$opt_cache_key" "$opt_files_default_purpose" "$file" && echo x); then
         fileid=${fileid%x}
       fi
       if [ -n "$fileid" ]; then
@@ -520,13 +523,13 @@ update_file_id() (
 
   trap ':' INT
   {
-    jq -Rsr '"opt_api_key=" + (rtrimstr("\n") | @sh)' <<EOF
-$opt_api_key
+    jq -Rsr '"opt_authorization=" + (rtrimstr("\n") | @sh)' <<EOF
+$opt_authorization
 EOF
     jq -sr --arg cachekey "$opt_cache_key" --arg purpose "$opt_files_default_purpose" --arg fburl "$opt_files_base_url" -- \
       'map(.filename | @sh) | range(0;length;10) as $n |
-       "llm-file-manager -u " + ($fburl | @sh) + " -K " + ($cachekey | @sh) + " -p " + ($purpose | @sh) + " -FNk 0 -Ulm -- "
-       + (.[$n:$n+10] | join(" ")) + " <<EOF\n$opt_api_key\nEOF"' "$changed"
+       "llm-file-manager -u " + ($fburl | @sh) + " -K " + ($cachekey | @sh) + " -p " + ($purpose | @sh) + " -FNa 0 -Ulm -- "
+       + (.[$n:$n+10] | join(" ")) + " <<EOF\n$opt_authorization\nEOF"' "$changed"
   } | sh >"$new" \
     || exit
   trap '' INT
@@ -609,9 +612,9 @@ call_api() (
   # fails before opening transfer_fifo itself. It has no other use besides
   # that.
   exec 3>"$transfer_fifo"
-  llm-responses-api -FNk 0 "$@" -- "$transfer_fifo" - \
+  llm-responses-api -FNa 0 "$@" -- "$transfer_fifo" - \
     >"$response_event_output_fifo" <<EOF
-$opt_api_key
+$opt_authorization
 EOF
 
   exitcode=$?
@@ -772,8 +775,8 @@ build_env_and_run_hook() {
   llm_chat_model=$opt_model
 
   (
-    unset -v opt_api_key
-    unset -v llm_chat_opt_api_key
+    unset -v opt_authorization
+    unset -v llm_chat_opt_authorization
     llmch_unset_secret
     trap - INT
     . -- "$1"

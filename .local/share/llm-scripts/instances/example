@@ -3,6 +3,10 @@
 # Set the api key
 opt_api_key="<your api key>"
 
+# Alternatively, set the full authorization header directly. This also
+# supports non-Bearer authentication:
+# opt_authorization="Authorization: Bearer <your api key>"
+
 # This command will be evaluated when your api key is needed.
 # opt_deferred_command='
 # opt_api_key="$(<command that prints your api key>)"
