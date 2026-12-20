@@ -178,7 +178,26 @@ llmcu_source_configfile_with_args() {
 }
 
 llmcu_evaluate_option() {
-  llmcu_optname=$(printf "%s" "${1%%=*}" | tr -- '-' '_')
+  llmcu_raw_optname=${1%%=*}
+  llmcu_raw_optname_last_comp=${llmcu_raw_optname##*.}
+  llmcu_raw_optname_other_comp=${llmcu_raw_optname%"$llmcu_raw_optname_last_comp"}
+  llmcu_raw_optname_last_comp=$2$llmcu_raw_optname_last_comp
+  llmcu_raw_optname=$llmcu_raw_optname_other_comp$llmcu_raw_optname_last_comp
+  llmcu_optname=
+  while [ -n "$llmcu_raw_optname" ]; do
+    llmcu_part=${llmcu_raw_optname%%[-.]*}
+    llmcu_raw_optname=${llmcu_raw_optname#"$llmcu_part"}
+    case $llmcu_raw_optname in
+      [-.]*)
+        llmcu_optname=$llmcu_optname${llmcu_part}_
+        llmcu_raw_optname=${llmcu_raw_optname#?}
+        ;;
+      '')
+        llmcu_optname=$llmcu_optname$llmcu_part
+        ;;
+    esac
+  done
+
   case $1 in
     *=*)
       ;;
