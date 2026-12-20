@@ -1,0 +1,60 @@
+# vim: ft=sh
+
+(
+  shift
+  [ "$#" -eq 0 ] && set -- list
+
+  case $1 in
+    list)
+      llmct_list_task
+      ;;
+    create)
+      shift
+      llmct_create_task "$@"
+      printf "%s\n" "$llmct_task_id"
+      ;;
+    callback)
+      shift
+      llmct_register_callback "$@"
+      ;;
+    kill)
+      shift
+      sig=TERM
+      for arg; do
+        case $arg in
+          -*) sig=${arg#-} ;;
+        esac
+      done
+      for task_id; do
+        case $task_id in
+          -*) continue ;;
+        esac
+        llmct_kill_task "$task_id" "$sig"
+      done
+      ;;
+    killall)
+      llmct_kill_all_tasks
+      ;;
+    wait)
+      shift
+      llmct_wait_task "$@"
+      exitcode=0
+      for task_id; do
+        if llmct_task_exited "$task_id"; then
+          llmct_has_callback "$task_id" waited || continue
+
+          if llmct_run_callback "$task_id" waited; then
+            llmct_kill_task "$task_id"
+          else
+            printf "failed to run waited callback for %s\n" "$task_id" >&2
+            exitcode=1
+          fi
+        fi
+      done
+      exit "$exitcode"
+      ;;
+    *)
+      printf "unknown sub command: %s\n" "$1" >&2
+      ;;
+  esac
+)

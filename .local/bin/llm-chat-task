@@ -1,0 +1,407 @@
+#!/bin/sh
+
+llmct_task_management_probe() {
+  # Task management requires the shell to support job control when running
+  # non-interactively. All of the shells listed below can do so.
+  for llmct_cmd in dash bash zsh setpgid; do
+    command -v "$llmct_cmd" && return 0
+  done
+  return 1
+} >/dev/null 2>&1
+
+llmct_init_noprobe() {
+  llmct_taskdir=$1
+}
+
+llmct_init() {
+  if llmct_task_management_probe; then
+    llmct_task_management_available=1
+  else
+    llmct_task_management_available=
+  fi
+  llmct_init_noprobe "$@"
+}
+
+llmct_get_task_id() {
+  llmct_try_count=0
+  [ -d "$llmct_taskdir" ] || mkdir -p -- "$llmct_taskdir" 2>/dev/null || return 1
+  while [ "$llmct_try_count" -lt 10 ]; do
+    llmct_try_count=$((llmct_try_count + 1))
+    llmct_count=0
+    llmct_base=$llmct_taskdir/task-$(date +%C%j%H%M%S)
+    llmct_dir=$llmct_base
+    while ! mkdir -- "$llmct_dir" 2>/dev/null; do
+      llmct_dir=$llmct_base-$llmct_count
+      llmct_count=$((llmct_count + 1))
+      if [ "$llmct_count" -gt 100 ]; then
+        sleep 1
+        continue 2
+      fi
+    done
+
+    printf "%s\n" "${llmct_dir##*/}"
+    return 0
+  done
+
+  return 1
+}
+
+llmct_trylock() {
+  (set -C; : >"$llmct_taskdir/$1/lock") >/dev/null 2>&1
+}
+
+llmct_lock() {
+  llmct_try_count=0
+  while ! llmct_trylock "$1"; do
+    llmct_try_count=$((llmct_try_count + 1))
+    if [ "$llmct_try_count" -gt 1000 ]; then
+      return 1
+    else
+      [ "$((llmct_try_count % 30))" -eq 0 ] && sleep 1
+    fi
+  done
+  return 0
+}
+
+llmct_unlock() {
+  rm -rf -- "$llmct_taskdir/$1/lock"
+}
+
+llmct_update_status_nolock() {
+  llmct_status_file=$llmct_taskdir/$1/status
+  printf "%s\n" "$2" >"$llmct_status_file"
+}
+
+llmct_update_status() {
+  llmct_lock "$1" || return
+  llmct_update_status_nolock "$@"
+  llmct_unlock "$1"
+}
+
+llmct_get_status_nolock() {
+  llmct_status_file=$llmct_taskdir/$1/status
+  cat -- "$llmct_status_file"
+}
+
+llmct_get_status() {
+  llmct_lock "$1" || return
+  llmct_get_status_nolock "$1"
+  llmct_unlock "$1"
+}
+
+llmct_task_exit() {
+  while ! llmct_lock "$1"; do
+    if [ -d "$llmct_taskdir/$1" ]; then
+      sleep 1
+    else
+      return 0
+    fi
+  done
+
+  llmct_update_status_nolock "$1" "$2"
+  : >"$llmct_taskdir/$1/exited"
+
+  llmct_unlock "$1"
+}
+
+llmct_export_tmpdir() {
+  llmct_tmpdir=$llmct_taskdir/$1/tmp
+  mkdir -p -- "$llmct_tmpdir"
+  [ -n "$2" ] && export llmct_tmpdir
+}
+
+llmct_spawn_procgroup_via_shell() {
+  llmct_shell=
+  for llmct_candidate_shell in dash bash zsh; do
+    if command -v "$llmct_candidate_shell" >/dev/null 2>&1; then
+      llmct_shell=$llmct_candidate_shell
+      break
+    fi
+  done
+  [ -n "$llmct_shell" ] || return 1
+
+  (
+    trap ':' INT
+    "$llmct_shell" -c '
+      if [ "$0" = zsh ]; then
+        emulate sh
+      fi
+      set -m || exit
+      task_dir=$1; task_id=$2; shift 2
+      . -- llm-chat-task
+      llmct_init_noprobe "$task_dir" || exit
+      trap '' INT
+      {
+        llmct_export_tmpdir "$task_id" export || { llmct_task_exit "$task_id" "not started"; exit 1; }
+        llmct_update_status "$task_id" "running"
+        trap "trap \"\" QUIT TERM INT; llmct_task_exit \"$task_id\" \"exited due to signal\"; exit 0" QUIT TERM INT
+        "$@"
+        trap "" QUIT TERM INT
+        llmct_task_exit "$task_id" exited
+      } &
+      printf "%s\n" "$!" >"$task_dir/$task_id/pid"
+      ' "$llmct_shell" "$llmct_taskdir" "$@" \
+      >/dev/null 2>&1 </dev/null
+  )
+}
+
+llmct_spawn_procgroup_via_command() {
+  llmct_cmd=
+  for llmct_candidate_cmd in setpgid; do
+    if command -v "$llmct_candidate_cmd" >/dev/null 2>&1; then
+      llmct_cmd=$llmct_candidate_cmd
+      break
+    fi
+  done
+  [ -n "$llmct_cmd" ] || return 1
+
+  (
+    # According to POSIX:
+    #   If the shell has a controlling terminal and it is the controlling process
+    #   for the terminal session, ..., if it has a controlling terminal, it
+    #   shall initially perform the following steps if interactive and may
+    #   perform them if non-interactive:
+    #
+    #     If its process group is the foreground process group associated with the
+    #     terminal, ... .
+    #
+    #     If its process group is not the foreground process group associated with
+    #     the terminal (which would result from it being started by a job-control
+    #     shell as a background job), the shell shall either stop itself by sending
+    #     itself a SIGTTIN signal or, if interactive, attempt to read from standard
+    #     input (which generates a SIGTTIN signal if standard input is the
+    #     controlling terminal). If it is stopped, then when it continues execution
+    #     (after receiving a SIGCONT signal) it shall repeat these steps.
+    #
+    # So theoretically speaking, the following command may be suspended forever
+    # and there is nothing we can do about it. But fortunately, no real shell
+    # behaves that way. 
+    trap ':' INT
+    "$llmct_cmd" sh -c '
+      command set +m >/dev/null 2>&1
+      task_dir=$1; task_id=$2; shift 2
+      . -- llm-chat-task
+      llmct_init_noprobe "$task_dir" || exit
+      llmct_export_tmpdir "$task_id" export || { llmct_task_exit "$task_id" "not started"; exit 1; }
+      llmct_update_status "$task_id" "running"
+      trap "trap \"\" QUIT TERM INT; llmct_task_exit \"$task_id\" \"exited due to signal\"; exit 0" QUIT TERM INT
+      "$@"
+      trap "" QUIT TERM INT
+      llmct_task_exit "$task_id" exited
+      ' sh "$llmct_taskdir" "$@" \
+      >/dev/null 2>&1 </dev/null &
+    printf "%s\n" "$!" >"$llmct_taskdir/$1/pid"
+  )
+}
+
+llmct_spawn_procgroup() {
+  llmct_spawn_procgroup_via_shell "$@" && return 0
+  llmct_spawn_procgroup_via_command "$@" && return 0
+  return 1
+}
+
+# can be run concurrently
+llmct_create_task() {
+  llmct_task_description=$1; shift
+
+  [ -n "$llmct_task_management_available" ] || return 2
+
+  llmct_task_id=$(llmct_get_task_id) || return 1
+  printf "%s\n" "$llmct_task_description" >"$llmct_taskdir/$llmct_task_id/description"
+  llmct_update_status "$llmct_task_id" 'starting' || return 1
+
+  llmct_spawn_procgroup "$llmct_task_id" "$@" || return 1
+
+  [ -f "$llmct_taskdir/$llmct_task_id/pid" ] || return 1
+  llmct_pid=$(cat -- "$llmct_taskdir/$llmct_task_id/pid")
+  llmct_pgid=$(ps -o pgid= -p "$llmct_pid" | tr -Cd '0123456789') || llmct_pgid=
+
+  llmct_status=$(llmct_get_status "$llmct_task_id") || return 1
+  llmct_pgid_file="$llmct_taskdir/$llmct_task_id/pgid"
+  case $llmct_status in
+    exited*|'not started')
+      printf "unknown\n" >"$llmct_pgid_file"
+      ;;
+    *)
+      [ -n "$llmct_pgid" ] || return 1
+      printf "%s\n" "$llmct_pgid" >"$llmct_pgid_file"
+      ;;
+  esac
+}
+
+llmct_register_callback() {
+  llmct_task_id=$1
+  llmct_when=$2
+
+  [ -n "$llmct_task_id" ] || return 2
+  [ -d "$llmct_taskdir/$llmct_task_id" ] || return 2
+  [ -n "$llmct_when" ] || return 2
+
+  llmct_callback_dir=$llmct_taskdir/$llmct_task_id/callback
+  [ -d "$llmct_callback_dir" ] || mkdir -p -- "$llmct_callback_dir" || return
+
+  shift 2
+  cat -- "$@" >"$llmct_callback_dir/$llmct_when"
+}
+
+llmct_list_task() {
+  for llmct_d in "$llmct_taskdir"/*; do
+    [ -d "$llmct_d" ] || continue
+    llmct_d=${llmct_d%"${llmct_d##*[!/]}"}
+    llmct_task_id=${llmct_d##*/}
+    printf "%-24s %-24s " "$llmct_task_id" "$(llmct_get_status_nolock "$llmct_task_id")"
+    head -n 1 <"$llmct_taskdir/$llmct_task_id/description"
+  done
+}
+
+llmct_check_exit_abnormally() {
+  llmct_any_task_exited=
+  for llmct_task_id; do
+    [ -f "$llmct_taskdir/$llmct_task_id/pgid" ] || continue
+
+    llmct_task_pgid=$(cat -- "$llmct_taskdir/$llmct_task_id/pgid")
+    case $llmct_task_pgid in
+      unknown) continue ;; # This is unreachable
+    esac
+
+    if ps -o pgid= | tr -Cd '0123456789\n' | grep -qxF "$llmct_task_pgid"; then
+      continue
+    fi 2>/dev/null
+
+    case $(llmct_get_status "$llmct_task_id" || echo unknown) in
+      exited*|'not started') llmct_any_task_exited=1; continue ;;
+    esac
+
+    llmct_task_exit "$llmct_task_id" 'exited abnormally'
+    llmct_any_task_exited=1
+  done
+  [ -n "$llmct_any_task_exited" ] && return 0 || return 1
+}
+
+llmct_wait_until_task_exited() {
+  llmct_detection_count=0
+  for llmct_task_id; do
+    while [ ! -e "$llmct_taskdir/$llmct_task_id/exited" ]; do
+      llmct_detection_count=$((llmct_detection_count + 1))
+
+      if [ "$llmct_detection_count" -gt 500000 ]; then
+        llmct_check_exit_abnormally "$@" || return 1
+        return 0
+      fi
+
+      [ "$((llmct_detection_count % 50000))" -eq 0 ] && sleep 5
+    done
+
+    # the exited file exists, acquire the lock to ensure that the
+    # llmct_task_exit() has returned.
+    llmct_try_acquiring_lock_count=0
+    while ! llmct_lock "$llmct_task_id"; do
+      llmct_try_acquiring_lock_count=$((llmct_try_acquiring_lock_count + 1))
+      [ "$llmct_try_acquiring_lock_count" -gt 10 ] && return 1
+    done
+    llmct_unlock "$llmct_task_id"
+  done
+
+  return 0
+}
+
+llmct_task_exited() {
+  if ! llmct_status=$(llmct_get_status "$1"); then
+    return 0
+  fi
+
+  case $llmct_status in
+    exited*|'not started')
+      return 0
+      ;;
+  esac
+
+  return 1
+}
+
+llmct_kill_task() {
+  llmct_task_id=$1
+  llmct_signal=$2
+  [ -n "$llmct_task_id" ] || return 2
+  [ -d "$llmct_taskdir/$llmct_task_id" ] || return 2
+  llmct_lock "$llmct_task_id" || return 1
+
+  if ! llmct_status=$(llmct_get_status_nolock "$llmct_task_id"); then
+    rm -rf -- "$llmct_taskdir/$llmct_task_id"
+    return
+  fi
+
+  case $llmct_status in
+    exited*|'not started')
+      rm -rf -- "$llmct_taskdir/$llmct_task_id"
+      return
+      ;;
+  esac
+
+  llmct_pgid_file=$llmct_taskdir/$llmct_task_id/pgid
+  if [ ! -f "$llmct_pgid_file" ]; then
+    rm -rf -- "$llmct_taskdir/$llmct_task_id"
+    return
+  fi
+  llmct_pgid=$(cat -- "$llmct_pgid_file")
+  if [ "$llmct_pgid" = unknown ]; then
+    rm -rf -- "$llmct_taskdir/$llmct_task_id"
+    return
+  fi
+
+  kill -s "${llmct_signal:-TERM}" -- -"$llmct_pgid"
+  llmct_unlock "$llmct_task_id"
+
+  llmct_wait_until_task_exited "$llmct_task_id" || return 1
+  rm -rf -- "$llmct_taskdir/$llmct_task_id"
+}
+
+llmct_kill_all_tasks_one_time() {
+  llmct_kill_count=0
+  for llmct_d in "$llmct_taskdir"/*; do
+    [ -d "$llmct_d" ] || continue
+    llmct_d=${llmct_d%"${llmct_d##*[!/]}"}
+    llmct_task_id=${llmct_d##*/}
+    llmct_kill_task "$llmct_task_id" "$1"
+    llmct_kill_count=$((llmct_kill_count + 1))
+  done
+}
+
+llmct_kill_all_tasks() {
+  llmct_kill_try_count=0
+  while [ "$llmct_kill_try_count" -lt 10 ]; do
+    llmct_kill_all_tasks_one_time TERM
+    [ "$llmct_kill_count" -eq 0 ] && return 0
+    llmct_kill_try_count=$((llmct_kill_try_count + 1))
+  done
+  llmct_kill_all_tasks_one_time KILL
+  return 0
+}
+
+llmct_wait_task() (
+  trap - INT
+  for llmct_task_id; do
+    [ -d "$llmct_taskdir/$llmct_task_id" ] || return 2
+  done
+
+  while ! llmct_wait_until_task_exited "$@"; do
+    continue
+  done
+)
+
+llmct_has_callback() {
+  llmct_task_id=$1
+  llmct_when=$2
+
+  [ -n "$llmct_task_id" ] || return 2
+  [ -d "$llmct_taskdir/$llmct_task_id" ] || return 2
+  [ -n "$llmct_when" ] || return 2
+
+  llmct_script=$llmct_taskdir/$llmct_task_id/callback/$llmct_when
+  [ -f "$llmct_script" ] && [ -r "$llmct_script" ]
+}
+
+llmct_run_callback() {
+  llmct_has_callback "$@" || return
+  (llmct_export_tmpdir "$1"; trap - INT; . -- "$llmct_script")
+}

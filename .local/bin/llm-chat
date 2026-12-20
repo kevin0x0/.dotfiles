@@ -74,6 +74,7 @@ llmcu_opt_fromfd=
 . llm-chat-common
 . llm-chat-hook-funcs
 . llm-chat-helpers
+. llm-chat-task
 . llm-tool-call-utils
 
 llmru_opt_tool_output_lines=15
@@ -931,9 +932,11 @@ set_session_vars() {
   dumped_session_data=$opt_state_dir/dumped-session-data
   tmp=$opt_state_dir/tmp
   llm_chat_hook_input=$opt_state_dir/hook-input
+  llm_chat_task_dir=$opt_state_dir/tasks
 
   llmcc_set_public_files_var "$opt_state_dir"
   llmtc_init "$opt_state_dir/tool-call-state" 1
+  llmct_init "$llm_chat_task_dir"
   # Symbols exposed to hooks
   llm_chat_volatile_fileids=$llmcc_volatile_fileids
   llm_chat_persistent_fileids=$llmcc_persistent_fileids
@@ -970,17 +973,16 @@ llm_chat_show_conversation() {
 
 cleanup() {
   trap '' EXIT QUIT TERM
-  [ -n "$rm_dir_on_exit" ] && rm -rf -- "$rm_dir_on_exit"
+  if [ -n "$rm_dir_on_exit" ]; then
+    [ -e "$llm_chat_task_dir" ] && llmct_kill_all_tasks
+    rm -rf -- "$rm_dir_on_exit"
+  fi
+
   if [ "$1" ]; then
     trap - "$1"
     kill -s "$1" "$$"
   fi
 }
-
-trap 'cleanup' EXIT
-trap 'cleanup QUIT' QUIT
-trap 'cleanup TERM' TERM
-trap '' INT
 
 rm_dir_on_exit=
 if [ -z "$opt_state_dir" ]; then
@@ -991,6 +993,11 @@ else
 fi
 
 set_session_vars
+
+trap 'cleanup' EXIT
+trap 'cleanup QUIT' QUIT
+trap 'cleanup TERM' TERM
+trap '' INT
 
 if [ -n "$opt_session" ] && [ -e "$opt_session" ]; then
   state_init_from_session || exit
