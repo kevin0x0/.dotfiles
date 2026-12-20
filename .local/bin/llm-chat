@@ -352,6 +352,7 @@ file_input() {
     mkcontent_url_opt=-U
   fi
 
+  error_occurred=
   for file; do
     selected_filename=
     if [ -z "$is_image" ]; then
@@ -372,6 +373,7 @@ file_input() {
           "$mkcontent_id_opt" -- "$fileid" >&3
       else
         i18n -n llm-scripts 'failed to get a file id for $1, skipping' "$file" >&2
+        error_occurred=1
       fi
       continue
     fi
@@ -387,6 +389,9 @@ file_input() {
         ;;
     esac
   done 3>>"$llm_chat_input_content"
+
+  [ -n "$error_occurred" ] && return 1
+  return 0
 }
 
 dispatch_command() {
@@ -395,14 +400,14 @@ dispatch_command() {
   need_break_word=
   case $1 in
     */fzf)
-      extra_arg=$(fzf && echo x) || return 0
+      extra_arg=$(fzf && echo x) || return
       extra_arg=${extra_arg%$'\nx'}
       set -- "$@" "$extra_arg"
       ;;
     */lf)
       # lf doesn't support paths containing <newline> anyway, so we just treat
       # <newline> as path terminator.
-      extra_arg=$(lf -print-selection && echo x) || return 0
+      extra_arg=$(lf -print-selection && echo x) || return
       extra_arg=${extra_arg%x}
       while [ -n "$extra_arg" ]; do
         set -- "$@" "${extra_arg%%$'\n'*}"
@@ -435,7 +440,7 @@ dispatch_command() {
       shift
       if [ "$llm_chat_last_status" != failure ]; then
         i18n -n llm-scripts 'there is no need to retry since no error occurred' >&2
-        return 0
+        return 1
       fi
       case $1 in
         agent-loop-api-call|agent-loop-tool-call|agent-loop-api-call-prepare)
@@ -457,6 +462,7 @@ dispatch_command() {
           ;;
         *)
           i18n -n llm-scripts 'invalid role: $1' "$2" >&2
+          return 1
           ;;
       esac
       ;;
@@ -476,7 +482,9 @@ dispatch_command() {
       shift
       trap ':' INT
       command -- "$@"
+      command_exit=$?
       trap '' INT
+      return "$command_exit"
       ;;
     *)
       cmdpath=
@@ -493,6 +501,7 @@ dispatch_command() {
         fi
       else
         i18n -n llm-scripts 'unrecognized command: $1' "$cmdname" >&2
+        return 1
       fi
       ;;
   esac
@@ -713,6 +722,7 @@ read_loop() {
           fi
 
           dispatch_command "$line"
+          llm_chat_last_command_exit=$?
           [ -n "$llm_chat_input_end_action" ] && break
           ;;
       esac
@@ -831,6 +841,7 @@ state_init() {
 
   llm_chat_last_total_tokens=0
   llm_chat_last_status=unknown
+  llm_chat_last_command_exit=0
   llm_chat_last_error_state=
   llm_chat_compaction_count=0
 }
@@ -893,6 +904,7 @@ save_session() {
   llmcc_dump_vars \
     llm_chat_last_total_tokens \
     llm_chat_last_status \
+    llm_chat_last_command_exit \
     llm_chat_last_error_state \
     llm_chat_compaction_count \
     >"$dumped_session_data"
