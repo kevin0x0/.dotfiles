@@ -81,18 +81,18 @@ llmru_opt_tool_output_lines=15
 
 llm_scriptname=llm-chat
 
-llm_chat_options="fFnNswCS:h:o:O:r:E:k:K:m:u:t:c:" 
+llm_chat_options="fFnNswC:S:h:o:O:r:E:k:K:m:u:t:c:" 
 
-source_default_config=1
+source_default_config=@chat-config
 while getopts "$llm_chat_options" opt; do
   case $opt in
-    C)  source_default_config= ;;
+    C)  source_default_config=$OPTARG ;;
     \?) exit 2 ;;
   esac
 done
 
 if [ -n "$source_default_config" ]; then
-  llmcu_source_configfile @chat-config
+  llmcu_source_configfile "$source_default_config"
 fi
 
 # According to POSIX specification:
