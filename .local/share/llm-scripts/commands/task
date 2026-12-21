@@ -52,7 +52,7 @@
       shift
       printf "waiting for"
       printf " %s" "$@"
-      echo
+      printf "\nctrl+C to cancel\n"
       llmct_wait_task "$@"
       exitcode=0
       for task_id; do
