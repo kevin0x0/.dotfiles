@@ -226,6 +226,10 @@ llmct_reuse_task() {
   llmct_init_task "$1" "$2"
 }
 
+llmct_task_is_in_use() {
+  [ -f "$llmct_taskdir/$1/task-in-use" ]
+}
+
 llmct_run_task() {
   llmct_task_id=$1; shift
 
@@ -246,6 +250,14 @@ llmct_run_task() {
       printf "%s\n" "$llmct_pgid" >"$llmct_pgid_file"
       ;;
   esac
+  : >"$llmct_taskdir/$llmct_task_id/task-in-use"
+}
+
+llmct_abort_task() {
+  [ -n "$1" ] || return 1
+  [ -d "$llmct_taskdir/$1" ] || return 0
+  llmct_task_is_in_use "$1" && return 1
+  rm -rf -- "$llmct_taskdir/$1"
 }
 
 # can be run concurrently
@@ -352,23 +364,12 @@ llmct_kill_task() {
   [ -d "$llmct_taskdir/$llmct_task_id" ] || return 2
   llmct_lock "$llmct_task_id" || return 1
 
-  if ! llmct_status=$(llmct_get_status_nolock "$llmct_task_id"); then
+  if ! llmct_task_is_in_use "$llmct_task_id"; then
     rm -rf -- "$llmct_taskdir/$llmct_task_id"
     return
   fi
-
-  case $llmct_status in
-    exited*|'not started')
-      rm -rf -- "$llmct_taskdir/$llmct_task_id"
-      return
-      ;;
-  esac
 
   llmct_pgid_file=$llmct_taskdir/$llmct_task_id/pgid
-  if [ ! -f "$llmct_pgid_file" ]; then
-    rm -rf -- "$llmct_taskdir/$llmct_task_id"
-    return
-  fi
   llmct_pgid=$(cat -- "$llmct_pgid_file")
   if [ "$llmct_pgid" = unknown ]; then
     rm -rf -- "$llmct_taskdir/$llmct_task_id"
