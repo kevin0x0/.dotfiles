@@ -234,14 +234,6 @@ llmct_prepare_task() {
   }
 }
 
-llmct_reuse_task() {
-  [ -n "$1" ] || return 1
-  llmct_task_exited "$1" || return 1
-
-  rm -rf -- "$llmct_taskdir/$1"/*
-  llmct_init_task "$1" "$2"
-}
-
 # can be run concurrently
 llmct_run_task() {
   llmct_task_id=$1; shift
