@@ -50,6 +50,9 @@
       ;;
     wait)
       shift
+      printf "waiting for"
+      printf " %s" "$@"
+      echo
       llmct_wait_task "$@"
       exitcode=0
       for task_id; do
