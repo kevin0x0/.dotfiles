@@ -12,6 +12,10 @@
     "output_json": {
       "type": "boolean",
       "description": "Return the result as a JSON object instead of the default plain text format."
+    },
+    "background": {
+      "type": "boolean",
+      "description": "Run the shell command in background."
     }
   },
   "required": [

@@ -63,6 +63,18 @@ A "bad argument" error is the exception: it is always reported in the
 text format, because `output_json` is part of the argument and cannot
 be read when the argument itself is malformed.
 
+# Background execution
+
+Set the `background` argument to true to run the script asynchronously
+instead of waiting for it to finish. The tool then returns immediately
+with `{"task_id": <string>}` naming the background task, and the script
+keeps running in the current chat session.
+
+When the script finishes, the harness automatically notifies you and
+sends the script's output back to the model as a new message, in the
+same format as the text or JSON format above (depending on
+`output_json`), so you can read the result without polling.
+
 # Notes
 
 - The script runs in the working directory of the session.

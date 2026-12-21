@@ -1,8 +1,16 @@
 #!/bin/sh
 
-llmtr_parse_options "" "$@"
+opt_background=
+parse_my_option_B() {
+  opt_background=1
+}
 
-llmtr_render_header '33;1' "execution intent:"
+llmtr_parse_options "B" "$@"
+
+[ -n "$opt_background" ] && set -- '36;1' "(background) " || set --
+set -- "$@" '33;1' "execution intent:"
+llmtr_render_header "$@"
+
 llmtr_complete_newline \
   | llmtr_run_filter_on_color llmtr_filter_color_line '1' \
   | llmtr_render_lines

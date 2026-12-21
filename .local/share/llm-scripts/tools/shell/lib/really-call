@@ -1,0 +1,76 @@
+#!/bin/sh
+
+error() {
+  if [ -n "$llmtu_output_json" ]; then
+    jq -nc --arg error "$1" -- '{$error}'
+  else
+    printf "error:\n%s%s\n" "$line_prefix" "$1"
+  fi | llm-make-mcontent -t
+  exit 0
+}
+
+task_error() {
+  llmct_abort_task "$1"
+  shift
+  error "$@"
+}
+
+llmtu_output_json=
+if ! jq -e -- 'type == "object" and (.command | type) == "string" and (.intent | type) == "string"' "$llmtc_tool_input" >/dev/null 2>&1; then
+  error 'bad argument: both "command" and "intent" fields must be provided'
+  exit 0
+fi
+
+{
+  read -r llmtu_output_json \
+    && read -r intent \
+    && read -r background
+} <<EOF || error "invalid json"
+$(llm-jq -r '
+  include "parse-arguments";
+  (.output_json | parse_boolean),
+  (.intent | parse_simple_string),
+  (.background | parse_boolean)' <"$llmtc_tool_input")
+EOF
+
+if command -v bash >/dev/null 2>&1; then
+  interpreter=bash
+else
+  interpreter=sh
+fi
+
+if [ -z "$background" ]; then
+  stderr=$llmtc_tmpdir/stderr
+  stdout=$llmtc_tmpdir/stdout
+  . -- "$llmtc_tooldir/lib/run-command"
+  run_command "$1" "$interpreter" "$stdout" "$stderr" "$llmtu_output_json" \
+    | llm-make-mcontent -t --
+else
+  [ -n "$llmtc_chat_session_available" ] \
+    || error "background shell execution requires a llm-chat session"
+  llmct_prepare_task "$interpreter command: $intent" \
+    || error "failed to create asynchronous task"
+  task_id=$llmct_task_id
+
+  llmct_register_callback "$task_id" waited "$llmtc_tooldir/lib/task-callback-on-waited" \
+    || task_error "$task_id" "failed to register task callback on 'waited' event"
+
+  llmct_get_task_tmpdir "$task_id"
+  tmpdir=$llmct_tmpdir
+
+  cat >"$tmpdir/input"
+
+  stdout=$tmpdir/stdout
+  stderr=$tmpdir/stderr
+
+  llmct_run_task "$task_id" eval \
+    "$(shell-escape -- . -- "$llmtc_tooldir/lib/run-command");" \
+    "run_command $(shell-escape -- "$1" "$interpreter" "$stdout" "$stderr" "$llmtu_output_json")" \
+    '>"$llmct_tmpdir/output" <"$llmct_tmpdir/input";' \
+    || task_error "$task_id" "failed to run asynchronous shell command"
+
+  jq -nc --arg task_id "$task_id" '{$task_id}' \
+    | llm-make-mcontent -t
+
+  llm_chat_add_input_content raw "@task wait $(shell-escape -- "$task_id")"
+fi

@@ -1,0 +1,12 @@
+# vim: ft=sh
+
+printf "The background shell (%s) finished\n" "$llmct_task_id"
+{
+  printf "%s\n" \
+    '```system-notification' \
+    "The background shell ($llmct_task_id) finished"
+  cat -- "$llmct_tmpdir/output" 
+  printf "%s\n" '```'
+} | llm_chat_add_hidden_text_message
+
+llm_chat_add_input_content raw @go
