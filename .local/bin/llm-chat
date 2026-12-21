@@ -185,10 +185,10 @@ fi
 
 if [ -n "$opt_repl_read_wrapper" ] && [ -z "$opt_repl_reader_ignore" ]; then
   if ! command eval " $opt_repl_read_wrapper"' "$0" -o repl-reader-ignore=1 "$@"'; then
-    i18n -n llm-scripts 'invalid REPL read wrapper' >&2
+    command i18n -n llm-scripts 'invalid REPL read wrapper' >&2
     exit 1
   else
-    i18n -n llm-scripts 'did you forget to prefix your REPL reader wrapper command with exec?' >&2
+    command i18n -n llm-scripts 'did you forget to prefix your REPL reader wrapper command with exec?' >&2
     exit 0
   fi
 fi
@@ -212,13 +212,13 @@ if [ -z "$opt_repl_reader" ] && [ -z "$opt_repl_reader_ignore" ]; then
       }
       llmcu_match_config_item "commands/*" print_cmdname >"$opt_state_dir/tmp.completions"
     fi
-    rlwrap -C llm-chat -H "$historyfile" -b "$break_chars" -f "$builtin_completion" -f "$opt_state_dir/tmp.completions" -ca -S "$cmdline_prompt" -- sh -c '\''IFS= read -r line && printf "%s" "$line"'\'
+    rlwrap -C llm-chat -H "$historyfile" -b "$break_chars" -f "$builtin_completion" -f "$opt_state_dir/tmp.completions" -ca -S "$llm_chat_cmdline_prompt" -- sh -c '\''IFS= read -r line && printf "%s" "$line"'\'
   fi
 fi
 
 if [ -z "$opt_repl_reader" ]; then
   opt_repl_reader='
-  printf "%s" "$cmdline_prompt" >&3
+  printf "%s" "$llm_chat_cmdline_prompt" >&3
   if IFS= read -r line; then
     printf "%s" "$line"
   else
@@ -300,12 +300,12 @@ llm_chat_update_vars() {
 
 llm_chat_check_required_options() {
   if [ -z "$opt_responses_base_url" ]; then
-    i18n -n llm-scripts 'base URL not provided' >&2
+    command i18n -n llm-scripts 'base URL not provided' >&2
     return 1
   fi
 
   if [ -z "$opt_model" ]; then
-    i18n -n llm-scripts 'model not provided' >&2
+    command i18n -n llm-scripts 'model not provided' >&2
     return 1
   fi
 }
@@ -326,7 +326,7 @@ llm_chat_evaluate_required_options() {
   return 0
 }
 
-file_input() {
+llm_chat_file_input() {
   llm_chat_evaluate_required_options || return
 
   is_image=
@@ -340,7 +340,7 @@ file_input() {
       if [ -n "$is_image" ]; then
         file_detail=original
       else
-        i18n -n llm-scripts "detail level 'original' is only available for images, ignored" >&2
+        command i18n -n llm-scripts "detail level 'original' is only available for images, ignored" >&2
       fi
       ;;
   esac
@@ -363,7 +363,7 @@ file_input() {
       selected_filename=$file
     fi
 
-    if ! path2uri -u -- "$file"; then
+    if ! command path2uri -u -- "$file"; then
       fileid=
       get_fileid=llmcc_get_fileid
       [ -n "$opt_mock_file" ] && get_fileid=llmcc_get_fake_fileid
@@ -372,11 +372,11 @@ file_input() {
         fileid=${fileid%x}
       fi
       if [ -n "$fileid" ]; then
-        i18n -n llm-scripts 'file selected, file id: $1' "$fileid"
+        command i18n -n llm-scripts 'file selected, file id: $1' "$fileid"
         llm-make-mcontent -n "$selected_filename" -e "$file_detail" \
           "$mkcontent_id_opt" -- "$fileid" >&3
       else
-        i18n -n llm-scripts 'failed to get a file id for $1, skipping' "$file" >&2
+        command i18n -n llm-scripts 'failed to get a file id for $1, skipping' "$file" >&2
         error_occurred=1
       fi
       continue
@@ -398,7 +398,7 @@ file_input() {
   return 0
 }
 
-dispatch_command() {
+llm_chat_dispatch_command() {
   eval 'set -- '"$1"
 
   need_break_word=
@@ -443,7 +443,7 @@ dispatch_command() {
     retry)
       shift
       if [ "$llm_chat_last_status" != failure ]; then
-        i18n -n llm-scripts 'there is no need to retry since no error occurred' >&2
+        command i18n -n llm-scripts 'there is no need to retry since no error occurred' >&2
         return 1
       fi
       case $1 in
@@ -465,7 +465,7 @@ dispatch_command() {
           llm_chat_input_message_role=$2
           ;;
         *)
-          i18n -n llm-scripts 'invalid role: $1' "$2" >&2
+          command i18n -n llm-scripts 'invalid role: $1' "$2" >&2
           return 1
           ;;
       esac
@@ -477,10 +477,10 @@ dispatch_command() {
       done >>"$llm_chat_input_content"
       ;;
     file|image)
-      file_input "$@"
+      llm_chat_file_input "$@"
       ;;
     save)
-      save_session "$@"
+      llm_chat_save_session "$@"
       ;;
     command)
       shift
@@ -504,14 +504,14 @@ dispatch_command() {
           command . -- "$cmdpath"
         fi
       else
-        i18n -n llm-scripts 'unrecognized command: $1' "$cmdname" >&2
+        command i18n -n llm-scripts 'unrecognized command: $1' "$cmdname" >&2
         return 1
       fi
       ;;
   esac
 }
 
-update_file_id() (
+llm_chat_update_file_id() (
   changed=$1
   unchanged=$opt_state_dir/tmp.unchanged
   new=$opt_state_dir/tmp.new
@@ -541,9 +541,9 @@ EOF
   jq --slurpfile idmap "$idmap" \
     '$idmap[0] as $idmap |
      walk(if type == "object" and (.type == "input_image" or .type == "input_file") and $idmap[.file_id // ""] != null then .file_id = $idmap[.file_id] end)' \
-    <"$llm_chat_conversation" >"$tmp"
+    <"$llm_chat_conversation" >"$llm_chat_tmp"
 
-  cp -- "$tmp" "$llm_chat_conversation"
+  cp -- "$llm_chat_tmp" "$llm_chat_conversation"
 
   jq -nc -- '[inputs | select(has("expires_at"))] | unique_by(.id)[]' "$unchanged" "$new" >"$llm_chat_volatile_fileids"
   jq -nc -- '[inputs | select(has("expires_at") | not)] | unique_by(.id)[]' "$unchanged" "$new" >"$llm_chat_persistent_fileids"
@@ -551,7 +551,7 @@ EOF
   rm -- "$unchanged" "$new" "$idmap"
 )
 
-check_file_id() {
+llm_chat_check_file_id() {
   [ -s "$llm_chat_volatile_fileids" ] || return 0
 
   changed=$opt_state_dir/tmp.changed
@@ -560,8 +560,8 @@ check_file_id() {
 
   [ ! -s "$changed" ] && return 0
 
-  i18n -n llm-scripts 'some files soon expire, updating them'
-  update_file_id "$changed"
+  command i18n -n llm-scripts 'some files soon expire, updating them'
+  llm_chat_update_file_id "$changed"
 }
 
 llm_chat_commit_pending_items() {
@@ -577,7 +577,7 @@ llm_chat_commit_pending_items() {
   : >"$llm_chat_pending_items"
 }
 
-call_api() (
+llm_chat_call_api() (
   set -- \
     -u "$opt_responses_base_url" \
     -i "$llm_chat_conversation" \
@@ -589,7 +589,7 @@ call_api() (
   [ -n "$opt_mock_api" ] && set -- "$@" -M "$opt_mock_api"
   [ -s "$llm_chat_tool_list" ] && set -- "$@" -T "$llm_chat_tool_list"
 
-  llmru_dispatch_render_event "$llm_chat_render_event_fifo" <"$response_event_output_fifo" &
+  llmru_dispatch_render_event "$llm_chat_render_event_fifo" <"$llm_chat_response_event_output_fifo" &
   # Expand $! to make sure the asynchronous process remain known to
   # current shell execution environment. According to POSIX:
   # 2.9.3.1 Asynchronous AND-OR Lists
@@ -604,16 +604,16 @@ call_api() (
   #       in the current shell execution environment.
   #       ...
   pids=$!
-  llm-o2i <"$transfer_fifo" >"$llm_chat_pending_items" &
+  llm-o2i <"$llm_chat_transfer_fifo" >"$llm_chat_pending_items" &
   pids="$pids $!"
 
   trap ':' INT
-  # Open transfer_fifo on fd 3 to avoid blocking llm-o2i when llm-responses-api
-  # fails before opening transfer_fifo itself. It has no other use besides
+  # Open llm_chat_transfer_fifo on fd 3 to avoid blocking llm-o2i when llm-responses-api
+  # fails before opening llm_chat_transfer_fifo itself. It has no other use besides
   # that.
-  exec 3>"$transfer_fifo"
-  llm-responses-api -FNa 0 "$@" -- "$transfer_fifo" - \
-    >"$response_event_output_fifo" <<EOF
+  exec 3>"$llm_chat_transfer_fifo"
+  llm-responses-api -FNa 0 "$@" -- "$llm_chat_transfer_fifo" - \
+    >"$llm_chat_response_event_output_fifo" <<EOF
 $opt_authorization
 EOF
 
@@ -626,14 +626,14 @@ EOF
   exit "$exitcode"
 )
 
-call_tool() {
+llm_chat_call_tool() {
   (
-    tee "$llm_chat_tool_output" <"$transfer_fifo" \
+    tee "$llm_chat_tool_output" <"$llm_chat_transfer_fifo" \
       | llm-render-events \
       | llmru_dispatch_render_event "$llm_chat_render_event_fifo" &
     pids=$!
 
-    llmtc_call "$@" >"$transfer_fifo" <"$llm_chat_pending_items"
+    llmtc_call "$@" >"$llm_chat_transfer_fifo" <"$llm_chat_pending_items"
 
     exitcode=$?
     while ! wait; do
@@ -658,7 +658,7 @@ call_tool() {
   return "$exitcode"
 }
 
-render_prompter() {
+llm_chat_render_prompter() {
   case $opt_repl_prompt_template in
     *$'\n'*)
       command eval " $1"='invalid prompt> '
@@ -679,13 +679,13 @@ render_prompter() {
 # For example, in dash, while the read detects EOF, it remembers this. It
 # will exit with status 1 and not actually read anything on next read from
 # the same file descriptor if the descriptor not redirected.
-read_wrapper() {
-  if [ "${#pending_input}" -ne 0 ]; then
-    command eval " $1=\${pending_input%%\$'\\n'*}"
-    pending_input=${pending_input#*$'\n'}
+llm_chat_read_wrapper() {
+  if [ "${#llm_chat_pending_input}" -ne 0 ]; then
+    command eval " $1=\${llm_chat_pending_input%%\$'\\n'*}"
+    llm_chat_pending_input=${llm_chat_pending_input#*$'\n'}
     return 0
   fi
-  render_prompter cmdline_prompt # used in $opt_repl_reader
+  llm_chat_render_prompter llm_chat_cmdline_prompt # used in $opt_repl_reader
   command eval " $1"='$(trap - INT; '"$opt_repl_reader"')' 3>&1
 }
 
@@ -702,7 +702,7 @@ llm_chat_add_hidden_text_message() {
   llm-make-message -r "${1:-user}" -HftE '' >>"$llm_chat_pending_items"
 }
 
-read_loop() {
+llm_chat_read_loop() {
   while :; do
     llm_chat_input_end_action=
     if [ "$opt_default_role" = instruction ]; then
@@ -710,28 +710,28 @@ read_loop() {
     else
       llm_chat_input_message_role=${opt_default_role:-user}
     fi
-    : >"$text_input" >"$llm_chat_input_content"
-    input_exists=
-    while read_wrapper line; do
+    : >"$llm_chat_text_input" >"$llm_chat_input_content"
+    llm_chat_input_exists=
+    while llm_chat_read_wrapper line; do
       case $line in
         [!@]*|@@*|'')
-          newline=${input_exists:+$'\n'}
-          printf "%s" "$newline${line#@}" >>"$text_input"
-          input_exists=1
+          newline=${llm_chat_input_exists:+$'\n'}
+          printf "%s" "$newline${line#@}" >>"$llm_chat_text_input"
+          llm_chat_input_exists=1
           ;;
         *)
-          if [ -s "$text_input" ]; then
-            llm-make-mcontent -t <"$text_input" >>"$llm_chat_input_content"
-            : >"$text_input"
+          if [ -s "$llm_chat_text_input" ]; then
+            llm-make-mcontent -t <"$llm_chat_text_input" >>"$llm_chat_input_content"
+            : >"$llm_chat_text_input"
           fi
 
-          dispatch_command "$line"
+          llm_chat_dispatch_command "$line"
           llm_chat_last_command_exit=$?
           [ -n "$llm_chat_input_end_action" ] && break
           ;;
       esac
     done
-    [ -s "$text_input" ] && llm-make-mcontent -t <"$text_input" >>"$llm_chat_input_content"
+    [ -s "$llm_chat_text_input" ] && llm-make-mcontent -t <"$llm_chat_text_input" >>"$llm_chat_input_content"
 
     if [ -z "$llm_chat_input_end_action" ]; then
       if [ -s "$llm_chat_input_content" ] || [ -s "$llm_chat_pending_items" ]; then
@@ -771,7 +771,7 @@ read_loop() {
   done
 }
 
-build_env_and_run_hook() {
+llm_chat_build_env_and_run_hook() {
   llm_chat_model=$opt_model
 
   (
@@ -784,7 +784,7 @@ build_env_and_run_hook() {
   exitcode=$?
   if [ "$exitcode" -ne 0 ]; then
     llmcc_hook_log ERROR "exited with status $exitcode"
-    i18n -n llm-scripts 'hook $1 failed' "$llmcc_event/${llmcc_hook_script##*/}"
+    command i18n -n llm-scripts 'hook $1 failed' "$llmcc_event/${llmcc_hook_script##*/}"
   fi
 
   if [ -s "$llm_chat_hook_input" ]; then
@@ -793,15 +793,15 @@ build_env_and_run_hook() {
       hook_input=$hook_input$line$'\n'
     done <"$llm_chat_hook_input"
     : >"$llm_chat_hook_input"
-    pending_input=$hook_input$pending_input
+    llm_chat_pending_input=$hook_input$llm_chat_pending_input
   fi
 }
 
-run_hooks() {
-  llmcc_run_hooks build_env_and_run_hook "$1"
+llm_chat_run_hooks() {
+  llmcc_run_hooks llm_chat_build_env_and_run_hook "$1"
 }
 
-create_state_dir() {
+llm_chat_create_state_dir() {
   dirprefix=${XDG_RUNTIME_DIR:-${TMPDIR:-/tmp}}/llm-chat-$$
   dir=$dirprefix
   i=0
@@ -809,14 +809,14 @@ create_state_dir() {
     dir=$dirprefix.$i
     i=$((i + 1))
     if [ "$i" -gt 30 ]; then
-      i18n -n llm-scripts 'failed to create state directory' >&2
+      command i18n -n llm-scripts 'failed to create state directory' >&2
       return 1
     fi
   done
   opt_state_dir=$dir
 }
 
-state_init() {
+llm_chat_state_init() {
   : >"$llm_chat_conversation"
   : >"$llm_chat_volatile_fileids"
   : >"$llm_chat_persistent_fileids"
@@ -826,12 +826,12 @@ state_init() {
   : >"$llm_chat_last_summary"
   : >"$llm_chat_last_summary_body_text"
   : >"$llm_chat_input_content"
-  : >"$text_input"
-  : >"$tmp"
+  : >"$llm_chat_text_input"
+  : >"$llm_chat_tmp"
 
   mkfifo -- "$llm_chat_render_event_fifo" || exit
-  mkfifo -- "$transfer_fifo" || exit
-  mkfifo -- "$response_event_output_fifo" || exit
+  mkfifo -- "$llm_chat_transfer_fifo" || exit
+  mkfifo -- "$llm_chat_response_event_output_fifo" || exit
 
   llm-expand-toolspec -D "$llmcu_runtime_configdir" \
     -- "$opt_default_tools" >"$llm_chat_default_tool_set"
@@ -850,24 +850,24 @@ state_init() {
   llm_chat_compaction_count=0
 }
 
-state_init_from_session() {
-  [ -d "$opt_session" ] || { i18n -n llm-scripts '$1 is not a directory' "$opt_session" >&2; return 1; }
-  [ -r "$opt_session" ] || { i18n -n llm-scripts '$1 is not readable' "$opt_session" >&2; return 1; }
-  [ -x "$opt_session" ] || { i18n -n llm-scripts '$1 is not executable' "$opt_session" >&2; return 1; }
+llm_chat_state_init_from_session() {
+  [ -d "$opt_session" ] || { command i18n -n llm-scripts '$1 is not a directory' "$opt_session" >&2; return 1; }
+  [ -r "$opt_session" ] || { command i18n -n llm-scripts '$1 is not readable' "$opt_session" >&2; return 1; }
+  [ -x "$opt_session" ] || { command i18n -n llm-scripts '$1 is not executable' "$opt_session" >&2; return 1; }
 
   for f in "$opt_session"/* "$opt_session"/.[!.]*; do
     [ -e "$f" ] || continue
     cp -PR -- "$f" "$opt_state_dir" || return
   done
 
-  if [ -n "$opt_use_session_option" ] && [ -f "$dumped_session_option" ]; then
-    command . -- "$dumped_session_option"
+  if [ -n "$opt_use_session_option" ] && [ -f "$llm_chat_dumped_session_option" ]; then
+    command . -- "$llm_chat_dumped_session_option"
   fi
-  [ -f "$dumped_session_data" ] && command . -- "$dumped_session_data"
-  rm -f -- "$dumped_session_option" "$dumped_session_data"
+  [ -f "$llm_chat_dumped_session_data" ] && command . -- "$llm_chat_dumped_session_data"
+  rm -f -- "$llm_chat_dumped_session_option" "$llm_chat_dumped_session_data"
 }
 
-save_session() {
+llm_chat_save_session() {
   shift
 
   if [ -z "$1" ]; then
@@ -875,13 +875,13 @@ save_session() {
   fi
 
   if [ -z "$1" ]; then
-    i18n -n llm-scripts 'please provide a directory to save as' >&2
+    command i18n -n llm-scripts 'please provide a directory to save as' >&2
     return 1
   fi
 
   if [ -e "$1" ]; then
     if [ "$opt_session" != "$1" ]; then
-      i18n -n llm-scripts 'already exists: $1' "$1" >&2
+      command i18n -n llm-scripts 'already exists: $1' "$1" >&2
       return 1
     else
       rm -rf -- "$1" || return
@@ -903,7 +903,7 @@ save_session() {
         ;;
     esac
   done
-  llmcc_dump_vars "$@" >"$dumped_session_option"
+  llmcc_dump_vars "$@" >"$llm_chat_dumped_session_option"
 
   llmcc_dump_vars \
     llm_chat_last_total_tokens \
@@ -911,29 +911,29 @@ save_session() {
     llm_chat_last_command_exit \
     llm_chat_last_error_state \
     llm_chat_compaction_count \
-    >"$dumped_session_data"
+    >"$llm_chat_dumped_session_data"
 
   cp -PR -- "$opt_state_dir" "$saved_as" || return
 }
 
-set_session_vars() {
+llm_chat_set_session_vars() {
   llm_chat_conversation=$opt_state_dir/conversation
   llm_chat_pending_items=$opt_state_dir/pending-items
   llm_chat_tool_output=$opt_state_dir/tool-output
   llm_chat_input_content=$opt_state_dir/input-content
-  text_input=$opt_state_dir/text-input
+  llm_chat_text_input=$opt_state_dir/text-input
   llm_chat_render_event_fifo=$opt_state_dir/render-event-fifo
-  transfer_fifo=$opt_state_dir/transfer-fifo
-  response_event_output_fifo=$opt_state_dir/response-event-output-fifo
+  llm_chat_transfer_fifo=$opt_state_dir/transfer-fifo
+  llm_chat_response_event_output_fifo=$opt_state_dir/response-event-output-fifo
   llm_chat_response_extra_info_output=$opt_state_dir/response-extra-info-output
   llm_chat_system_prompt=$opt_state_dir/system-prompt
   llm_chat_system_prompt_static=$opt_state_dir/system-prompt-static
   llm_chat_system_prompt_dynamic=$opt_state_dir/system-prompt-dynamic
   llm_chat_last_summary=$opt_state_dir/last-conversation-summary
   llm_chat_last_summary_body_text=$opt_state_dir/last-conversation-summary-body-text
-  dumped_session_option=$opt_state_dir/dumped-session-option
-  dumped_session_data=$opt_state_dir/dumped-session-data
-  tmp=$opt_state_dir/tmp
+  llm_chat_dumped_session_option=$opt_state_dir/dumped-session-option
+  llm_chat_dumped_session_data=$opt_state_dir/dumped-session-data
+  llm_chat_tmp=$opt_state_dir/tmp
   llm_chat_hook_input=$opt_state_dir/hook-input
   llm_chat_task_dir=$opt_state_dir/tasks
 
@@ -974,11 +974,11 @@ llm_chat_show_conversation() {
     | llmru_dispatch_render_event "$llm_chat_render_event_fifo"
 }
 
-cleanup() {
+llm_chat_cleanup() {
   trap '' EXIT QUIT TERM
-  if [ -n "$rm_dir_on_exit" ]; then
+  if [ -n "$llm_chat_rm_dir_on_exit" ]; then
     [ -e "$llm_chat_task_dir" ] && llmct_kill_all_tasks
-    rm -rf -- "$rm_dir_on_exit"
+    rm -rf -- "$llm_chat_rm_dir_on_exit"
   fi
 
   if [ "$1" ]; then
@@ -987,25 +987,25 @@ cleanup() {
   fi
 }
 
-rm_dir_on_exit=
+llm_chat_rm_dir_on_exit=
 if [ -z "$opt_state_dir" ]; then
-  create_state_dir || exit
-  rm_dir_on_exit=$opt_state_dir
+  llm_chat_create_state_dir || exit
+  llm_chat_rm_dir_on_exit=$opt_state_dir
 else
   mkdir -p -- "$opt_state_dir" || exit
 fi
 
-set_session_vars
+llm_chat_set_session_vars
 
-trap 'cleanup' EXIT
-trap 'cleanup QUIT' QUIT
-trap 'cleanup TERM' TERM
+trap 'llm_chat_cleanup' EXIT
+trap 'llm_chat_cleanup QUIT' QUIT
+trap 'llm_chat_cleanup TERM' TERM
 trap '' INT
 
 if [ -n "$opt_session" ] && [ -e "$opt_session" ]; then
-  state_init_from_session || exit
+  llm_chat_state_init_from_session || exit
 else
-  state_init
+  llm_chat_state_init
 fi
 
 llm_chat_update_vars
@@ -1021,9 +1021,9 @@ if [ -n "$opt_show_conversation_on_startup" ]; then
   llm_chat_show_conversation "$start_index" "$end_index"
 fi
 
-pending_input=
+llm_chat_pending_input=
 for cmdline_input; do
-  pending_input=$pending_input$cmdline_input$'\n'
+  llm_chat_pending_input=$llm_chat_pending_input$cmdline_input$'\n'
 done
 
 [ -n "$opt_command_before_repl" ] && command eval " $opt_command_before_repl"
@@ -1033,10 +1033,10 @@ llm_chat_state=read-loop
 llm_chat_next_state=read-loop
 llm_chat_prev_state=end
 while :; do
-  run_hooks "builtin.state.$llm_chat_state.enter"
+  llm_chat_run_hooks "builtin.state.$llm_chat_state.enter"
   case $llm_chat_state in
     read-loop)
-      read_loop
+      llm_chat_read_loop
 
       if [ -z "$llm_chat_options_ok" ]; then
         if [ "$llm_chat_next_state" != end ] && [ "$llm_chat_next_state" != read-loop ]; then
@@ -1045,7 +1045,7 @@ while :; do
       fi
       ;;
     agent-loop-api-call-prepare)
-      if ! check_file_id; then
+      if ! llm_chat_check_file_id; then
         printf "%s\n" "some file ids expired and failed to retrieve a new one" >&2
         llm_chat_next_state=agent-loop-failure
       else
@@ -1058,7 +1058,7 @@ while :; do
       fi
       ;;
     agent-loop-api-call)
-      call_api
+      llm_chat_call_api
       exitcode=$?
       case $exitcode in
         0)
@@ -1075,12 +1075,12 @@ while :; do
                 llm_chat_next_state=agent-loop-tool-call
                 ;;
               *)
-                i18n -n llm-scripts 'response incomplete: $1' "$incomplete_reason" >&2
+                command i18n -n llm-scripts 'response incomplete: $1' "$incomplete_reason" >&2
                 llm_chat_next_state=agent-loop-failure
                 ;;
             esac
           else
-            i18n -n llm-scripts 'response incomplete but no reason given' >&2
+            command i18n -n llm-scripts 'response incomplete but no reason given' >&2
             llm_chat_next_state=agent-loop-failure
           fi
           ;;
@@ -1094,7 +1094,7 @@ while :; do
       esac
       ;;
     agent-loop-tool-call)
-      call_tool
+      llm_chat_call_tool
       exitcode=$?
       case $exitcode in
         0|4)
@@ -1104,7 +1104,7 @@ while :; do
           llm_chat_next_state=agent-loop-interrupted
           ;;
         *)
-          i18n -n llm-scripts 'failed to handle tool call' >&2
+          command i18n -n llm-scripts 'failed to handle tool call' >&2
           llm_chat_next_state=agent-loop-failure
           ;;
       esac
@@ -1126,17 +1126,17 @@ while :; do
       llm_chat_last_status=interrupted
       llm_chat_next_state=agent-loop-end
 
-      i18n -n llm-scripts 'interrupted' >&2
+      command i18n -n llm-scripts 'interrupted' >&2
 
       should_commit=1
       case $llm_chat_prev_state in
         agent-loop-api-call)
-          call_tool -I
+          llm_chat_call_tool -I
           exitcode=$?
           case $exitcode in
             0|4|5) ;;
             *)
-              i18n -n llm-scripts 'failed to handle tool call' >&2
+              command i18n -n llm-scripts 'failed to handle tool call' >&2
               llm_chat_next_state=agent-loop-failure
               should_commit=
               ;;
@@ -1149,18 +1149,18 @@ while :; do
       ;;
     end)
       if [ -n "$opt_session_writeback" ]; then
-        save_session "@save"
+        llm_chat_save_session "@save"
       fi
       break
       ;;
     *)
-      i18n -n llm-scripts 'unknown state: $1' "$llm_chat_state" >&2
+      command i18n -n llm-scripts 'unknown state: $1' "$llm_chat_state" >&2
       llm_chat_next_state=read-loop
       ;;
   esac
-  run_hooks "builtin.state.$llm_chat_state.leave"
+  llm_chat_run_hooks "builtin.state.$llm_chat_state.leave"
   llm_chat_prev_state=$llm_chat_state
   llm_chat_state=$llm_chat_next_state
 done
 
-run_hooks "builtin.state.end.leave"
+llm_chat_run_hooks "builtin.state.end.leave"
