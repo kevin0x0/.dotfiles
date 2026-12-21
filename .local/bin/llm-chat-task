@@ -374,6 +374,18 @@ llmct_kill_task() {
     return
   fi
 
+  if ! llmct_status=$(llmct_get_status_nolock "$llmct_task_id"); then
+    rm -rf -- "$llmct_taskdir/$llmct_task_id"
+    return
+  fi
+
+  case $llmct_status in
+    exited*|'not started')
+      rm -rf -- "$llmct_taskdir/$llmct_task_id"
+      return
+      ;;
+  esac
+
   llmct_pgid_file=$llmct_taskdir/$llmct_task_id/pgid
   llmct_pgid=$(cat -- "$llmct_pgid_file")
 
