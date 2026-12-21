@@ -205,15 +205,25 @@ llmct_get_task_tmpdir() {
   llmct_export_tmpdir "$1"
 }
 
+llmct_init_task() {
+  printf "%s\n" "$2" >"$llmct_taskdir/$1/description"
+  llmct_update_status "$1" 'starting' || return 1
+}
+
 # can be run concurrently
 llmct_prepare_task() {
-  llmct_task_description=$1
-
   [ -n "$llmct_task_management_available" ] || return 2
 
   llmct_task_id=$(llmct_get_task_id) || return 1
-  printf "%s\n" "$llmct_task_description" >"$llmct_taskdir/$llmct_task_id/description"
-  llmct_update_status "$llmct_task_id" 'starting' || return 1
+  llmct_init_task "$llmct_task_id" "$1"
+}
+
+llmct_reuse_task() {
+  [ -n "$1" ] || return 1
+  llmct_task_exited "$1" || return 1
+
+  rm -rf -- "$llmct_taskdir/$1"/*
+  llmct_init_task "$1" "$2"
 }
 
 llmct_run_task() {

@@ -13,6 +13,10 @@
       llmct_prepare_task "$@"
       printf "%s\n" "$llmct_task_id"
       ;;
+    reuse)
+      shift
+      llmct_reuse_task "$@"
+      ;;
     run)
       shift
       llmct_run_task "$@"
