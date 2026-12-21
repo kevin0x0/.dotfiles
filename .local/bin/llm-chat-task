@@ -228,7 +228,10 @@ llmct_prepare_task() {
   [ -n "$llmct_task_management_available" ] || return 2
 
   llmct_task_id=$(llmct_get_task_id) || return 1
-  llmct_init_task "$llmct_task_id" "$1"
+  llmct_init_task "$llmct_task_id" "$1" || {
+    rm -rf -- "$llmct_taskdir/$llmct_task_id"
+    return 1
+  }
 }
 
 llmct_reuse_task() {
