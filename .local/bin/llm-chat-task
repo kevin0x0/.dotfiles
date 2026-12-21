@@ -67,6 +67,10 @@ llmct_unlock() {
   rm -rf -- "$llmct_taskdir/$1/lock"
 }
 
+llmct_is_locked() {
+  [ -e "$llmct_taskdir/$1/lock" ]
+}
+
 llmct_update_status_nolock() {
   llmct_status_file=$llmct_taskdir/$1/status
   printf "%s\n" "$2" >"$llmct_status_file"
@@ -217,10 +221,8 @@ llmct_lock_if_not_in_use() {
 }
 
 llmct_init_task() {
-  llmct_lock_if_not_in_use "$1" || return 1
   printf "%s\n" "$2" >"$llmct_taskdir/$1/description"
-  llmct_update_status_nolock "$1" 'starting' || { llmct_unlock "$1"; return 1; }
-  llmct_unlock "$1"
+  llmct_update_status_nolock "$1" 'starting' || return 1
 }
 
 # can be run concurrently
@@ -228,6 +230,7 @@ llmct_prepare_task() {
   [ -n "$llmct_task_management_available" ] || return 2
 
   llmct_task_id=$(llmct_get_task_id) || return 1
+  llmct_lock_if_not_in_use "$llmct_task_id" || return 1
   llmct_init_task "$llmct_task_id" "$1" || {
     rm -rf -- "$llmct_taskdir/$llmct_task_id"
     return 1
@@ -238,16 +241,12 @@ llmct_prepare_task() {
 llmct_run_task() {
   llmct_task_id=$1; shift
 
-  llmct_lock_if_not_in_use "$llmct_task_id" || return 1
+  llmct_spawn_procgroup "$llmct_task_id" "$@" || return 1
 
-  llmct_spawn_procgroup "$llmct_task_id" "$@" \
-    || { llmct_unlock "$llmct_task_id"; return 1; }
-
-  [ -f "$llmct_taskdir/$llmct_task_id/pid" ] \
-    || { llmct_unlock "$llmct_task_id"; return 1; }
+  [ -f "$llmct_taskdir/$llmct_task_id/pid" ] || return 1
   llmct_pid=$(cat -- "$llmct_taskdir/$llmct_task_id/pid")
   llmct_pgid=$(ps -o pgid= -p "$llmct_pid" | tr -Cd '0123456789') || llmct_pgid=
-  [ -n "$llmct_pgid" ] || { llmct_unlock "$llmct_task_id"; return 1; }
+  [ -n "$llmct_pgid" ] || return 1
   printf "%s\n" "$llmct_pgid" >"$llmct_taskdir/$llmct_task_id/pgid"
 
   : >"$llmct_taskdir/$llmct_task_id/task-in-use"
@@ -257,7 +256,11 @@ llmct_run_task() {
 llmct_abort_task() {
   [ -n "$1" ] || return 1
   [ -d "$llmct_taskdir/$1" ] || return 0
-  llmct_lock_if_not_in_use "$1" || return 1
+
+  llmct_is_locked "$1" \
+    && ! llmct_task_is_in_use "$1" \
+    || return 1
+
   rm -rf -- "$llmct_taskdir/$1"
 }
 
@@ -265,7 +268,11 @@ llmct_abort_task() {
 llmct_create_task() {
   llmct_prepare_task "$1" || return
   shift
-  llmct_run_task "$llmct_task_id" "$@"
+  llmct_this_task_id=$llmct_task_id
+  llmct_run_task "$llmct_this_task_id" "$@" || {
+    llmct_abort_task "$llmct_this_task_id"
+    return 1
+  }
 }
 
 llmct_register_callback() {
