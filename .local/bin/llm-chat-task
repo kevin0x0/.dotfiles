@@ -205,9 +205,22 @@ llmct_get_task_tmpdir() {
   llmct_export_tmpdir "$1"
 }
 
+llmct_task_is_in_use() {
+  [ -f "$llmct_taskdir/$1/task-in-use" ]
+}
+
+llmct_lock_if_not_in_use() {
+  [ -n "$1" ] || return 1
+  llmct_lock "$1" || return 1
+  llmct_task_is_in_use "$1" && { llmct_unlock "$1"; return 1; }
+  return 0
+}
+
 llmct_init_task() {
+  llmct_lock_if_not_in_use "$1" || return 1
   printf "%s\n" "$2" >"$llmct_taskdir/$1/description"
-  llmct_update_status "$1" 'starting' || return 1
+  llmct_update_status_nolock "$1" 'starting' || { llmct_unlock "$1"; return 1; }
+  llmct_unlock "$1"
 }
 
 # can be run concurrently
@@ -226,37 +239,30 @@ llmct_reuse_task() {
   llmct_init_task "$1" "$2"
 }
 
-llmct_task_is_in_use() {
-  [ -f "$llmct_taskdir/$1/task-in-use" ]
-}
-
+# can be run concurrently
 llmct_run_task() {
   llmct_task_id=$1; shift
 
-  llmct_spawn_procgroup "$llmct_task_id" "$@" || return 1
+  llmct_lock_if_not_in_use "$llmct_task_id" || return 1
 
-  [ -f "$llmct_taskdir/$llmct_task_id/pid" ] || return 1
+  llmct_spawn_procgroup "$llmct_task_id" "$@" \
+    || { llmct_unlock "$llmct_task_id"; return 1; }
+
+  [ -f "$llmct_taskdir/$llmct_task_id/pid" ] \
+    || { llmct_unlock "$llmct_task_id"; return 1; }
   llmct_pid=$(cat -- "$llmct_taskdir/$llmct_task_id/pid")
   llmct_pgid=$(ps -o pgid= -p "$llmct_pid" | tr -Cd '0123456789') || llmct_pgid=
+  [ -n "$llmct_pgid" ] || { llmct_unlock "$llmct_task_id"; return 1; }
+  printf "%s\n" "$llmct_pgid" >"$llmct_taskdir/$llmct_task_id/pgid"
 
-  llmct_status=$(llmct_get_status "$llmct_task_id") || return 1
-  llmct_pgid_file="$llmct_taskdir/$llmct_task_id/pgid"
-  case $llmct_status in
-    exited*|'not started')
-      printf "unknown\n" >"$llmct_pgid_file"
-      ;;
-    *)
-      [ -n "$llmct_pgid" ] || return 1
-      printf "%s\n" "$llmct_pgid" >"$llmct_pgid_file"
-      ;;
-  esac
   : >"$llmct_taskdir/$llmct_task_id/task-in-use"
+  llmct_unlock "$llmct_task_id"
 }
 
 llmct_abort_task() {
   [ -n "$1" ] || return 1
   [ -d "$llmct_taskdir/$1" ] || return 0
-  llmct_task_is_in_use "$1" && return 1
+  llmct_lock_if_not_in_use "$1" || return 1
   rm -rf -- "$llmct_taskdir/$1"
 }
 
@@ -298,9 +304,6 @@ llmct_check_exit_abnormally() {
     [ -f "$llmct_taskdir/$llmct_task_id/pgid" ] || continue
 
     llmct_task_pgid=$(cat -- "$llmct_taskdir/$llmct_task_id/pgid")
-    case $llmct_task_pgid in
-      unknown) continue ;; # This is unreachable
-    esac
 
     if ps -o pgid= | tr -Cd '0123456789\n' | grep -qxF "$llmct_task_pgid"; then
       continue
@@ -345,7 +348,7 @@ llmct_wait_until_task_exited() {
 
 llmct_task_exited() {
   if ! llmct_status=$(llmct_get_status "$1"); then
-    return 0
+    return 1
   fi
 
   case $llmct_status in
@@ -371,10 +374,6 @@ llmct_kill_task() {
 
   llmct_pgid_file=$llmct_taskdir/$llmct_task_id/pgid
   llmct_pgid=$(cat -- "$llmct_pgid_file")
-  if [ "$llmct_pgid" = unknown ]; then
-    rm -rf -- "$llmct_taskdir/$llmct_task_id"
-    return
-  fi
 
   kill -s "${llmct_signal:-TERM}" -- -"$llmct_pgid"
   llmct_unlock "$llmct_task_id"
