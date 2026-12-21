@@ -8,6 +8,15 @@
     list)
       llmct_list_task
       ;;
+    prepare)
+      shift
+      llmct_prepare_task "$@"
+      printf "%s\n" "$llmct_task_id"
+      ;;
+    run)
+      shift
+      llmct_run_task "$@"
+      ;;
     create)
       shift
       llmct_create_task "$@"

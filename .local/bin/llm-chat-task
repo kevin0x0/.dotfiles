@@ -105,6 +105,7 @@ llmct_task_exit() {
 }
 
 llmct_export_tmpdir() {
+  [ -n "$1" ] || return 1
   llmct_tmpdir=$llmct_taskdir/$1/tmp
   mkdir -p -- "$llmct_tmpdir"
   [ -n "$2" ] && export llmct_tmpdir
@@ -200,15 +201,23 @@ llmct_spawn_procgroup() {
   return 1
 }
 
+llmct_get_task_tmpdir() {
+  llmct_export_tmpdir "$1"
+}
+
 # can be run concurrently
-llmct_create_task() {
-  llmct_task_description=$1; shift
+llmct_prepare_task() {
+  llmct_task_description=$1
 
   [ -n "$llmct_task_management_available" ] || return 2
 
   llmct_task_id=$(llmct_get_task_id) || return 1
   printf "%s\n" "$llmct_task_description" >"$llmct_taskdir/$llmct_task_id/description"
   llmct_update_status "$llmct_task_id" 'starting' || return 1
+}
+
+llmct_run_task() {
+  llmct_task_id=$1; shift
 
   llmct_spawn_procgroup "$llmct_task_id" "$@" || return 1
 
@@ -227,6 +236,13 @@ llmct_create_task() {
       printf "%s\n" "$llmct_pgid" >"$llmct_pgid_file"
       ;;
   esac
+}
+
+# can be run concurrently
+llmct_create_task() {
+  llmct_prepare_task "$1" || return
+  shift
+  llmct_run_task "$llmct_task_id" "$@"
 }
 
 llmct_register_callback() {
