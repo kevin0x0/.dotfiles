@@ -177,11 +177,11 @@ llmcu_source_configfile_with_args() {
   command . -- "$llmcu_configfile"
 }
 
-llmcu_evaluate_option() {
-  llmcu_raw_optname=${1%%=*}
+llmcu_evaluate_option_name() {
+  llmcu_raw_optname=$2
   llmcu_raw_optname_last_comp=${llmcu_raw_optname##*.}
   llmcu_raw_optname_other_comp=${llmcu_raw_optname%"$llmcu_raw_optname_last_comp"}
-  llmcu_raw_optname_last_comp=$2$llmcu_raw_optname_last_comp
+  llmcu_raw_optname_last_comp=$3$llmcu_raw_optname_last_comp
   llmcu_raw_optname=$llmcu_raw_optname_other_comp$llmcu_raw_optname_last_comp
   llmcu_optname=
   while [ -n "$llmcu_raw_optname" ]; do
@@ -198,6 +198,11 @@ llmcu_evaluate_option() {
     esac
   done
 
+  eval " $1="'$llmcu_optname'
+}
+
+llmcu_evaluate_option() {
+  llmcu_evaluate_option_name llmcu_optname "${1%%=*}" "$2"
   case $1 in
     *=*)
       ;;
