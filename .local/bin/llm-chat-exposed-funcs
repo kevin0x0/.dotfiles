@@ -15,6 +15,10 @@ llm_chat_add_input_content() {
         shell-escape -t $'\n' -- " $llm_chat_input_content_command"
       done
       ;;
+    raw)
+      shift
+      printf "%s\n" "$@"
+      ;;
     *)
       printf "unknown content type: %s\n" "$1" >&2
       return 2
