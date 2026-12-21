@@ -1102,6 +1102,7 @@ while :; do
       exitcode=$?
       case $exitcode in
         0|4)
+          llm_chat_append_pending_input
           [ -s "$llm_chat_pending_items" ] && llm_chat_next_state=agent-loop-api-call-prepare || llm_chat_next_state=agent-loop-success
           ;;
         5)
