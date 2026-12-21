@@ -737,6 +737,7 @@ llm_chat_read_loop() {
 
           llm_chat_dispatch_command "$line"
           llm_chat_last_command_exit=$?
+          llm_chat_append_pending_input
           [ -n "$llm_chat_input_end_action" ] && break
           ;;
       esac
