@@ -20,7 +20,7 @@ llm_chat_add_input_content() {
       return 2
       ;;
   esac
-} >>"$llm_chat_hook_input"
+} >>"$llm_chat_pending_input_file"
 
 llm_chat_commit_input_content() {
   case $1 in
@@ -35,7 +35,7 @@ llm_chat_commit_input_content() {
       return 2
       ;;
   esac
-} >>"$llm_chat_hook_input"
+} >>"$llm_chat_pending_input_file"
 
 llm_chat_conversation_slice() {
   llm-chat-conversation-slice -- "$@"

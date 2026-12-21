@@ -73,7 +73,7 @@ llmcu_opt_fromfd=
 
 . llm-render-utils
 . llm-chat-common
-. llm-chat-hook-funcs
+. llm-chat-exposed-funcs
 . llm-chat-helpers
 . llm-chat-task
 . llm-tool-call-utils
@@ -658,6 +658,16 @@ llm_chat_call_tool() {
   return "$exitcode"
 }
 
+llm_chat_append_pending_input() {
+  [ -s "$llm_chat_pending_input_file" ] || return 0
+  llm_chat_appended_input=
+  while read -r llm_chat_line; do
+    llm_chat_appended_input=$llm_chat_appended_input$llm_chat_line$'\n'
+  done <"$llm_chat_pending_input_file"
+  llm_chat_pending_input=$llm_chat_appended_input$llm_chat_pending_input
+  : >"$llm_chat_pending_input_file"
+}
+
 llm_chat_render_prompter() {
   case $opt_repl_prompt_template in
     *$'\n'*)
@@ -787,14 +797,7 @@ llm_chat_build_env_and_run_hook() {
     command i18n -n llm-scripts 'hook $1 failed' "$llmcc_event/${llmcc_hook_script##*/}"
   fi
 
-  if [ -s "$llm_chat_hook_input" ]; then
-    hook_input=
-    while read -r line; do
-      hook_input=$hook_input$line$'\n'
-    done <"$llm_chat_hook_input"
-    : >"$llm_chat_hook_input"
-    llm_chat_pending_input=$hook_input$llm_chat_pending_input
-  fi
+  llm_chat_append_pending_input
 }
 
 llm_chat_run_hooks() {
@@ -934,7 +937,7 @@ llm_chat_set_session_vars() {
   llm_chat_dumped_session_option=$opt_state_dir/dumped-session-option
   llm_chat_dumped_session_data=$opt_state_dir/dumped-session-data
   llm_chat_tmp=$opt_state_dir/tmp
-  llm_chat_hook_input=$opt_state_dir/hook-input
+  llm_chat_pending_input_file=$opt_state_dir/pending-input
   llm_chat_task_dir=$opt_state_dir/tasks
 
   llmcc_set_public_files_var "$opt_state_dir"
