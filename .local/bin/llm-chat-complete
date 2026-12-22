@@ -1,0 +1,127 @@
+#!/bin/sh
+
+. llm-config-utils
+
+find_in_path() {
+  paths=${PATH:+$PATH:}
+  path=
+
+  while [ -n "$paths" ]; do
+    path=${paths%%:*}
+    paths=${paths#*:}
+
+    path=${path:-.}/$1
+    case $path in
+      /*) ;;
+      *) path=$PWD/$path ;;
+    esac
+    if [ -f "$path" ]; then
+      printf "%s\n" "$path"
+      return
+    fi
+  done
+  printf "/dev/null\n"
+}
+
+print_filedir() {
+  item=${llmcu_config_item%"${llmcu_config_item##*[!/]}"}
+  base="${item#"$llmcu_dir"}"
+  base=${base#"${base%%[!/]*}"}
+  [ -d "$llmcu_config_item" ] && base=$base/
+  printf "%s%s\n" "$1" "$base"
+  return 1
+}
+
+complete_c() {
+  llmcu_match_config_item "$1*" print_filedir "$2" | sort -u
+}
+
+normalise_optname() {
+  awk '{
+    opt_index = match("_" $0, /_opt_/)
+    ns_part = substr($0, 1, opt_index - 1)
+    gsub(/_/, ".", ns_part)
+    opt_part = substr($0, opt_index + 4)
+    gsub(/_/, "-", opt_part)
+    print ns_part opt_part
+  }'
+}
+
+trim() {
+  awk -v opt="$1" 'BEGIN {
+    ndot = gsub(/\./, "", opt)
+  }
+  {
+    match($0, "^([^.]*\\.){" ndot "}[^.]*\\.?")
+    print substr($0, RSTART, RLENGTH)
+  }'
+}
+
+complete_o() {
+  llmcu_evaluate_option_name optname "$1"
+  llmcu_evaluate_option_name optname_with_opt "$1" opt_
+  orig_optname=$1
+
+  set -- \
+    "$(find_in_path llm-chat)" \
+    "$(find_in_path llm-chat-helpers)" \
+    "$(find_in_path llm-render-utils)" \
+    "$(find_in_path llm-tool-utils)" \
+    "$(find_in_path llm-tool-call-utils)"
+
+  awk -- 'match($0, /[[:alnum:]_]*opt_[[:alnum:]_]*/) {print substr($0, RSTART, RLENGTH)}' "$@" \
+    | grep -v '^llm_chat_opt_' \
+    | grep -e "^$optname" -e "^$optname_with_opt" \
+    | normalise_optname \
+    | trim "$orig_optname" \
+    | sed '/^$/d' \
+    | sort -u
+}
+
+opt_print_kind=
+while getopts "k" opt; do
+  case $opt in
+    k)  opt_print_kind=1 ;;
+    \?) exit 2 ;;
+  esac
+done
+shift "$((OPTIND - 1))"
+
+prev=$1
+cur=$2
+
+print_kind() {
+  [ -n "$opt_print_kind" ] && printf "%s\n" "$1"
+}
+
+case $prev in
+  -*c)
+    case $cur in
+      @*)
+        print_kind filedir
+        complete_c "${cur#@}" @
+        ;;
+    esac
+    ;;
+  -*o)
+    case $cur in
+      *'@='*)
+        print_kind filedir
+        complete_c "${cur#*@=}" "${cur%%@=*}@="
+        ;;
+      *=*)
+        ;;
+      *)
+        print_kind option
+        complete_o "$cur"
+        ;;
+    esac
+    ;;
+  *)
+    print_kind short-option
+    llm-chat -o print-options \
+      | tr -d ':' \
+      | sed 's/./-&\'$'\n''/g' \
+      | sed '/^$/d'
+    ;;
+esac
