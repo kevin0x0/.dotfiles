@@ -1,65 +1,33 @@
 
-_comp_cmd_llm_chat_helper_find_bin() {
-  local paths=${PATH:+$PATH:}
-  local path
-
-  while [ -n "$paths" ]; do
-    path=${paths%%:*}
-    paths=${paths#*:}
-
-    path=${path:-.}/$1
-    if [ -f "$path" ]; then
-      printf "%s\n" "$path"
-      return 0
-    fi
-  done
-  return 1
-}
-
 _comp_cmd_llm_chat() {
-  local cur prev
-  _comp_get_words cur prev
+  local cur prev rlcur
+  _comp_get_words -n '@=+.-' cur prev
 
-  case $prev in
-    -*c)
-      case $cur in
-        @*)
-          COMPREPLY=()
-          local path=
-          for path in "${XDG_CONFIG_HOME:-$HOME/.config}/llm-scripts" "${XDG_DATA_HOME:-$HOME/.local/share}/llm-scripts"; do
-            [ -d "$path" ] || continue
-            _comp_compgen -aP @ -C "$path" -- filedir
-          done
+  local prefix="$cur"
+  while [ -n "$prefix" ] && [[ "$COMP_WORDBREAKS" != *"${prefix: -1}"* ]]; do
+    prefix=${prefix%?}
+  done
 
-          local paths=${XDG_DATA_DIRS:-/usr/local/share/:/usr/share/}
-          paths=${paths:+$paths:}
-          while [ -n "$paths" ]; do
-            path=${paths%%:*}
-            paths=${paths#*:}
+  mapfile -t COMPREPLY < <(llm-chat-complete -k -- "$prev" "$cur" 2>/dev/null)
 
-            path=${path:-.}/llm-scripts
-            [ -d "$path" ] || continue
-            _comp_compgen -aP @ -C "$path" -- filedir
-          done
-          ;;
-        *)
-          _comp_compgen -- filedir
-          ;;
-      esac
+  local kind="${COMPREPLY[0]}" 
+  case $kind in
+    filedir) compopt -o filenames ;;
+  esac
+
+  COMPREPLY=("${COMPREPLY[@]:1}")
+  COMPREPLY=("${COMPREPLY[@]#"$prefix"}")
+
+  case $kind in
+    filedir)
+      if [ "${#COMPREPLY[@]}" -eq 1 ] && [[ "${COMPREPLY[0]}" != */ ]]; then
+        compopt +o nospace
+      else
+        compopt -o nospace
+      fi
       ;;
-    -*o)
-      local script
-      local path
-      for script in llm-chat llm-chat-helpers; do
-        path="$(_comp_cmd_llm_chat_helper_find_bin "$script")" || continue
-        _comp_compgen -a -- split -F $'\n' -- "$(sed -n -- '/opt_/{s/^.*opt_\([[:alnum:]_]*\).*$/\1/; s/_/-/g; p;}' "$path" | sort -u)"
-      done
-      compopt -o nospace
-      ;;
-    *)
-      local options=$(llm-chat -o print-options | tr -d ':')
-      options=${options//?/-& }
-      _comp_compgen -- split -F ' ' -- "$options"
+    option)
+        compopt -o nospace
       ;;
   esac
 }
