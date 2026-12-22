@@ -14,17 +14,23 @@ done
 shift "$((OPTIND - 1))"
 
 term=
-for candidate in "xdg-terminal-exec" "foot" "konsole" "nxterm" "color-xterm" \
-  "rxvt" "dtterm" "xterm"; do
+
+
+for candidate in foot alacritty kitty ghostty wezterm gnome-terminal ptyxis \
+  konsole xfce4-terminal terminator urxvt nxterm color-xterm rxvt dtterm \
+  xterm xdg-terminal-exec; do
   command -v "$candidate" >/dev/null 2>&1 && { term=$candidate; break; }
 done
 
 case $term in
-  xdg-terminal-exec|foot)
+  xdg-terminal-exec|foot|kitty|gnome-terminal|ptyxis)
     exec "$term" -- "$@"
     ;;
-  nxterm|color-xterm|rxvt|dtterm|xterm|konsole)
+  nxterm|color-xterm|rxvt|urxvt|dtterm|xterm|konsole|alacritty|ghostty|xfce4-terminal|terminator)
     exec "$term" -e "$@"
+    ;;
+  wezterm)
+    exec "$term" start -- "$@"
     ;;
 esac
 
