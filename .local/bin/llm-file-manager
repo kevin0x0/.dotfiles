@@ -23,7 +23,7 @@ opt_nul_terminated=
 llm_scriptname=llm-file-manager
 [ -f "$llmcu_configdir/file-manager-config" ] && . -- "$llmcu_configdir/file-manager-config"
 
-while getopts "c:u:E:k:K:a:p:fFNaCUlmdtn" opt; do
+while getopts "c:u:E:k:K:a:p:fFNACUlmdtn" opt; do
   case $opt in
     c)
       llmcu_source_configfile "$OPTARG"
@@ -55,7 +55,7 @@ while getopts "c:u:E:k:K:a:p:fFNaCUlmdtn" opt; do
     N)
       llmcu_set_boolean_option llmcu_opt_trim_newline
       ;;
-    a)
+    A)
       llmcu_set_boolean_option opt_all
       ;;
     C)
