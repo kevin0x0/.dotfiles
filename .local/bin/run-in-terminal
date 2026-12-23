@@ -35,4 +35,4 @@ case $term in
 esac
 
 printf "no recognized terminal available\n" >&2
-exit 1
+exit 3
