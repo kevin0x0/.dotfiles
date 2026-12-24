@@ -75,5 +75,5 @@ else
     printf "task_id: %s\n" "$task_id"
   fi | llm-make-mcontent -t
 
-  llm_chat_add_input_command "@task waitall"
+  llm_chat_add_input_command "@task waitany"
 fi
