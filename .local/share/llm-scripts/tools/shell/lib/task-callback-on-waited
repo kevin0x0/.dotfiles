@@ -9,4 +9,7 @@ printf "The background shell (%s) finished\n" "$llmct_task_id"
   printf "%s\n" '```'
 } | llm_chat_add_hidden_text_message
 
-llm_chat_add_input_command @go
+# Avoid piling up @go commands when several tasks finish in a row.
+if [ "$(llm_chat_tail_pending_input 1)" != "@go" ]; then
+  llm_chat_add_input_command @go
+fi

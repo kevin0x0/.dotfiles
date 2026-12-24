@@ -44,8 +44,19 @@
     killall)
       llmct_kill_all_tasks
       ;;
-    wait)
-      shift
+    wait|waitall)
+      if [ "$1" = waitall ]; then
+        set --
+        while IFS= read -r id; do
+          [ -n "$id" ] && set -- "$@" "$id"
+        done <<EOF
+$(llmct_list_task_id)
+EOF
+      else
+        shift
+      fi
+      [ "$#" -eq 0 ] && exit 0
+
       printf "waiting for"
       printf " %s" "$@"
       printf "\nctrl+C to cancel\n"
