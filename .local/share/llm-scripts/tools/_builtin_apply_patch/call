@@ -4,7 +4,8 @@ output=$llmtc_tmpdir/output
 jq -jf -- "$llmtc_tooldir/lib/assemble.jq" <"$llmtc_tool_input" \
   | {
       statedir=${llmtc_chat_session_available:+$llm_chat_opt_state_dir}
-      llm-v4a-patch -1 "$statedir"
+      no_tty=${llmtc_chat_session_available:+$llm_chat_opt_no_tty}
+      llm-v4a-patch -1 "$statedir" "$no_tty"
     } >"$output"
 
 if [ "$?" -eq 0 ]; then

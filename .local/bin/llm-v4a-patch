@@ -5,6 +5,7 @@ llmcc_set_public_files_var "$2"
 llmcc_tool_source_config "apply_patch"
 
 initial_line_number=$1
+no_tty=$3
 
 set --
 [ -n "$opt_allowed_dir" ] && set -- "$@" "$opt_allowed_dir"
@@ -20,4 +21,4 @@ set -- -- "$@"
 [ -n "$opt_base_dir" ] && set -- -d "$opt_base_dir" "$@"
 [ -n "$opt_reject" ] && set -- -r "$@"
 
-exec v4a-patch -n "$initial_line_number" "$@"
+exec v4a-patch "-${no_tty:+t}n" "$initial_line_number" "$@"

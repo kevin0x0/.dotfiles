@@ -1,10 +1,14 @@
 #!/bin/sh
 
 opt_reject=
-while getopts "r" opt; do
+opt_no_tty=
+while getopts "rt" opt; do
   case $opt in
     r)
       opt_reject=1
+      ;;
+    t)
+      opt_no_tty=1
       ;;
     \?)
       exit 2
@@ -130,7 +134,7 @@ is_allowed() {
     *)
       sed 's/^ /+/' <"$current_operation"
       ;;
-  esac | tty-approval -p 'cat -u' -P "$color_output" -h "$header" >/dev/null 2>&1
+  esac | tty-approval "-${opt_no_tty:+t}p" 'cat -u' -P "$color_output" -h "$header" >/dev/null 2>&1
 }
 
 exitcode=0
