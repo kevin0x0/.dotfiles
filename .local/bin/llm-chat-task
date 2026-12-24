@@ -337,8 +337,8 @@ llmct_wait_until_task_exited() {
       llmct_detection_count=$((llmct_detection_count + 1))
 
       if [ "$llmct_detection_count" -gt 500000 ]; then
-        llmct_check_exit_abnormally "$@" || return 1
-        return 0
+        llmct_check_exit_abnormally "$@"
+        return 1
       fi
 
       [ "$((llmct_detection_count % 50000))" -eq 0 ] && sleep 5
