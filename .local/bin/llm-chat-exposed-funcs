@@ -41,6 +41,10 @@ llm_chat_add_input_command() {
   printf "%s\n" "$@"
 } >>"$llm_chat_pending_input_file"
 
+llm_chat_tail_pending_input() {
+  tail -n "$1"
+} <"$llm_chat_pending_input_file"
+
 llm_chat_conversation_slice() {
   llm-chat-conversation-slice -- "$@"
 }
