@@ -22,9 +22,7 @@ llmtu_eval_string() {
 }
 
 llmtu_approval() {
-  if [ -n "$llmtc_chat_session_available" ]; then
-    llmcc_source_component_config tool-approval
-  else
+  if [ -z "$llmtc_chat_session_available" ]; then
     llm_chat_opt_state_dir=
     llm_chat_opt_no_tty=
   fi
