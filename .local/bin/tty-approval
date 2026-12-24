@@ -7,9 +7,11 @@ opt_summary_command=
 opt_header=
 opt_color='31;1'
 opt_command_input=
+opt_spawn_terminal=
+opt_spawn_term_tmpdir=
 opt_fake_input=
-opt_need_reasion=
-while getopts "r:p:P:s:h:c:i:FR" opt; do
+opt_need_reason=
+while getopts "r:p:P:s:h:c:i:T:tFR" opt; do
   case $opt in
     r)  opt_reply=$OPTARG ;;
     p)  opt_preview_command=$OPTARG ;;
@@ -18,8 +20,10 @@ while getopts "r:p:P:s:h:c:i:FR" opt; do
     h)  opt_header=$OPTARG ;;
     c)  opt_color=$OPTARG ;;
     i)  opt_command_input=$OPTARG ;;
+    T)  opt_spawn_term_tmpdir=$OPTARG ;;
+    t)  opt_spawn_terminal=1 ;;
     F)  opt_fake_input=1 ;;
-    R)  opt_need_reasion=1 ;;
+    R)  opt_need_reason=1 ;;
     \?) exit 2 ;;
   esac
 done
@@ -30,18 +34,58 @@ if [ "$opt_colored_preview_command" = - ]; then
   opt_colored_preview_command=$opt_preview_command
 fi
 
-cleanup() {
-  [ -n "$tmpdir" ] && rm -rf -- "$tmpdir"
-}
-trap 'cleanup' EXIT
-trap '[ -n "$opt_need_reasion" ] && printf "rejected due to signal\n"; exit 1' INT TERM QUIT
-tmpdir=$(tmpfile -d) || exit 5
+[ -n "$opt_spawn_term_tmpdir" ] && opt_spawn_terminal=
+
+if [ -n "$opt_spawn_term_tmpdir" ]; then
+  tmpdir=$opt_spawn_term_tmpdir
+else
+  cleanup() {
+    [ -n "$tmpdir" ] && rm -rf -- "$tmpdir"
+  }
+  trap 'cleanup' EXIT
+  trap '[ -n "$opt_need_reason" ] && printf "rejected due to signal\n"; exit 1' INT TERM QUIT
+  tmpdir=$(tmpfile -d) || exit 5
+fi
+
 command_input=$tmpdir/input
 fake_input=$tmpdir/fake-input
+spawn_term_stdout=$tmpdir/stdout
+spawn_term_exitcode=$tmpdir/exitcode
+spawn_term_done=$tmpdir/done
 
-if [ -z "$opt_command_input" ]; then
-  cat >"$command_input" || exit 5
-  opt_command_input=$command_input
+if [ -n "$opt_spawn_term_tmpdir" ]; then
+  trap ': >"$spawn_term_done"' EXIT
+  trap '[ -n "$opt_need_reason" ] && \
+    printf "rejected due to signal\n" >"$spawn_term_stdout"; echo 1 >"$spawn_term_exitcode"; exit 0' INT TERM QUIT
+fi
+
+if [ -n "$opt_spawn_term_tmpdir" ]; then
+  if [ -z "$opt_command_input" ]; then
+    opt_command_input=$command_input
+  fi
+else
+  if [ -z "$opt_command_input" ]; then
+    cat >"$command_input" || exit 5
+    opt_command_input=$command_input
+  fi
+fi
+
+if [ -n "$opt_spawn_terminal" ]; then
+  if run-in-terminal -- tty-approval -T "$tmpdir" "$@" >/dev/null 2>&1; then
+    # Some terminal emulator may run the task asynchronously and return
+    # immediately, wait until the $spawn_term_done file being created.
+    count=0
+    while [ ! -e "$spawn_term_done" ]; do
+      count=$((count + 1))
+      [ "$((count % 100))" -eq 0 ] && sleep 2
+    done
+
+    [ -e "$spawn_term_stdout" ] && cat -- "$spawn_term_stdout"
+    exit "$(cat -- "$spawn_term_exitcode")" || exit 5
+  else
+    [ -n "$opt_need_reason" ] && printf "failed to spawn a terminal to ask for approval\n"
+    exit 1
+  fi
 fi
 
 # Probe whether the controlling terminal is available.  The stderr
@@ -115,7 +159,7 @@ while :; do
       ;;
     [nN])
       exitcode=1
-      if [ -n "$opt_need_reasion" ]; then
+      if [ -n "$opt_need_reason" ]; then
         if [ -n "$have_tty" ]; then
           tty_printf "${opt_color}Enter your reason(one line):\033[0m\n"
           IFS= read -r reason </dev/tty
@@ -150,10 +194,20 @@ while :; do
   esac
 done
 
+if [ -n "$opt_spawn_term_tmpdir" ]; then
+  exec >"$spawn_term_stdout"
+fi
+
 case $exitcode in
   0) ;;
-  1) [ -n "$opt_need_reasion" ] && printf "%s\n" "$reason" ;;
+  1) [ -n "$opt_need_reason" ] && printf "%s\n" "$reason" ;;
   3) cat -- "$fake_input" ;;
   *) ;;
 esac
-exit "$exitcode"
+
+if [ -n "$opt_spawn_term_tmpdir" ]; then
+  printf "%s\n" "$exitcode" >"$spawn_term_exitcode"
+  exit 0
+else
+  exit "$exitcode"
+fi
