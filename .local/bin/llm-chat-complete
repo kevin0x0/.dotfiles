@@ -118,10 +118,14 @@ case $prev in
     esac
     ;;
   *)
-    print_kind short-option
-    llm-chat -o print-options \
-      | tr -d ':' \
-      | sed 's/./-&\'$'\n''/g' \
-      | sed '/^$/d'
+    case $cur in
+      -*)
+        print_kind short-option
+        llm-chat -o print-options \
+          | tr -d ':' \
+          | sed 's/./'"$cur"'&\'$'\n''/g' \
+          | sed '/^$/d'
+        ;;
+    esac
     ;;
 esac
