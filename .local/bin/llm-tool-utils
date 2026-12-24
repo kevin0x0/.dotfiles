@@ -26,6 +26,7 @@ llmtu_approval() {
     llmcc_source_component_config tool-approval
   else
     llm_chat_opt_state_dir=
+    llm_chat_opt_no_tty=
   fi
 
   llmtu_on_approval() {
@@ -82,7 +83,7 @@ llmtu_approval() {
   [ -f "$llmtc_tooldir/tool-approval/on-fake-input" ] && llmtu_fake_input=1
 
   tty-approval \
-    "-${llmtu_fake_input:+F}R" \
+    "-${llmtu_fake_input:+F}${llm_chat_opt_no_tty:+t}R" \
     -p "$llmtu_preview_command" \
     -P "$llmtu_colored_preview_command" \
     -s "$llmtu_summary_command" \
