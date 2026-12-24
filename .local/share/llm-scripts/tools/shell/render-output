@@ -40,13 +40,15 @@ include "renderer-dispatch";
       {rejected:.[1:] | map(ltrimstr($line_prefix)) | join("\n")}
     elif .[0] == "error:" then
       {error:.[1:] | map(ltrimstr($line_prefix)) | join("\n")}
+    elif .[0] | startswith("task_id: ") then
+      {task_id:.[0][index(": ") + 2:]}
     else
       {}
     end
   end as $value |
     prepare_rendering,
     (
-      "error", "stdout", "stderr", "rejected" | . as $field | $value[.] |
+      "error", "stdout", "stderr", "rejected", "task_id" | . as $field | $value[.] |
       select(. != null and .!= "") | print_strings, " | ", render($field)
     )
 '

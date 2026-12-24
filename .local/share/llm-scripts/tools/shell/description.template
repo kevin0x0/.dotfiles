@@ -67,8 +67,9 @@ be read when the argument itself is malformed.
 
 Set the `background` argument to true to run the script asynchronously
 instead of waiting for it to finish. The tool then returns immediately
-with `{"task_id": <string>}` naming the background task, and the script
-keeps running in the current chat session.
+with the task id naming the background task, as `task_id: <string>` in
+the text format or `{"task_id": <string>}` in the JSON format, and the
+script keeps running in the current chat session.
 
 When the script finishes, the harness automatically notifies you and
 sends the script's output back to the model as a new message, in the

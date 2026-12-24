@@ -69,8 +69,11 @@ else
     '>"$llmct_tmpdir/output" <"$llmct_tmpdir/input";' \
     || task_error "$task_id" "failed to run asynchronous shell command"
 
-  jq -nc --arg task_id "$task_id" '{$task_id}' \
-    | llm-make-mcontent -t
+  if [ -n "$llmtu_output_json" ]; then
+    jq -nc --arg task_id "$task_id" '{$task_id}'
+  else
+    printf "task_id: %s\n" "$task_id"
+  fi | llm-make-mcontent -t
 
   llm_chat_add_input_content raw "@task wait $(shell-escape -- "$task_id")"
 fi
