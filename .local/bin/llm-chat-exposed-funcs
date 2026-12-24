@@ -15,10 +15,6 @@ llm_chat_add_input_content() {
         shell-escape -t $'\n' -- " $llm_chat_input_content_command"
       done
       ;;
-    raw)
-      shift
-      printf "%s\n" "$@"
-      ;;
     *)
       printf "unknown content type: %s\n" "$1" >&2
       return 2
@@ -39,6 +35,10 @@ llm_chat_commit_input_content() {
       return 2
       ;;
   esac
+} >>"$llm_chat_pending_input_file"
+
+llm_chat_add_input_command() {
+  printf "%s\n" "$@"
 } >>"$llm_chat_pending_input_file"
 
 llm_chat_conversation_slice() {
