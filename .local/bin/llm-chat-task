@@ -357,6 +357,24 @@ llmct_wait_until_task_exited() {
   return 0
 }
 
+llmct_wait_until_any_task_exited() {
+  [ "$#" -eq 0 ] && return 0
+  llmct_detection_count=0
+  while [ "$llmct_detection_count" -le 500000 ]; do
+    for llmct_task_id; do
+      if [ -e "$llmct_taskdir/$llmct_task_id/exited" ]; then
+        llmct_wait_until_task_exited "$llmct_task_id"
+        return
+      fi
+
+      llmct_detection_count=$((llmct_detection_count + 1))
+      [ "$((llmct_detection_count % 50000))" -eq 0 ] && sleep 5
+    done
+  done
+
+  llmct_check_exit_abnormally "$@"
+}
+
 llmct_task_exited() {
   if ! llmct_status=$(llmct_get_status "$1"); then
     return 1
@@ -434,6 +452,17 @@ llmct_wait_task() (
   done
 
   while ! llmct_wait_until_task_exited "$@"; do
+    continue
+  done
+)
+
+llmct_wait_any_task() (
+  trap - INT
+  for llmct_task_id; do
+    [ -d "$llmct_taskdir/$llmct_task_id" ] || return 2
+  done
+
+  while ! llmct_wait_until_any_task_exited "$@"; do
     continue
   done
 )
