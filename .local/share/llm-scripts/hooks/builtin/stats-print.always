@@ -5,7 +5,7 @@ llmcc_hook_get_shared_state_dir SD builtin.stats || return
 stats_vars=$SD/stats-vars
 llmcc_hook_undump_vars "$stats_vars" || return
 
-llmcc_hook_source_runtime_config stats-print
+llmcc_hook_source_config builtin.stats-print
 
 if [ -z "$acc_input" ]; then
   return 0
