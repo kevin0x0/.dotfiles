@@ -45,4 +45,5 @@ esac
 tmpdir=$(tmpfile -d) || exit
 trap 'rm -rf -- "$tmpdir"' EXIT
 mkfifo "$tmpdir/fifo" || exit
+llmru_init "$tmpdir/render-state"
 llmru_dispatch_render_event "$tmpdir/fifo"

@@ -1027,6 +1027,7 @@ llm_chat_set_session_vars() {
   llmcc_set_public_files_var "$opt_state_dir"
   llmtc_init "$opt_state_dir/tool-call-state" 1
   llmct_init "$llm_chat_task_dir"
+  llmru_init "$opt_state_dir/render-state"
   # Symbols exposed to hooks
   llm_chat_volatile_fileids=$llmcc_volatile_fileids
   llm_chat_persistent_fileids=$llmcc_persistent_fileids

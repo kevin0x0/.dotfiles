@@ -6,6 +6,21 @@ llmru_opt_color_ansi=
 llmru_opt_tool_output_lines=
 llmru_opt_state_dir=
 
+llmru_statedir=
+llmru_renderer_statedir=
+
+llmru_init() {
+  llmru_statedir=$1
+  llmru_renderer_statedir=$llmru_statedir/renderer-tmp
+}
+
+llmru_get_renderer_statedir() {
+  [ -e "$llmru_renderer_statedir/$2" ] \
+    || mkdir -p -- "$llmru_renderer_statedir/$2" \
+    || return
+  command eval " $1="'$llmru_renderer_statedir/$2' || return
+}
+
 llmru_ansi_escape() {
   [ -n "$llmru_opt_color_ansi" ] && printf "\033[%sm" "$1"
 }
