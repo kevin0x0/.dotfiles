@@ -89,10 +89,9 @@ else
   shift
   [ "$#" -ne 0 ] && printf " %s" "$@"
 fi | llm-oneshot \
-  --enable-cmd \
   -t "" \
   -c @renderers/assistant-message-only \
   -o prompt= \
   -o prompt-file= \
   -o prompt-command="$prompt_command" \
-  @text-from-file @add
+  -- @text-from-file @add

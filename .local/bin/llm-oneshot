@@ -1,11 +1,5 @@
 #!/bin/sh
 
-opt_enable_cmd=
-if [ "$1" = --enable-cmd ]; then
-  shift
-  opt_enable_cmd=1
-fi
-
 llm_chat_options=$(llm-chat -o print-options)
 while getopts "$llm_chat_options" opt; do
   case $opt in
@@ -20,37 +14,11 @@ call_llm_chat() {
   exec llm-chat -C @oneshot-config "$@"
 }
 
-if [ -n "$opt_enable_cmd" ]; then
-  if [ "$((options_end - 1))" -ne "$#" ]; then
-    call_llm_chat "$@" @go @break
-  else
-    {
-      cat
-      printf "@go\n@break\n"
-    } | call_llm_chat "$@"
-  fi
-  exit
-fi
-
-content_provided=
-content=
-count=$#
-index=1
-while [ "$index" -le "$count" ]; do
-  arg=$1
-  shift
-
-  if [ "$index" -ge "$options_end" ]; then
-    content_provided=1
-    content="$content${content:+ }$arg"
-  else
-    set -- "$@" "$arg"
-  fi
-  index=$((index + 1))
-done
-
-if [ -z "$content_provided" ]; then
-  cat
+if [ "$((options_end - 1))" -ne "$#" ]; then
+  call_llm_chat "$@" @go @break
 else
-  printf "%s" "$content"
-fi | call_llm_chat "$@" "@text-from-file" "@go" "@break"
+  {
+    cat
+    printf "@go\n@break\n"
+  } | call_llm_chat "$@"
+fi
