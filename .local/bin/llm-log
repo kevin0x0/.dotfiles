@@ -1,21 +1,37 @@
 #!/bin/sh
 
+llmlg_opt_notice_handler=
+llmlg_opt_log_handler=
+
+llmlg_default_notice_handler() {
+  printf "%s\n" "$llmlg_msg" | (
+    while IFS= read -r line; do
+      printf "%s: %s\n" "$llmlg_topic" "$line"
+    done
+  )
+}
+
+llmlg_default_log_handler() {
+  printf "%s\n" "$llmlg_msg" | (
+    while IFS= read -r line; do
+      printf "%s (%s): %s\n" "$llmlg_topic" "$llmlg_level" "$line" >&2
+    done
+  )
+}
+
 llmlg_notice() {
-  printf "%s\n" "$2" \
-    | (
-      while IFS= read -r line; do
-        printf "%s: %s\n" "$1" "$line"
-      done
-    )
+  llmlg_topic=$1
+  llmlg_msg=$2
+  command eval " ${llmlg_opt_notice_handler:-llmlg_default_notice_handler}"
+  unset llmlg_topic llmlg_msg
 }
 
 llmlg_log() {
-  printf "%s\n" "$3" \
-    | (
-      while IFS= read -r line; do
-        printf "%s (%s): %s\n" "$1" "$2" "$line" >&2
-      done
-    )
+  llmlg_topic=$1
+  llmlg_level=$2
+  llmlg_msg=$3
+  command eval " ${llmlg_opt_log_handler:-llmlg_default_log_handler}"
+  unset llmlg_topic llmlg_level llmlg_msg
 }
 
 llmlg_error() {

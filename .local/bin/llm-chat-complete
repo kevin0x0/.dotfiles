@@ -68,7 +68,8 @@ complete_o() {
     "$(find_in_path llm-chat-helpers)" \
     "$(find_in_path llm-render-utils)" \
     "$(find_in_path llm-tool-utils)" \
-    "$(find_in_path llm-tool-call-utils)"
+    "$(find_in_path llm-tool-call-utils)" \
+    "$(find_in_path llm-log)"
 
   awk -- 'match($0, /[[:alnum:]_]*opt_[[:alnum:]_]*/) {print substr($0, RSTART, RLENGTH)}' "$@" \
     | grep -v '^llm_chat_opt_' \
