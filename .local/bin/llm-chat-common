@@ -139,6 +139,14 @@ llmcc_source_config() {
   command . -- "$1"
 }
 
+llmcc_tool_get_config_relpath() {
+  eval " $1="'config/tools/$2'
+}
+
+llmcc_hook_get_config_relpath() {
+  eval " $1="'config/hooks/$2'
+}
+
 llmcc_tool_get_runtime_config() {
   eval " $1="'$llmcu_runtime_configdir/config/tools/$2'
 }
