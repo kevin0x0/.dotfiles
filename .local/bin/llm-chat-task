@@ -314,13 +314,17 @@ llmct_list_task_id() {
   done
 }
 
+llmct_get_description() {
+  [ -d "$llmct_taskdir/$1" ] && head -n 1 <"$llmct_taskdir/$1/description"
+}
+
 llmct_list_task() {
   for llmct_d in "$llmct_taskdir"/*; do
     [ -d "$llmct_d" ] || continue
     llmct_d=${llmct_d%"${llmct_d##*[!/]}"}
     llmct_task_id=${llmct_d##*/}
     printf "%-24s %-24s " "$llmct_task_id" "$(llmct_get_status_nolock "$llmct_task_id")"
-    head -n 1 <"$llmct_taskdir/$llmct_task_id/description"
+    llmct_get_description "$llmct_task_id"
   done
 }
 
