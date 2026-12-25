@@ -14,5 +14,5 @@
     printf "\n%s\n" '````skill'
     llm-skill-body -h -- "$path"
     printf "\n%s\n" '````'
-  } | llm_chat_add_hidden_text_message user
+  } | llm_chat_add_hidden_text_message "[$1/SKILL.md]($path)"
 )

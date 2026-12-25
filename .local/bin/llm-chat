@@ -784,7 +784,8 @@ llm_chat_add_hidden_text_message() {
     llm_chat_add_message
     : >"$llm_chat_input_content"
   fi
-  llm-make-message -r "${1:-user}" -HftE '' >>"$llm_chat_pending_items"
+  llm-make-message -r "${2:-user}" -R "$1" -ftE '' \
+    | tee -a "$llm_chat_pending_items" | llm-render-events | llmru_dispatch_render_event "$llm_chat_render_event_fifo"
 }
 
 llm_chat_read_loop() {
@@ -1048,10 +1049,7 @@ llm_chat_compact_context() {
 
 llm_chat_show_conversation() {
   llm_chat_flags=$3
-  case $llm_chat_flags in
-    *h*)  set -- -H -- "$1" "$2" ;;
-    *)    set -- -- "$1" "$2" ;;
-  esac
+  set -- -- "$1" "$2"
 
   case $llm_chat_flags in
     *f*)  cat <"$llm_chat_conversation" ;;

@@ -199,6 +199,14 @@ llmru_default_renderer() {
       llmru_default_renderer_file_image "$1" "$2"
       return
       ;;
+    message-replacement-text)
+      llmru_ansi_escape "36;1"
+      printf "replacement message "
+      llmru_ansi_color=$(llmru_ansi_role_color "$2")
+      llmru_ansi_escape "$llmru_ansi_color;1"
+      printf "%s\n" "$2"
+      llmru_ansi_escape "0;$llmru_ansi_color"
+      ;;
     message-refusal)
       llmru_ansi_escape "31;1"
       printf "%s refusal\n" "$2"
