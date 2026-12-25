@@ -72,9 +72,9 @@ the text format or `{"task_id": <string>}` in the JSON format, and the
 script keeps running in the current chat session.
 
 When the script finishes, the harness automatically notifies you and
-sends the script's output back to the model as a new message, in the
-same format as the text or JSON format above (depending on
-`output_json`), so you can read the result without polling.
+sends the script's output back to the model in the next turn as a new
+message, in the same format as the text or JSON format above (depending
+on `output_json`), so you can read the result without polling.
 
 # Notes
 
