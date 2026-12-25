@@ -3,10 +3,35 @@
 llmlg_opt_notice_handler=
 llmlg_opt_log_handler=
 
+llmlg_opt_color=auto
+
+llmlg_print_topic() {
+  case $llmlg_opt_color in
+    never)    printf "%s" "$1"; return ;;
+    auto|'')  [ -t 1 ] || { printf "%s" "$1"; return; } ;;
+  esac
+
+  printf "\033[36;1m%s\033[0m" "$1"
+}
+
+llmlg_print_level() {
+  case $llmlg_opt_color in
+    never)    printf "%s" "${2:-$1}"; return ;;
+    auto|'')  [ -t 1 ] || { printf "%s" "${2:-$1}"; return; } ;;
+  esac
+
+  case $1 in
+    error)    printf "\033[31;1m%s\033[0m" "${2:-$1}" ;;
+    warning)  printf "\033[33;1m%s\033[0m" "${2:-$1}" ;;
+    *)        printf "%s" "${2:-$1}" ;;
+  esac
+}
+
 llmlg_default_notice_handler() {
   printf "%s\n" "$llmlg_msg" | (
     while IFS= read -r line; do
-      printf "%s: %s\n" "$llmlg_topic" "$line"
+      llmlg_print_topic "$llmlg_topic"
+      printf ": %s\n" "$line"
     done
   )
 }
@@ -14,8 +39,9 @@ llmlg_default_notice_handler() {
 llmlg_default_log_handler() {
   printf "%s\n" "$llmlg_msg" | (
     while IFS= read -r line; do
-      printf "%s (%s): %s\n" "$llmlg_topic" "$llmlg_level" "$line" >&2
-    done
+      llmlg_print_level "$llmlg_level" "$llmlg_topic ($llmlg_level)"
+      printf ": %s\n" "$line"
+    done >&2
   )
 }
 
