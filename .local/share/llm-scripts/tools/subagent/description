@@ -1,0 +1,33 @@
+# Synopsis
+
+Delegate a task to a subagent: a separate chat session that runs the
+task asynchronously while you keep working. When the subagent finishes,
+the system notifies you and sends its result back in a later turn.
+
+# Arguments
+
+- agent: the kind of subagent to spawn:
+  - general: the default tool set plus web search, for general-purpose
+    tasks.
+  - explore: a read-only agent for investigating the working directory,
+    with file reading, glob, grep, shell and web search.
+- description: a short summary of the task, shown in status messages.
+- prompt: the full task description for the subagent.
+- session_id: when given, continue that subagent's session instead of
+  starting a new one.
+- model: the model or instance the subagent runs with. When unset, the
+  subagent inherits the current session's provider and model options;
+  leave it unset unless the user asks for a specific model.
+
+# Output
+
+On success, the tool returns the subagent's session id and reports that
+the subagent has started. On failure it returns an error message. The
+result arrives later: when the subagent finishes, the system notifies
+you and sends its output back as a new message.
+
+# Notes
+
+- Prefer this tool for self-contained subtasks (research, code
+  exploration) so that you can keep working while they run.
+- Spawning a subagent requires the user's approval.

@@ -1,0 +1,26 @@
+#!/bin/sh
+
+llmtr_parse_options "" "$@"
+
+line_prefix='| '
+
+jq -r '
+.[] | select(.type == "input_text") | .text |
+  if startswith("error: ") then
+    "error", ltrimstr("error: ")
+  elif startswith("rejected: ") then
+    "rejected", ltrimstr("rejected: ")
+  else
+    "", trim
+  end
+' | {
+  read -r status
+  color=33
+  case $status in
+    error|rejected) color=31 ;;
+  esac
+
+  llmtr_render_header "$color;1" "subagent${status:+ $status}"
+  llmtr_run_filter_on_color llmtr_filter_color_line "$color" \
+  | llmtr_render_lines
+}

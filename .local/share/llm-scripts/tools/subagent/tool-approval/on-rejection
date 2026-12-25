@@ -1,0 +1,6 @@
+#!/bin/sh
+
+{
+  printf "rejected: "
+  tr -d '\n'
+} | llm-make-mcontent -t

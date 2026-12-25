@@ -1,0 +1,127 @@
+#!/bin/sh
+
+{
+  # This 'model' should actually be called 'instance', but we still call it
+  # 'model' to avoid confusing the model.
+  read -r session_id \
+  && read -r description \
+  && read -r agent \
+  && read -r model
+} <<EOF || llmtu_error "invalid json"
+$(llm-jq -r '
+  include "parse-arguments";
+  (.session_id | parse_simple_string),
+  (.description | parse_simple_string),
+  (.agent // "general" | parse_simple_string),
+  (.model | parse_simple_string),
+  "dummy"' <"$llmtc_tool_input")
+EOF
+
+[ -n "$llmtc_chat_session_available" ] \
+  || llmtu_error "subagent requires a llm-chat session"
+
+prompt=$llmtc_tmpdir/prompt
+: >"$prompt"
+jq -j '.prompt // ""' <"$llmtc_tool_input" >"$prompt"
+[ -s "$prompt" ] || llmtu_error "prompt not provided"
+
+llmcc_get_tool_state_dir statedir subagent
+[ -d "$statedir" ] || mkdir -p -- "$statedir" || llmtu_error "failed to create state directory"
+
+if [ -z "$session_id" ]; then
+  outer_count=0
+  while [ "$outer_count" -lt 10 ]; do
+    outer_count=$((outer_count + 1))
+    base=$statedir/subagent-$(date +%C%j%H%M%S)
+    inner_count=0
+    subagentdir=$base
+    while ! mkdir -- "$subagentdir" 2>/dev/null; do
+      subagentdir=$base-$inner_count
+      inner_count=$((inner_count + 1))
+      if [ "$inner_count" -gt 100 ]; then
+        sleep 1
+        continue 2
+      fi
+    done
+    break
+  done
+  [ "$outer_count" -ge 10 ] && llmtu_error "failed to create a new session"
+  session_id=${subagentdir##*/}
+  printf "%s\n" "$session_id" >"$subagentdir/session-id"
+else
+  subagentdir=$statedir/$session_id
+  [ -d "$subagentdir" ] || llmtu_error "the session ($session_id) doesn't exist"
+fi
+
+if ! (set -C; : >"$subagentdir/lock") 2>/dev/null; then
+  llmtu_error "the session ($session_id) is currently in use"
+fi
+
+llmcc_tool_get_config_relpath config "subagent/$agent"
+llmcu_locate_config_item configpath "$config"
+[ -f "$configpath" ] || llmtu_error "no such agent: $agent"
+case $configpath in
+  @*) configpath=./$configpath ;;
+esac
+
+set -- -C '' \
+  -h "$subagentdir/session" \
+  -o no-tty \
+  -o llmlg.notice-handler=':' \
+  -o session-writeback \
+  -o show-conversation-on-startup= \
+
+if [ -n "$model" ]; then
+  # Instance specified, leave it all to the config file.
+  set -- "$@" -c "@$model"
+else
+  # Instance not specified, set all provider/model related options by
+  # ourselves.
+  set -- "$@" \
+    -u "$opt_responses_base_url" \
+    -o files-base-url="$opt_files_base_url" \
+    -o files-default-purpose="$opt_files_default_purpose" \
+    -m "$opt_model" \
+    -o model-context-size="$opt_model_context_size" \
+    -o instruction-role="$opt_instruction_role" \
+    -o extra-tools-defer-loading-mode="$opt_extra_tools_defer_loading_mode" \
+    -Fa 0
+fi
+
+set -- "$@" -c "$configpath"
+
+
+task_error() {
+  llmct_abort_task "$1"
+  rm -rf -- "$subagentdir"
+  shift
+  llmtu_error "$@"
+}
+
+llmct_prepare_task "subagent ($agent${model:+ $model}): $description" \
+  || llmtu_error "failed to create asynchronous task"
+task_id=$llmct_task_id
+
+llmct_register_callback "$task_id" waited "$llmtc_tooldir/lib/task-callback-on-waited" \
+  || task_error "$task_id" "failed to register task callback on 'waited' event"
+
+llmct_get_task_tmpdir "$task_id"
+tmpdir=$llmct_tmpdir
+
+cp -- "$prompt" "$tmpdir/input" \
+  && ln -sf -- "$subagentdir" "$tmpdir/subagentdir" \
+  || task_error "$task_id" "failed to prepare data"
+
+set -- \
+  "$@" \
+  -- \
+  "@text-from-file $(shell-escape -- "$tmpdir/input")" \
+  @go @break
+
+llmct_run_task_with_secret "$llm_chat_opt_authorization" "$task_id" \
+  sh -c " $(shell-escape -- llm-chat "$@")"' >"$llmct_tmpdir/output" 2>"$llmct_tmpdir/stderr"' \
+  || task_error "$task_id" "failed to run asynchronous subagent"
+
+llm-make-mcontent -t -- "subagent started, session id: $session_id"$'\n'
+
+llm_chat_add_input_command "@task waitany"

@@ -1,0 +1,31 @@
+{
+  "type": "object",
+  "properties": {
+    "agent": {
+      "type": "string",
+      "enum": ["general", "explore"],
+      "description": "The kind of subagent to spawn. \"general\" uses the default tool set plus web search for general-purpose tasks; \"explore\" is a read-only agent for investigating the working directory, with file reading, glob, grep, shell and web search.",
+      "default": "general"
+    },
+    "session_id": {
+      "type": "string",
+      "description": "If given, continue the subagent session with this id instead of creating a new one."
+    },
+    "description": {
+      "type": "string",
+      "description": "A short summary of the task, shown in status messages."
+    },
+    "prompt": {
+      "type": "string",
+      "description": "The full task description for the subagent."
+    },
+    "model": {
+      "type": "string",
+      "description": "The model or instance the subagent runs with. Do not set this unless the user asks for a specific model."
+    }
+  },
+  "required": [
+    "description",
+    "prompt"
+  ]
+}

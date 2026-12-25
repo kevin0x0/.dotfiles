@@ -1,0 +1,8 @@
+# vim: ft=sh
+
+opt_reasoning=max
+opt_prompt=
+opt_prompt_command=
+llmcu_locate_config_item opt_prompt_file prompts/tools/subagent/explore
+opt_default_tools='explore/* shell _builtin_web_search'
+llmcu_source_configfile @renderers/builtin/final

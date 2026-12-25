@@ -1,0 +1,24 @@
+#!/bin/sh
+
+llmtr_parse_options "" "$@"
+
+{
+  read -r agent \
+    && read -r description \
+    && read -r model
+} <<EOF
+$(llm-jq -r '
+  include "parse-arguments";
+  (.agent // "general" | parse_simple_string),
+  (.description // "" | parse_simple_string),
+  (.model // "" | parse_simple_string),
+  "dummy"')
+EOF
+
+set -- '33;1' 'start subagent' '1' " $agent"
+[ -n "$model" ] && set -- "$@" '33;1' " with" '1' " $model"
+llmtr_render_header "$@"
+
+printf "%s\n" "$description" \
+  | llmtr_run_filter_on_color llmtr_filter_color_line '33' \
+  | llmtr_render_lines
