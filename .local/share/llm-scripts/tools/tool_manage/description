@@ -20,9 +20,8 @@ rather than an error.
 
 # Approval
 
-"enable" and "disable" require the user's approval; in non-interactive
-sessions they are rejected unless automatic approval is configured. When
-rejected, the result is {"rejected": <reason>}.
+"enable" and "disable" require the user's approval. When rejected, the
+result is {"rejected": <reason>}.
 
 # Patterns
 

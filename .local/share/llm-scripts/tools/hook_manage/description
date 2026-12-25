@@ -47,9 +47,7 @@ trailing newlines).
 
 # Approval
 
-"create", "remove" and "install" require the user's approval. In
-non-interactive sessions they are rejected unless automatic approval is
-configured.
+"create", "remove" and "install" require the user's approval.
 
 # Returns
 

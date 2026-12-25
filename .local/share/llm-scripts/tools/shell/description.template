@@ -10,9 +10,7 @@ printf "%s\n" "Execute a $sh script."
 
 # Approval
 
-Execution requires approval on the controlling terminal; in
-non-interactive sessions it is rejected unless automatic approval is
-configured.
+Execution requires the user's approval.
 
 # Output format
 
