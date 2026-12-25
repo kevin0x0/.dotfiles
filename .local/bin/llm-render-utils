@@ -208,6 +208,10 @@ llmru_default_renderer() {
 
 llmru_dispatch_render_event() (
   trap ':' INT PIPE
+
+  command eval llmru_render_cmd='$llmru_render_begin'
+  [ -n "$llmru_render_cmd" ] && command eval " $llmru_render_cmd" </dev/null
+
   exec 3>&1
   exec >/dev/null
   renderer_id=
@@ -237,4 +241,9 @@ llmru_dispatch_render_event() (
   while ! wait; do
     continue
   done
+
+  command eval llmru_render_cmd='$llmru_render_end'
+  [ -n "$llmru_render_cmd" ] && command eval " $llmru_render_cmd" </dev/null >&3
+
+  exit 0
 )
