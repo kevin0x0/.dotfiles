@@ -2,8 +2,6 @@
 > 无效的 REPL 读取包装器
 # did you forget to prefix your REPL reader wrapper command with exec?
 > 你是否忘记在 REPL 读取器包装命令前加上 exec？
-# API key not provided
-> 未提供 API 密钥
 # base URL not provided
 > 未提供基础 URL
 # model not provided
@@ -42,8 +40,6 @@
 > 响应不完整，但未给出原因
 # failed to handle tool call
 > 处理工具调用失败
-# interrupted
-> 已中断
 # unknown state: $1
 > 未知状态：$1
 # target language (-t) not specified
