@@ -303,6 +303,10 @@ llm_chat_update_tool_call_options() {
   llmtc_opt_mock=$opt_mock_tool
 }
 
+llm_chat_update_log_options() {
+  llmlg_opt_color=$opt_color
+}
+
 llm_chat_update_compaction_threshold() {
   llm_chat_compaction_threshold=
 
@@ -355,6 +359,7 @@ llm_chat_update_vars() {
   llm_chat_update_color_ansi
   llm_chat_update_render_utils_options
   llm_chat_update_tool_call_options
+  llm_chat_update_log_options
   llm_chat_update_compaction_threshold
   llm_chat_update_exposed_options
 }
