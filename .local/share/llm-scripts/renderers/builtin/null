@@ -12,3 +12,6 @@ llmru_render_cmd_preparing_builtin='cat >/dev/null'
 llmru_render_cmd_tool_call='cat >/dev/null'
 llmru_render_cmd_tool_output='cat >/dev/null'
 llmru_render_cmd_nop='cat >/dev/null'
+
+llmru_render_begin=
+llmru_render_end=

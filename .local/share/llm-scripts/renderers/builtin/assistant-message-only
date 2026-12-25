@@ -1,0 +1,14 @@
+# vim: ft=sh
+llmrx_builtin_assistant_message_only_renderer() {
+  if [ "$llmru_argument" != assistant ]; then
+    cat >/dev/null
+    return 0
+  fi
+
+  cat -u
+  echo
+}
+
+llmcu_source_configfile @renderers/builtin/null
+llmru_render_cmd_message_text=llmrx_builtin_assistant_message_only_renderer
+llmru_render_cmd_message_refusal=llmrx_builtin_assistant_message_only_renderer

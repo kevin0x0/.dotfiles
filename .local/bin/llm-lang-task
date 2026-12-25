@@ -90,7 +90,7 @@ else
   [ "$#" -ne 0 ] && printf " %s" "$@"
 fi | llm-oneshot \
   -t "" \
-  -c @renderers/assistant-message-only \
+  -c @renderers/builtin/assistant-message-only \
   -o prompt= \
   -o prompt-file= \
   -o prompt-command="$prompt_command" \
