@@ -4,5 +4,5 @@ opt_reasoning=max
 opt_prompt=
 opt_prompt_command=
 llmcu_locate_config_item opt_prompt_file prompts/tools/subagent/general
-opt_default_tools='#default _builtin_web_search'
+opt_default_tools='#coding _builtin_web_search'
 llmcu_source_configfile @renderers/builtin/final
