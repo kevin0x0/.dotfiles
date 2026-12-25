@@ -895,6 +895,10 @@ llm_chat_create_state_dir() {
     fi
   done
   opt_state_dir=$dir
+  case $opt_state_dir in
+    /*) ;;
+    *) opt_state_dir=$PWD/$opt_state_dir ;;
+  esac
 }
 
 llm_chat_state_init() {
@@ -1075,6 +1079,10 @@ if [ -z "$opt_state_dir" ]; then
   llm_chat_create_state_dir || exit
   llm_chat_rm_dir_on_exit=$opt_state_dir
 else
+  case $opt_state_dir in
+    /*) ;;
+    *) opt_state_dir=$PWD/$opt_state_dir ;;
+  esac
   mkdir -p -- "$opt_state_dir" || exit
 fi
 
