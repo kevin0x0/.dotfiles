@@ -1,4 +1,5 @@
 #!/bin/sh
+# sourced by llm-chat
 
 opt_token_estimator=
 
@@ -65,8 +66,8 @@ llmch_gen_tool_list() {
         -p "$opt_extra_tools_parameters"
       ;;
     *)
-      printf "invalid value of opt_extra_tools_defer_loading_mode: %s\n" \
-        "$opt_extra_tools_defer_loading_mode" >&2
+      llm_chat_error gen-tool-list \
+        "invalid value of opt_extra_tools_defer_loading_mode: $opt_extra_tools_defer_loading_mode"
       exit 2
       ;;
   esac
@@ -230,7 +231,7 @@ llmch_default_split_context() {
     total_part=$(llm-chat-conversation-slice -cC <"$llmch_full_context")
     if [ "$total_part" -eq 0 ]; then
       # Actually, this should not happen.
-      printf "empty user conversation\n" >&2
+      llm_chat_error default-split-context "empty user conversation"
       return 1
     fi
 
@@ -252,14 +253,15 @@ llmch_default_make_summarizer_input() {
   summarizer_prompt=$opt_summarizer_prompt
   if [ -z "$summarizer_prompt" ]; then
     if ! llmcu_locate_config_item summarizer_prompt prompts/default-summarizer; then
-      printf "summarizer prompt not provided and the default prompt is not available\n" >&2
+      llm_chat_error default-make-summarizer-input \
+        "summarizer prompt not provided and the default prompt is not available"
       return 1
     fi
   fi
 
   if [ ! -f "$summarizer_prompt" ]; then
-    printf "summarizer prompt doesn't exist or is not a file: %s" \
-      "$summarizer_prompt" >&2
+    llm_chat_error default-make-summarizer-input \
+    "summarizer prompt doesn't exist or is not a file: $summarizer_prompt"
     return 1
   fi
 
@@ -306,7 +308,7 @@ llmch_default_summarize() {
     key=${kvpair%%=*}
     value=${kvpair#*=}
     if [ -z "$value" ]; then
-      printf "%s not provided for summarizer\n" "$key" >&2
+      llm_chat_error default-summarize "$key not provided for summarizer"
       return 1
     fi
   done
@@ -333,8 +335,8 @@ EOF
   read -r exitcode <"$summarizer_exitcode_file" || return
 
   if [ "$exitcode" -ne 0 ]; then
-    printf "failed to compact context:\n" >&2
-    jq '.incomplete_details // .error' <"$summarizer_extra_info" >&2
+    llm_chat_error default-summarize \
+      "failed to compact context: "$'\n'"$(jq '.incomplete_details // .error' <"$summarizer_extra_info")"
     return 1
   fi
 
@@ -368,7 +370,7 @@ llmch_do_compaction() (
   # Extract user conversation (with system prompt removed).
   llmch_user_conversation >"$llmch_full_context" || exit
   if [ ! -s "$llmch_full_context" ]; then
-    printf "nothing to compact\n" >&2
+    llm_chat_error do-compaction "nothing to compact"
     exit 1
   fi
 

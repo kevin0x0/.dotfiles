@@ -49,8 +49,7 @@ llmtu_approval() {
 
   llmtu_make_render_cmd() {
     llmtu_script_path=$1; shift
-    shell-escape -- . -- llm-tool-render-utils
-    printf ";"
+    printf "%s;" '. llm-load; llmld_load llm-tool-render-utils'
     shell-escape -- set -- -d "$llmtc_tooldir" -s "$llm_chat_opt_state_dir" "$@"
     printf ";"
     shell-escape -- . -- "$llmtu_script_path"

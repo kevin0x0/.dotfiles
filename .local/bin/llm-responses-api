@@ -18,7 +18,8 @@ opt_input=
 
 opt_mock=
 
-. llm-config-utils
+. llm-load
+llmld_load llm-config-utils
 
 while getopts "I:i:fFNu:a:sr:m:t:T:A:M:o:" opt; do
   case $opt in

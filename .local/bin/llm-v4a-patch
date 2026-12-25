@@ -1,6 +1,7 @@
 #!/bin/sh
 
-. -- llm-chat-common
+. llm-load
+llmld_load llm-chat-common
 llmcc_set_public_files_var "$2"
 llmcc_tool_source_config "apply_patch"
 

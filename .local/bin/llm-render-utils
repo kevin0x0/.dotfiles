@@ -1,6 +1,6 @@
 #!/bin/sh
 
-. llm-tool-render-utils
+llmld_load llm-tool-render-utils
 
 llmru_opt_color_ansi=
 llmru_opt_tool_output_lines=

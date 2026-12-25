@@ -1,6 +1,10 @@
 #!/bin/sh
 
-. llm-config-utils
+llmld_load llm-config-utils llm-log
+
+llmcc_error() {
+  llmlg_error "llmcc/$1" "$2"
+}
 
 llmcc_set_public_files_var() {
   llmcc_volatile_fileids=$1/volatile-file-ids
@@ -169,7 +173,7 @@ llmcc_dump_vars() {
   for llmcc_variable_name; do
     case $llmcc_variable_name in
       *[![:alnum:]_]*|[[:digit:]]*|'')
-        printf "invalid variable name to dump: %s\n" "$llmcc_variable_name" >&2
+        llmcc_error dump-vars "invalid variable name to dump: $llmcc_variable_name"
         continue
         ;;
     esac
@@ -209,7 +213,7 @@ llmcc_hook_dump_vars() {
 
 llmcc_hook_undump_vars() {
   [ -f "$1" ] || return 0
-  [ -r "$1" ] || { printf "%s is not readable\n" "$1" >&2; return 1; }
+  [ -r "$1" ] || { llmcc_error undump-vars "$1 is not readable"; return 1; }
   . -- "$1"
 }
 
@@ -221,7 +225,7 @@ llmcc_hook_get_my_state_dir() {
 llmcc_hook_get_shared_state_dir() {
   case $2 in
     .*|*[![:alnum:]_.-]*|'')
-      printf "invalid shared state id: %s\n" "$2" >&2
+      llmcc_error get-shared-state-dir "invalid shared state id: $2"
       return 1
       ;;
   esac
@@ -232,7 +236,7 @@ llmcc_hook_get_shared_state_dir() {
 llmcc_hook_remove() {
   llmcc_f=$llmcc_hooks_dir/$1/$2
   if [ ! -e "$llmcc_f" ]; then
-    printf "hook doesn't exist: %s\n" "$1/$2" >&2
+    llmcc_error hook-remove "hook doesn't exist: $1/$2"
     return 1
   fi
   rm -rf -- "$llmcc_f"
@@ -278,7 +282,7 @@ llmcc_run_hooks() {
       if [ -s "$llmcc_hook_log_tmp_file" ]; then
         tr '\n' '\000' <"$llmcc_hook_log_tmp_file" \
           | xargs -r0 -- printf "[$llmcc_event/${llmcc_hook_script##*/}] %s\n" \
-            >>"$llmcc_hook_log_file"
+          | tee -a -- "$llmcc_hook_log_file" >&2
         : >"$llmcc_hook_log_tmp_file"
       fi
 
@@ -322,27 +326,27 @@ llmcc_get_fake_fileid() (
 
 llmcc_get_fileid() (
   if [ -z "$1" ]; then
-    printf "base url for Files API not provided\n" >&2
+    llmcc_error get-fileid "base url for Files API not provided"
     exit 1
   fi
 
   if [ -z "$3" ]; then
-    printf "cache key not provided\n" >&2
+    llmcc_error get-fileid "cache key not provided"
     exit 1
   fi
 
   if [ -z "$4" ]; then
-    printf "purpose not provided\n" >&2
+    llmcc_error get-fileid "purpose not provided"
     exit 1
   fi
 
   if [ -z "$5" ]; then
-    printf "file not provided\n" >&2
+    llmcc_error get-fileid "file not provided"
     exit 1
   fi
 
   if [ "$#" -ne 5 ]; then
-    printf "not exactly 5 arguments\n" >&2
+    llmcc_error get-fileid "not exactly 5 arguments"
     exit 1
   fi
 

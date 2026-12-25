@@ -22,7 +22,8 @@ opt_api_key=
 opt_authorization=
 opt_files_default_purpose=user_data
 
-. llm-config-utils
+. llm-load
+llmld_load llm-config-utils
 
 llm_scriptname=llm-files-api-configured
 llmcu_source_configfile "@instances/$instance" || exit

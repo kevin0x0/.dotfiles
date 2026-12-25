@@ -12,7 +12,8 @@ opt_retrieve=
 
 opt_expire=
 
-. llm-config-utils
+. llm-load
+llmld_load llm-config-utils
 
 while getopts "u:a:p:e:fFnNcUdlr" opt; do
   case $opt in

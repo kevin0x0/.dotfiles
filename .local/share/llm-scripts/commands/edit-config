@@ -9,7 +9,7 @@ fi
 
 (
   if [ "$#" -eq 1 ]; then
-    printf "provide the config files you want to edit\n" >&2
+    llm_chat_command_error "provide the config files you want to edit"
     exit 0
   fi
   type=$1
@@ -25,7 +25,7 @@ fi
       hook) llmcc_hook_get_runtime_config configfile "$arg" ;;
       tool) llmcc_tool_get_runtime_config configfile "$arg" ;;
       -)    configfile=$llmcu_runtime_configdir/$arg ;;
-      *)    printf "unknown type: %s\n" "$type" >&2; exit; ;;
+      *)    llm_chat_command_error "unknown type: $type"; exit ;;
     esac
     case $configfile in
       *?/*) mkdir -p "${configfile%/*}" ;;

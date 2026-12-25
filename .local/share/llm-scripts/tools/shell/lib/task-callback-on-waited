@@ -1,6 +1,6 @@
 # vim: ft=sh
 
-printf "The background shell (%s) finished\n" "$llmct_task_id"
+llm_chat_tool_notice shell "The background shell ($llmct_task_id) finished"
 {
   printf "%s\n" \
     '```system-notification' \

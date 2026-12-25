@@ -11,7 +11,7 @@
     prepare)
       shift
       llmct_prepare_task "$@"
-      printf "%s\n" "$llmct_task_id"
+      llm_chat_command_notice "task id: $llmct_task_id"
       ;;
     run)
       shift
@@ -20,7 +20,7 @@
     create)
       shift
       llmct_create_task "$@"
-      printf "%s\n" "$llmct_task_id"
+      llm_chat_command_notice "task id: $llmct_task_id"
       ;;
     callback)
       shift
@@ -58,10 +58,13 @@ EOF
       fi
       [ "$#" -eq 0 ] && exit 0
 
-      printf "waiting for"
-      [ "$wait_method" = llmct_wait_any_task ] && printf " any of"
-      printf " %s" "$@"
-      printf "\nctrl+C to cancel\n"
+      msg=$(
+        printf "waiting for"
+        [ "$wait_method" = llmct_wait_any_task ] && printf " any of"
+        printf " %s" "$@"
+        printf "\nctrl+C to cancel"
+      )
+      llm_chat_command_notice "$msg"
       "$wait_method" "$@"
       exitcode=0
       for task_id; do
@@ -71,7 +74,7 @@ EOF
           if llmct_run_callback "$task_id" waited; then
             llmct_kill_task "$task_id"
           else
-            printf "failed to run waited callback for %s\n" "$task_id" >&2
+            llm_chat_command_error "failed to run waited callback for $task_id"
             exitcode=1
           fi
         fi
@@ -79,7 +82,7 @@ EOF
       exit "$exitcode"
       ;;
     *)
-      printf "unknown sub command: %s\n" "$1" >&2
+      llm_chat_command_error "unknown sub command: $1"
       ;;
   esac
 )

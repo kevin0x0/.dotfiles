@@ -1,6 +1,7 @@
 #!/bin/sh
 
-. llm-tool-render-utils
+. llm-load
+llmld_load llm-tool-render-utils
 
 llmtr_parse_options "" "$@"
 llmtr_render_header "36;1" apply_patch

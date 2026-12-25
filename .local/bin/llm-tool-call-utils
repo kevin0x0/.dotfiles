@@ -1,9 +1,12 @@
 # vim: ft=sh
-# requires llm-config-utils
 
-. llm-tool-utils
+llmld_load llm-config-utils llm-tool-utils llm-log
 
 llmtc_opt_mock=
+
+llmtc_error() {
+  llmlg_error "llmtc/$1" "$2"
+}
 
 llmtc_really_call() {
   llmtc_errmsg=
@@ -96,23 +99,23 @@ llmtc_call_builtin() {
 
   if [ -n "$llmtc_this_call_interrupted" ]; then
     llmtc_call_interrupted=1
-    on_interruption=
-    llmcu_locate_config_item on_interruption "tools/$llmtc_toolname/on-interruption"
+    llmtc_on_interruption=
+    llmcu_locate_config_item llmtc_on_interruption "tools/$llmtc_toolname/on-interruption"
 
-    if [ -z "$on_interruption" ]; then
-      printf "'%s' not found\n" "tools/$llmtc_toolname/on-interruption" >&2
+    if [ -z "$llmtc_on_interruption" ]; then
+      llmtc_error call-builtin "'tools/$llmtc_toolname/on-interruption' not found"
       return 1
     fi
 
-    if ! "$on_interruption" <"$llmtc_tool_input"; then
-      printf "'%s' failed\n" "$on_interruption" >&2
+    if ! "$llmtc_on_interruption" <"$llmtc_tool_input"; then
+      llmtc_error call-builtin "'$llmtc_on_interruption' failed"
       return 1
     fi
 
     return 0
   else
     [ -n "$llmtc_framework_error" ] && return 1
-    printf "%s\n" "$llmtc_errmsg" >&2
+    llmtc_error call-builtin "$llmtc_errmsg"
     return 1
   fi
 }

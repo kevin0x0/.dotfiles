@@ -82,7 +82,8 @@ llm-chat-debug -o "$opt_orchestration" -S "$chat_state_dir" \
   exit 1
 }
 
-. llm-chat-common
+. llm-load
+llmld_load llm-chat-common
 llmcc_set_public_files_var "$chat_state_dir"
 
 ln -sf "$llmcc_hooks_dir" "$opt_result_dir/link-hooks"

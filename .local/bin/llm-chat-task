@@ -1,5 +1,7 @@
 #!/bin/sh
 
+llmld_load llm-log
+
 llmct_task_management_probe() {
   # Task management requires the shell to support job control when running
   # non-interactively. All of the shells listed below can do so.
@@ -134,7 +136,8 @@ llmct_spawn_procgroup_via_shell() {
       fi
       set -m || exit
       task_dir=$1; task_id=$2; shift 2
-      . -- llm-chat-task
+      . llm-load
+      llmld_load llm-chat-task
       llmct_init_noprobe "$task_dir" || exit
       trap '' INT
       {
@@ -189,7 +192,8 @@ llmct_spawn_procgroup_via_command() {
     "$llmct_cmd" sh -c '
       command set +m >/dev/null 2>&1
       task_dir=$1; task_id=$2; shift 2
-      . -- llm-chat-task
+      . llm-load
+      llmld_load llm-chat-task
       llmct_init_noprobe "$task_dir" || exit
       llmct_export_tmpdir "$task_id" export || { llmct_task_exit "$task_id" "not started"; exit 1; }
       llmct_update_status "$task_id" "running"

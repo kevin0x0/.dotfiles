@@ -1,4 +1,5 @@
 #!/bin/sh
+# sourced by llm-chat
 
 llm_chat_add_input_content() {
   case $1 in
@@ -16,7 +17,7 @@ llm_chat_add_input_content() {
       done
       ;;
     *)
-      printf "unknown content type: %s\n" "$1" >&2
+      llm_chat_error add-input-content "unknown content type: $1"
       return 2
       ;;
   esac

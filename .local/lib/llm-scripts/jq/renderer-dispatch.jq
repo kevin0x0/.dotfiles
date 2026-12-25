@@ -13,4 +13,4 @@ def render($kind):
   render_withflags($kind; "");
 
 def prepare_rendering:
-  ". -- llm-tool-render-utils\n";
+  ". llm-load; llmld_load llm-tool-render-utils\n";

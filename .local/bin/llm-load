@@ -1,0 +1,15 @@
+#!/bin/sh
+
+llmld_loaded=' '
+
+llmld_load() {
+  for llmld_module; do
+    case $llmld_loaded in
+      *" $llmld_module "*) continue ;;
+    esac
+
+    llmld_loaded="$llmld_loaded$llmld_module "
+
+    . -- "$llmld_module"
+  done
+}

@@ -1,7 +1,7 @@
 #!/bin/sh
 
-. llm-config-utils
-. llm-tool-call-utils
+. llm-load
+llmld_load llm-config-utils llm-tool-call-utils
 
 opt_trim_newline=
 opt_interrupt=

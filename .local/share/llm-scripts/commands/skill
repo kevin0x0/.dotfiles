@@ -2,13 +2,13 @@
 
 (
   shift
-  [ -n "$1" ] || { printf "skill name not provided\n"; exit; } 
+  [ -n "$1" ] || { llm_chat_command_error "skill name not provided"; exit; } 
 
   path=
   llmcu_locate_config_item path "skills/$1/SKILL.md"
 
-  [ -n "$path" ] || { printf "skill not found: %s\n" "$1"; exit; } 
-  [ -f "$path" ] || { printf "%s/SKILL.md is not a regular file\n" "$1"; exit; }
+  [ -n "$path" ] || { llm_chat_command_error "skill not found: $1"; exit; } 
+  [ -f "$path" ] || { llm_chat_command_error "$1/SKILL.md is not a regular file"; exit; }
 
   {
     printf "\n%s\n" '````skill'

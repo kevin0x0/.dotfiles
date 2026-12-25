@@ -1,6 +1,7 @@
 #!/bin/sh
 
-. llm-config-utils
+. llm-load
+llmld_load llm-config-utils
 
 opt_parameters=
 opt_description=

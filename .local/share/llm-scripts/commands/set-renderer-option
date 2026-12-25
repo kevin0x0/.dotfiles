@@ -60,7 +60,7 @@ case $1 in
   -)  my_prefix=llmru_opt_ ;;
   *:) my_prefix= ;;
   *[![:alnum:]_.-]*)
-    printf "not a portable file name, consider adding a ':' suffix\n" >&2
+    llm_chat_command_error "not a portable file name, consider adding a ':' suffix"
     return 0
     ;;
   *)  my_prefix=llmrx_$(printf "%s" "$1" | tr -- '-.' '[_*]')_opt_ ;;
@@ -68,7 +68,7 @@ esac
 
 case $2 in
   *[![:alnum:]_-]*|[[:digit:]]*)
-    printf "invalid option name: %s\n" "$2" >&2
+    llm_chat_command_error "invalid option name: $2"
     return 0
     ;;
 esac

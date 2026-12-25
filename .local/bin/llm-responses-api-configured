@@ -15,7 +15,8 @@ unset opt_api_key opt_authorization
 opt_api_key=
 opt_authorization=
 
-. llm-config-utils
+. llm-load
+llmld_load llm-config-utils
 
 llm_scriptname=llm-responses-api-configured
 llmcu_source_configfile "@instances/$instance" || exit

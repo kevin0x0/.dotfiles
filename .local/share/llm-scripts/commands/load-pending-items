@@ -1,7 +1,7 @@
 # vim: ft=sh
 
 if [ -z "$2" ]; then
-  printf "provide a file pathname to load pending-items from\n" >&2
+  llm_chat_command_error "provide a file pathname to load pending-items from"
   return 0
 fi
 
@@ -15,7 +15,7 @@ case $1 in
 esac
 
 if [ "$?" -eq 0 ]; then
-  printf "successfully loaded pending-items from %s\n" "$2"
+  llm_chat_command_notice "successfully loaded pending-items from $2"
 else
-  printf "failed to load pending-items from %s\n" "$2" >&2
+  llm_chat_command_error "failed to load pending-items from $2"
 fi

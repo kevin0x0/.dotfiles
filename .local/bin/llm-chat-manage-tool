@@ -1,6 +1,7 @@
 #!/bin/sh
 
-. llm-chat-common
+. llm-load
+llmld_load llm-chat-common
 
 usage() {
   cat <<'EOF'

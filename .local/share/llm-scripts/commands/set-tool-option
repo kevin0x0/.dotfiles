@@ -30,14 +30,14 @@
       *=*)
         ;;
       *)
-        printf "expected a option assignment, got: %s\n" "$kv" >&2
+        llm_chat_command_error "expected a option assignment, got: $kv"
         continue
         ;;
     esac
     k=${kv%%=*}
     case $k in
       [[:digit:]]*|*[![:alnum:]-]*)
-        printf "bad option name: %s\n" "$k" >&2
+        llm_chat_command_error "bad option name: $k"
         continue
         ;;
     esac

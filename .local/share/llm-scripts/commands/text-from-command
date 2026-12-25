@@ -2,5 +2,5 @@
 
 shift
 if ! ("$@" | llm-make-mcontent -t >>"$llm_chat_input_content"); then
-  printf "failed to execute command\n" >&2
+  llm_chat_command_error "failed to execute command"
 fi
