@@ -127,6 +127,7 @@ llmct_spawn_procgroup_via_shell() {
 
   (
     trap ':' INT
+    llmct_secret=$1; shift 1
     "$llmct_shell" -c '
       if [ "$0" = zsh ]; then
         emulate sh
@@ -146,7 +147,9 @@ llmct_spawn_procgroup_via_shell() {
       } &
       printf "%s\n" "$!" >"$task_dir/$task_id/pid"
       ' "$llmct_shell" "$llmct_taskdir" "$@" \
-      >/dev/null 2>&1 </dev/null
+      >/dev/null 2>&1 <<EOF
+$llmct_secret
+EOF
   )
 }
 
@@ -182,6 +185,7 @@ llmct_spawn_procgroup_via_command() {
     # and there is nothing we can do about it. But fortunately, no real shell
     # behaves that way. 
     trap ':' INT
+    llmct_secret=$1; shift 1
     "$llmct_cmd" sh -c '
       command set +m >/dev/null 2>&1
       task_dir=$1; task_id=$2; shift 2
@@ -194,7 +198,9 @@ llmct_spawn_procgroup_via_command() {
       trap "" QUIT TERM INT
       llmct_task_exit "$task_id" exited
       ' sh "$llmct_taskdir" "$@" \
-      >/dev/null 2>&1 </dev/null &
+      >/dev/null 2>&1 <<EOF &
+$llmct_secret
+EOF
     printf "%s\n" "$!" >"$llmct_taskdir/$1/pid"
   )
 }
@@ -238,10 +244,10 @@ llmct_prepare_task() {
 }
 
 # can be run concurrently
-llmct_run_task() {
-  llmct_task_id=$1; shift
+llmct_run_task_with_secret() {
+  llmct_task_id=$2
 
-  llmct_spawn_procgroup "$llmct_task_id" "$@" || return 1
+  llmct_spawn_procgroup "$@" || return 1
 
   [ -f "$llmct_taskdir/$llmct_task_id/pid" ] || return 1
   llmct_pid=$(cat -- "$llmct_taskdir/$llmct_task_id/pid")
@@ -251,6 +257,11 @@ llmct_run_task() {
 
   : >"$llmct_taskdir/$llmct_task_id/task-in-use"
   llmct_unlock "$llmct_task_id"
+}
+
+# can be run concurrently
+llmct_run_task() {
+  llmct_run_task_with_secret '' "$@"
 }
 
 llmct_abort_task() {
