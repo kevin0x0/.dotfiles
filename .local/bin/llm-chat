@@ -239,8 +239,8 @@ llm_chat_notice() {
   llmlg_notice "llm-chat/$1" "$2"
 }
 
-llm_chat_msg() {
-  llmlg_msg "llm-chat/$1" "$2" "$3"
+llm_chat_log() {
+  llmlg_log "llm-chat/$1" "$2" "$3"
 }
 
 llm_chat_command_notice() {
@@ -251,28 +251,28 @@ llm_chat_tool_notice() {
   llm_chat_notice "tool/$1" "$2"
 }
 
-llm_chat_command_msg() {
-  llm_chat_msg "command/$llm_chat_cmdname" "$@"
+llm_chat_command_log() {
+  llm_chat_log "command/$llm_chat_cmdname" "$@"
 }
 
-llm_chat_hook_msg() {
-  llm_chat_msg "hook/$llmcc_event/${llmcc_hook_script##*/}" "$@"
+llm_chat_hook_log() {
+  llm_chat_log "hook/$llmcc_event/${llmcc_hook_script##*/}" "$@"
 }
 
 llm_chat_error() {
-  llm_chat_msg "$1" error "$2"
+  llm_chat_log "$1" error "$2"
 }
 
 llm_chat_warning() {
-  llm_chat_msg "$1" warning "$2"
+  llm_chat_log "$1" warning "$2"
 }
 
 llm_chat_command_error() {
-  llm_chat_command_msg error "$@"
+  llm_chat_command_log error "$@"
 }
 
 llm_chat_command_warning() {
-  llm_chat_command_msg warning "$@"
+  llm_chat_command_log warning "$@"
 }
 
 llm_chat_update_color_ansi() {
@@ -858,7 +858,7 @@ llm_chat_build_env_and_run_hook() {
   exitcode=$?
   if [ "$exitcode" -ne 0 ]; then
     llmcc_hook_log ERROR "exited with status $exitcode"
-    llm_chat_hook_msg error \
+    llm_chat_hook_log error \
       "$(command i18n -n llm-scripts 'hook $1 failed' "$llmcc_event/${llmcc_hook_script##*/}")"
   fi
 
