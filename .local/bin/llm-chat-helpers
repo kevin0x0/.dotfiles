@@ -14,7 +14,7 @@ opt_summarizer_instruction_role=
 opt_summarizer_prompt=
 opt_summarizer_keep_turns=3
 
-
+opt_summarizer_show_summary=1
 opt_summarizer_split_context=
 opt_summarizer_make_summarizer_input=
 opt_summarizer_summarize=
@@ -40,6 +40,7 @@ opt_summarizer_responses_base_url
 opt_summarizer_instruction_role
 opt_summarizer_prompt
 opt_summarizer_keep_turns
+opt_summarizer_show_summary
 
 opt_summarizer_split_context
 opt_summarizer_make_summarizer_input
@@ -330,7 +331,14 @@ EOF
 
     exitcode=$?
     printf "%s\n" "$exitcode" >"$summarizer_exitcode_file"
-  ) | llmru_dispatch_render_event "$llm_chat_render_event_fifo"
+  ) | {
+    if [ -n "$opt_summarizer_show_summary" ]; then
+      llm_chat_notice compaction "compaction result"
+      llmru_dispatch_render_event "$llm_chat_render_event_fifo"
+    else
+      cat >/dev/null
+    fi
+  }
 
   read -r exitcode <"$summarizer_exitcode_file" || return
 
