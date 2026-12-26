@@ -2,15 +2,19 @@
 
 opt_initial_line_number=
 opt_base_dir=
+opt_title=
 opt_reject=
 opt_no_tty=
-while getopts "n:d:rt" opt; do
+while getopts "n:d:T:rt" opt; do
   case $opt in
     n)
       opt_initial_line_number=$OPTARG
       ;;
     d)
       opt_base_dir=$OPTARG
+      ;;
+    T)
+      opt_title=$OPTARG
       ;;
     r)
       opt_reject=1
@@ -45,6 +49,7 @@ if [ "$?" -ne 0 ]; then
 fi
 cat -- "$err"
 
+set -- -T "$opt_title" -- "$@"
 [ -n "$opt_reject$opt_no_tty" ] \
-  && set -- "-${opt_reject:+r}${opt_no_tty:+t}" -- "$@"
+  && set -- "-${opt_reject:+r}${opt_no_tty:+t}" "$@"
 v4a-apply "$@" <"$tmp"

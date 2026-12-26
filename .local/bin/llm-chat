@@ -38,6 +38,8 @@ opt_repl_reader_ignore=
 
 opt_extra_request_args=
 
+opt_chat_title=
+
 opt_session=
 opt_session_writeback=
 opt_use_session_option=1
@@ -341,6 +343,7 @@ llm_chat_update_compaction_threshold() {
 llm_chat_update_exposed_options() {
   llm_chat_opt_state_dir=$opt_state_dir
   llm_chat_opt_no_tty=$opt_no_tty
+  llm_chat_opt_chat_title=$opt_chat_title
 
   # expose provider/model related options
   llm_chat_opt_responses_base_url=$opt_responses_base_url

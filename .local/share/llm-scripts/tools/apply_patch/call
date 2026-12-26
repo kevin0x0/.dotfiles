@@ -2,5 +2,6 @@
 
 statedir=${llmtc_chat_session_available:+$llm_chat_opt_state_dir}
 no_tty=${llmtc_chat_session_available:+$llm_chat_opt_no_tty}
-llm-v4a-patch 1 "$statedir" "$no_tty" | llm-make-mcontent -t
+title=${llmtc_chat_session_available:+$llm_chat_opt_chat_title}
+llm-v4a-patch 1 "$statedir" "$no_tty" "$title" | llm-make-mcontent -t
 exit 0

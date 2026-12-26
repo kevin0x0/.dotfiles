@@ -25,6 +25,8 @@ prompt=$llmtc_tmpdir/prompt
 jq -j '.prompt // ""' <"$llmtc_tool_input" >"$prompt"
 [ -s "$prompt" ] || llmtu_error "prompt not provided"
 
+full_description="subagent ($agent${model:+ $model}): $description"
+
 llmcc_get_tool_state_dir statedir subagent
 [ -d "$statedir" ] || mkdir -p -- "$statedir" || llmtu_error "failed to create state directory"
 
@@ -70,6 +72,7 @@ set -- -C '' \
   -o llmlg.notice-handler=':' \
   -o session-writeback \
   -o show-conversation-on-startup= \
+  -o chat-title="$full_description"
 
 if [ -n "$model" ]; then
   # Instance specified, leave it all to the config file.
@@ -98,7 +101,7 @@ task_error() {
   llmtu_error "$@"
 }
 
-llmct_prepare_task "subagent ($agent${model:+ $model}): $description" \
+llmct_prepare_task "$full_description" \
   || llmtu_error "failed to create asynchronous task"
 task_id=$llmct_task_id
 

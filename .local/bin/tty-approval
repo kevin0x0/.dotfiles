@@ -1,6 +1,7 @@
 #!/bin/sh
 
 opt_reply=
+opt_source=
 opt_preview_command=
 opt_colored_preview_command=
 opt_summary_command=
@@ -11,9 +12,10 @@ opt_spawn_terminal=
 opt_spawn_term_tmpdir=
 opt_fake_input=
 opt_need_reason=
-while getopts "r:p:P:s:h:c:i:T:tFR" opt; do
+while getopts "r:S:p:P:s:h:c:i:T:tFR" opt; do
   case $opt in
     r)  opt_reply=$OPTARG ;;
+    S)  opt_source=$OPTARG ;;
     p)  opt_preview_command=$OPTARG ;;
     P)  opt_colored_preview_command=$OPTARG ;;
     s)  opt_summary_command=$OPTARG ;;
@@ -100,10 +102,12 @@ tty_printf() {
   printf "$@" >/dev/tty 2>&1
 }
 
-header_shown=
-show_header() {
-  [ -n "$header_shown" ] && return
-  header_shown=1
+source_header_shown=
+show_source_and_header() {
+  [ -n "$source_header_shown" ] && return
+  source_header_shown=1
+
+  [ -n "$opt_source" ] && tty_printf "\033[36;1mtty-approval called from \033[0;1m%s\033[0m\n" "$opt_source"
   [ -n "$opt_header" ] && tty_printf "%s\n" "$opt_header"
 }
 
@@ -118,7 +122,8 @@ while :; do
     reason='no controlling terminal and automatic approval is not configured'
     break
   else
-    show_header
+    show_source_and_header
+
     if [ -n "$opt_summary_command" ]; then
       (eval " $opt_summary_command" >/dev/tty 2>/dev/tty <"$opt_command_input")
     fi

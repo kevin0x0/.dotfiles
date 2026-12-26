@@ -25,6 +25,7 @@ llmtu_approval() {
   if [ -z "$llmtc_chat_session_available" ]; then
     llm_chat_opt_state_dir=
     llm_chat_opt_no_tty=
+    llm_chat_opt_chat_title=
   fi
 
   llmtu_on_approval() {
@@ -81,6 +82,7 @@ llmtu_approval() {
 
   tty-approval \
     "-${llmtu_fake_input:+F}${llm_chat_opt_no_tty:+t}R" \
+    -S "$llm_chat_opt_chat_title" \
     -p "$llmtu_preview_command" \
     -P "$llmtu_colored_preview_command" \
     -s "$llmtu_summary_command" \
