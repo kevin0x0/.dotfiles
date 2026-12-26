@@ -3,7 +3,7 @@ llmrx_builtin_streamdown_renderer() {
   case $llmru_event in
     message-*)
       llmru_ansi_escape "$(llmru_ansi_role_color "$llmru_argument");1"
-      [ "$llmru_event" = message-replacement-text ] && printf "replacement message "
+      [ "$llmru_event" = message-injected ] && printf "injected "
       printf "%s\n" "$llmru_argument"
       ;;
     reasoning|reasoning-summary)
@@ -22,7 +22,7 @@ llmrx_builtin_streamdown_renderer() {
 }
 
 llmru_render_cmd_message_text=llmrx_builtin_streamdown_renderer
-llmru_render_cmd_message_replacement_text=llmrx_builtin_streamdown_renderer
+llmru_render_cmd_message_injected=llmrx_builtin_streamdown_renderer
 llmru_render_cmd_message_refusal=llmrx_builtin_streamdown_renderer
 llmru_render_cmd_reasoning=llmrx_builtin_streamdown_renderer
 llmru_render_cmd_reasoning_summary=llmrx_builtin_streamdown_renderer

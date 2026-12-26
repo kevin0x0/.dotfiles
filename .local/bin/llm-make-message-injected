@@ -1,0 +1,19 @@
+#!/bin/sh
+
+opt_role=user
+while getopts "r:" opt; do
+  case $opt in
+    r)  opt_role=$OPTARG ;;
+    \?) exit 2 ;;
+  esac
+done
+shift "$((OPTIND - 1))"
+
+llm-make-mcontent -t -- \
+  |
+jq -cs \
+  --arg role "$opt_role" \
+  --arg injected "$*" '
+  {content:.,$role, type:"message"} |
+  .__llm_scripts.injected = $injected
+  '

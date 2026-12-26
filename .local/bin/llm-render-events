@@ -6,8 +6,8 @@ jq_program='
 def chunk: if length != 0 then range(0;length;512) as $n | .[$n:$n+512] end;
 if (.type // "message") == "message" then
   .role as $role |
-  if .__llm_scripts.replacement_text? then
-    [{"type":"__llm_scripts_replacement_text","text":.__llm_scripts.replacement_text}]
+  if .__llm_scripts.injected? then
+    [{"type":"__llm_scripts_injected","text":.__llm_scripts.injected}]
   else
     .content
   end |
@@ -24,8 +24,8 @@ if (.type // "message") == "message" then
     ["message-image " + $role, @json]
   elif .type == "input_file" then
     ["message-file " + $role, @json]
-  elif .type == "__llm_scripts_replacement_text" then
-    ["message-replacement-text " + $role, .text]
+  elif .type == "__llm_scripts_injected" then
+    ["message-injected " + $role, .text]
   elif .type == "refusal" then
     ["message-refusal " + $role, .refusal]
   else

@@ -32,6 +32,8 @@ def group_by_turn:
       .[-1].msgs += [$item] | .[-1].still_prompt = false
     elif .[-1].still_prompt then
       .[-1].msgs += [$item]
+    elif $item.__llm_scripts.injected? then
+      .[-1].msgs += [$item]
     else
       . += [{msgs:[$item], still_prompt:true}]
     end

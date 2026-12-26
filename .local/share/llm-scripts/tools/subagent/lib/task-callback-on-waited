@@ -23,7 +23,7 @@ fi
     "$msg"
   cat -- "$llmct_tmpdir/output" 
   printf "%s\n" '```'
-} | llm_chat_add_hidden_text_message "$msg"
+} | llm_chat_add_injected_message "$msg"
 
 rm -rf -- "$llmct_tmpdir/subagentdir/lock"
 

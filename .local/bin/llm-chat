@@ -784,12 +784,12 @@ llm_chat_add_message() {
     | tee -a "$llm_chat_pending_items" | llm-render-events | llmru_dispatch_render_event "$llm_chat_render_event_fifo"
 }
 
-llm_chat_add_hidden_text_message() {
+llm_chat_add_injected_message() {
   if [ -s "$llm_chat_input_content" ]; then
     llm_chat_add_message
     : >"$llm_chat_input_content"
   fi
-  llm-make-message -r "${2:-user}" -R "$1" -ftE '' \
+  llm-make-message-injected -r "${2:-user}" -- "$1" \
     | tee -a "$llm_chat_pending_items" | llm-render-events | llmru_dispatch_render_event "$llm_chat_render_event_fifo"
 }
 

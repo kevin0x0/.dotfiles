@@ -8,7 +8,7 @@ emit() {
   llm-make-mcontent "$@"
 }
 
-options="pR:r:E:e:n:ftuUiID"
+options="pr:E:e:n:ftuUiID"
 
 generate() {
   OPTIND=1
@@ -20,7 +20,7 @@ generate() {
       p)
         cat
         ;;
-      [rR])
+      r)
         continue
         ;;
       E)
@@ -48,16 +48,10 @@ generate() {
 collect() {
   OPTIND=1
   opt_role=developer
-  opt_replacement_text_given=
-  opt_replacement_text=
   while getopts "$options" opt; do
     case $opt in
       r)
         opt_role=$OPTARG
-        ;;
-      R)
-        opt_replacement_text_given=1
-        opt_replacement_text=$OPTARG
         ;;
       [npEeftuUiID])
         continue
@@ -69,13 +63,7 @@ collect() {
   done
 
   jq -cs \
-    --arg role "$opt_role" \
-    --arg text_given "$opt_replacement_text_given" \
-    --arg text "$opt_replacement_text" '
-    {"content":., "role":$role, "type":"message"} |
-    if $text_given != "" then
-      .__llm_scripts += {replacement_text:$text}
-    end'
+    --arg role "$opt_role" '{"content":., "role":$role, "type":"message"}'
 }
 
 generate "$@" | collect "$@"

@@ -9,7 +9,7 @@ llm_chat_tool_notice shell "$msg"
     "$msg"
   cat -- "$llmct_tmpdir/output" 
   printf "%s\n" '```'
-} | llm_chat_add_hidden_text_message "$msg"
+} | llm_chat_add_injected_message "$msg"
 
 if ! llm_chat_tail_pending_input +1 | grep -Fxq @go; then
   llm_chat_add_input_command @go
