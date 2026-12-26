@@ -19,7 +19,7 @@ ps1_exitcode() {
 }
 
 ps1_njob() {
-  local njob=$(jobs | wc -l)
+  local njob=$(jobs | wc -l | tr -Cd '0123456789')
   if ((njob == 0)); then
     echo ""
   else
