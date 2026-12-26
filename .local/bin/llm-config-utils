@@ -158,7 +158,12 @@ llmcu_source_configfile_with_args() {
     return 1
   fi
 
-  llmcu_narg=$(sed -n 's/^#[[:space:]]*require arguments:[[:space:]]*\([0123456789]*\)/\1/p; t a; b; :a; q' <"$llmcu_configfile")
+  llmcu_narg=$(sed -n '
+    s/^#[[:space:]]*require arguments:[[:space:]]*\([0123456789]*\)/\1/p
+    t a
+    b
+    :a
+    q' <"$llmcu_configfile")
 
   [ -n "$llmcu_narg" ] || llmcu_narg=0
 

@@ -25,5 +25,15 @@ for f; do
     printf "the content of %s:\n" "$display_path"
   fi
 
-  sed -n '/^---$/{:b; n; /^---\|\.\.\.$/b a; b b;}; p; :a; n;p;b a;' <"$path" || exit
+  sed -En '
+    /^---$/{
+      :b
+      n
+      /^(---|\.\.\.)$/b a
+      b b
+    }
+    p
+    :a
+    n; p
+    b a' <"$path" || exit
 done
