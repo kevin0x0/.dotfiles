@@ -1,7 +1,6 @@
 # vim: ft=sh
 
 (
-  shift
   [ "$#" -eq 0 ] && set -- list
 
   case $1 in

@@ -1,7 +1,5 @@
 # vim: ft=sh
 
-shift
-
 if [ "$#" -eq 0 ]; then
   (
     print() {

@@ -1,5 +1,3 @@
 # vim: ft=sh
 
-shift
-
 llm_chat_evaluate_required_options

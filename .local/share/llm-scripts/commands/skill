@@ -1,7 +1,6 @@
 # vim: ft=sh
 
 (
-  shift
   [ -n "$1" ] || { llm_chat_command_error "skill name not provided"; exit; } 
 
   path=

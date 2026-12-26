@@ -1,6 +1,5 @@
 # vim: ft=sh
 
-shift
 if ! ("$@" | llm-make-mcontent -t >>"$llm_chat_input_content"); then
   llm_chat_command_error "failed to execute command"
 fi

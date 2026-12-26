@@ -1,7 +1,6 @@
 # vim: ft=sh
 
 (
-  shift
   if [ "$#" -eq 0 ]; then
     expand_toolspec "$opt_toolspec"
     return 0

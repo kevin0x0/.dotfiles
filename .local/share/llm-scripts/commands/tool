@@ -1,7 +1,5 @@
 # vim: ft=sh
 
-shift
-
 llm-chat-manage-tool \
   -d "$opt_state_dir" \
   -E builtin.state.read-loop.leave \

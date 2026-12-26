@@ -1,5 +1,3 @@
 # vim: ft=sh
 
-shift
-
 llm-chat-manage-hook -d "$opt_state_dir" "$@"

@@ -1,7 +1,5 @@
 # vim: ft=sh
 
-shift
-
 if [ -z "$1" ]; then
   set -- "$(tmpfile)"
 fi

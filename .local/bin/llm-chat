@@ -398,9 +398,9 @@ llm_chat_file_input() {
   llm_chat_evaluate_required_options || return
 
   is_image=
-  [ "${1%%/*}" = @image ] && is_image=1
+  [ "$llm_chat_cmdname" = image ] && is_image=1
   file_detail=auto
-  case ${1#*/} in
+  case ${llm_chat_full_cmdname#*/} in
     auto*) file_detail=auto ;;
     low*)  file_detail=low ;;
     high*) file_detail=high ;;
@@ -413,7 +413,6 @@ llm_chat_file_input() {
       fi
       ;;
   esac
-  shift
 
   if [ -n "$is_image" ]; then
     mkcontent_data_opt=-u
@@ -491,7 +490,9 @@ llm_chat_dispatch_command() {
       ;;
   esac
 
-  llm_chat_cmdname=${1%%/*}
+  llm_chat_full_cmdname=$1
+  shift
+  llm_chat_cmdname=${llm_chat_full_cmdname%%/*}
   llm_chat_cmdname=${llm_chat_cmdname#@}
   case $llm_chat_cmdname in
     nop)
@@ -512,7 +513,6 @@ llm_chat_dispatch_command() {
       llm_chat_input_end_action=drop-pending-items
       ;;
     retry)
-      shift
       if [ "$llm_chat_last_status" != failure ]; then
         llm_chat_command_error \
           "$(command i18n -n llm-scripts 'there is no need to retry since no error occurred')"
@@ -529,22 +529,21 @@ llm_chat_dispatch_command() {
       llm_chat_input_end_action=retry
       ;;
     role)
-      case $2 in
+      case $1 in
         instruction)
           llm_chat_input_message_role=$opt_instruction_role
           ;;
         developer|system|user|assistant)
-          llm_chat_input_message_role=$2
+          llm_chat_input_message_role=$1
           ;;
         *)
           llm_chat_command_error \
-            "$(command i18n -n llm-scripts 'invalid role: $1' "$2")"
+            "$(command i18n -n llm-scripts 'invalid role: $1' "$1")"
           return 1
           ;;
       esac
       ;;
     text)
-      shift
       for text; do
         llm-make-mcontent -t -- "$text"
       done >>"$llm_chat_input_content"
@@ -556,7 +555,6 @@ llm_chat_dispatch_command() {
       llm_chat_save_session "$@"
       ;;
     command)
-      shift
       trap ':' INT
       command -- "$@"
       command_exit=$?
@@ -568,7 +566,6 @@ llm_chat_dispatch_command() {
       llmcu_locate_config_item cmdpath "commands/$llm_chat_cmdname"
       if [ -f "$cmdpath" ]; then
         if [ -x "$cmdpath" ]; then
-          shift
           (
             export llm_chat_conversation llm_chat_volatile_fileids llm_chat_persistent_fileids llm_chat_pending_items llm_chat_tool_list
             "$cmdpath" "$@"
@@ -959,8 +956,6 @@ llm_chat_state_init_from_session() {
 }
 
 llm_chat_save_session() {
-  shift
-
   if [ -z "$1" ]; then
     set -- "$opt_session"
   fi
@@ -1246,7 +1241,7 @@ while :; do
     end)
       if [ -n "$opt_session_writeback" ]; then
         llm_chat_cmdname=save
-        llm_chat_save_session "@save"
+        llm_chat_save_session
       fi
       break
       ;;

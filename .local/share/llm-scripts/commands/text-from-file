@@ -1,4 +1,3 @@
 # vim: ft=sh
 
-shift
 cat -- "$@" | llm-make-mcontent -t >>"$llm_chat_input_content"

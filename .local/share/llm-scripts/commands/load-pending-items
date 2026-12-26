@@ -1,21 +1,21 @@
 # vim: ft=sh
 
-if [ -z "$2" ]; then
+if [ -z "$1" ]; then
   llm_chat_command_error "provide a file pathname to load pending-items from"
   return 0
 fi
 
-case $1 in
+case $llm_chat_full_cmdname in
   */overwrite*)
-    cat -- "$2" >"$llm_chat_pending_items"
+    cat -- "$1" >"$llm_chat_pending_items"
     ;;
   *)
-    cat -- "$2" >>"$llm_chat_pending_items"
+    cat -- "$1" >>"$llm_chat_pending_items"
     ;;
 esac
 
 if [ "$?" -eq 0 ]; then
-  llm_chat_command_notice "successfully loaded pending-items from $2"
+  llm_chat_command_notice "successfully loaded pending-items from $1"
 else
-  llm_chat_command_error "failed to load pending-items from $2"
+  llm_chat_command_error "failed to load pending-items from $1"
 fi
