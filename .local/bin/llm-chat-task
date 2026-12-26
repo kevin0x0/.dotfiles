@@ -2,13 +2,35 @@
 
 llmld_load llm-log
 
+llmct_task_management_available=
+llmct_shell=
+
 llmct_task_management_probe() {
   # Task management requires the shell to support job control when running
   # non-interactively. All of the shells listed below can do so.
-  for llmct_cmd in dash bash zsh setpgid; do
-    command -v "$llmct_cmd" && return 0
+  for llmct_cmd in dash bash zsh; do
+    if command -v "$llmct_cmd"; then
+      llmct_task_management_available=1
+      llmct_shell=$llmct_cmd
+      return 0
+    fi
   done
-  return 1
+
+ if command -v setpgid; then
+   llmct_task_management_available=1
+   return 0
+ fi
+
+  case $(uname -s) in
+    FreeBSD)
+      [ -L /bin/sh ] && return 0
+      llmct_task_management_available=1
+      llmct_shell=sh
+      return 0
+      ;;
+  esac
+
+  return 0
 } >/dev/null 2>&1
 
 llmct_init_noprobe() {
@@ -16,11 +38,7 @@ llmct_init_noprobe() {
 }
 
 llmct_init() {
-  if llmct_task_management_probe; then
-    llmct_task_management_available=1
-  else
-    llmct_task_management_available=
-  fi
+  llmct_task_management_probe
   llmct_init_noprobe "$@"
 }
 
@@ -118,13 +136,6 @@ llmct_export_tmpdir() {
 }
 
 llmct_spawn_procgroup_via_shell() {
-  llmct_shell=
-  for llmct_candidate_shell in dash bash zsh; do
-    if command -v "$llmct_candidate_shell" >/dev/null 2>&1; then
-      llmct_shell=$llmct_candidate_shell
-      break
-    fi
-  done
   [ -n "$llmct_shell" ] || return 1
 
   (
@@ -210,8 +221,12 @@ EOF
 }
 
 llmct_spawn_procgroup() {
-  llmct_spawn_procgroup_via_shell "$@" && return 0
-  llmct_spawn_procgroup_via_command "$@" && return 0
+  for llmct_try_count in 0 1; do
+    llmct_spawn_procgroup_via_shell "$@" && return 0
+    llmct_spawn_procgroup_via_command "$@" && return 0
+    llmct_task_management_probe
+    [ -n "$llmct_task_management_available" ] || break
+  done
   return 1
 }
 
@@ -237,6 +252,7 @@ llmct_init_task() {
 
 # can be run concurrently
 llmct_prepare_task() {
+  [ -n "$llmct_task_management_available" ] || llmct_task_management_probe
   [ -n "$llmct_task_management_available" ] || return 2
 
   llmct_task_id=$(llmct_get_task_id) || return 1
