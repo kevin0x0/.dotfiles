@@ -73,8 +73,44 @@ if [ -z "$opt_getcontent$opt_upload$opt_delete$opt_list$opt_retrieve" ]; then
 fi
 
 curl_file_escape() {
-  tmp=$(printf "%sx\n" "$2" | sed 's/["\]/\\&/g')
-  eval " $1"='${tmp%x}'
+  result=
+  tmp=$2
+  while [ -n "$tmp" ]; do
+    case $tmp in
+      *[\"\\]*)
+        head=${tmp%%['"\']*}
+        tmp=${tmp#"$head"}
+        case $tmp in
+          \\*) result=$result$head'\\' ;;
+          \"*) result=$result$head'\"' ;;
+        esac
+        tmp=${tmp#?}
+        ;;
+      *)
+        result=$result$tmp
+        tmp=
+        ;;
+    esac
+  done
+  eval " $1"='$result'
+}
+
+curl_config_escape() {
+  curl_file_escape tmp "$2"
+  result=
+  while [ -n "$tmp" ]; do
+    case $tmp in
+      *$'\n'*)
+        result=$result${tmp%%$'\n'*}'\n'
+        tmp=${tmp#*$'\n'}
+        ;;
+      *)
+        result=$result$tmp
+        tmp=
+        ;;
+    esac
+  done
+  eval " $1"='$result'
 }
 
 set -o pipefail
@@ -97,30 +133,53 @@ if [ -n "$opt_getcontent" ]; then
   fi
   call_curl -sS -X GET "$opt_files_base_url/$1/content" | jq 'if has("error") then halt_error else . end'
 elif [ -n "$opt_upload" ]; then
-  [ "$#" -eq 0 ] && exit 0
   count=$#
-  multiple_files=
   while [ "$count" -ne 0 ]; do
-    count=$((count - 1))
-    f=$1
-    shift
-
+    f=$1; shift; count=$((count - 1))
     [ -f "$f" ] || continue
     [ -r "$f" ] || continue
-
-    [ -n "$multiple_files" ] && set -- "$@" --next
-    multiple_files=1
-    curl_file_escape escaped "$f"
-    set -- "$@" -s -X POST \
-      -F "purpose=$opt_purpose" -F "file=@\"$escaped\";filename=\"$escaped\""
-    if [ -n "$opt_expire" ]; then
-      set -- "$@" -F "expires_after[anchor]=created_at" \
-        -F "expires_after[seconds]=$opt_expire" 
-    fi
-    set -- "$@" "$opt_files_base_url"
+    set -- "$@" "$f"
   done
-  set -- -S "$@" # -S is a global option of curl
-  [ -n "$multiple_files" ] && call_curl "$@" | jq 'if has("error") then halt_error else . end'
+  [ "$#" -eq 0 ] && exit 0
+
+  next=
+  for f in "$@"; do
+    authorization=
+    if [ -n "$opt_authorization" ]; then
+      curl_config_escape escaped_authorization_header "$opt_authorization"
+      authorization="-H \"$escaped_authorization_header\""
+    fi
+
+    curl_file_escape escaped "$f"
+    purpose_formdata="purpose=\"$opt_purpose\""
+    file_formdata="file=@\"$escaped\";filename=\"$escaped\""
+    anchor_formdata=
+    seconds_formdata=
+    if [ -n "$opt_expire" ]; then
+      anchor_formdata="expires_after[anchor]=created_at"
+      seconds_formdata="expires_after[seconds]=\"$opt_expire\""
+    fi
+
+    all_formdata=
+    for formdata in "$purpose_formdata" "$file_formdata" "$anchor_formdata" "$seconds_formdata"; do
+      [ -n "$formdata" ] || continue
+      curl_config_escape escaped_formdata "$formdata"
+      all_formdata=$all_formdata"-F \"$escaped_formdata\""$'\n'
+    done
+
+    cat <<EOF
+$next
+-s
+-X POST
+$authorization
+$all_formdata
+--url "$opt_files_base_url"
+EOF
+
+  next=--next
+  done \
+    | curl -S --config - \
+    | jq 'if has("error") then halt_error else . end'
 elif [ -n "$opt_delete" ]; then
   [ "$#" -eq 0 ] && exit 0
   count=$#
