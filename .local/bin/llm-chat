@@ -1273,7 +1273,11 @@ while :; do
       [ -n "$should_commit" ] && llm_chat_commit_pending_items
       ;;
     end)
-      llmct_kill_all_tasks
+      if [ -n "$(llmct_list_task_id | head -n 1)" ]; then
+        llm_chat_notice state/end "some asynchronous tasks are still running; terminating them now."
+        llmct_kill_all_tasks
+        llm_chat_notice state/end "all remaining tasks have been terminated."
+      fi
       if [ -n "$opt_session_writeback" ]; then
         llm_chat_cmdname=save
         llm_chat_save_session
