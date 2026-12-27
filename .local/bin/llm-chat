@@ -590,10 +590,13 @@ llm_chat_update_file_id() (
   unchanged=$opt_state_dir/tmp.unchanged
   new=$opt_state_dir/tmp.new
   idmap=$opt_state_dir/tmp.idmap
+  trap 'rm -rf -- "$unchanged" "$new" "$idmap"' EXIT
 
-  jq --slurpfile changed "$changed" -- \
-    'if IN(.id; $changed[].id) then empty else . end' \
-    "$llm_chat_volatile_fileids" "$llm_chat_persistent_fileids" >"$unchanged"
+  jq --slurpfile changed "$changed" -- '
+    (reduce ($changed[].id | strings) as $id ({}; .[$id] = true)) as $changed |
+      select($changed[.id] | not)
+    ' "$llm_chat_volatile_fileids" "$llm_chat_persistent_fileids" \
+    >"$unchanged"
 
   trap ':' INT
   {
@@ -621,27 +624,32 @@ EOF
 
   jq -nc -- '[inputs | select(has("expires_at"))] | unique_by(.id)[]' "$unchanged" "$new" >"$llm_chat_volatile_fileids"
   jq -nc -- '[inputs | select(has("expires_at") | not)] | unique_by(.id)[]' "$unchanged" "$new" >"$llm_chat_persistent_fileids"
-
-  rm -- "$unchanged" "$new" "$idmap"
 )
 
 llm_chat_check_file_id() {
   [ -s "$llm_chat_volatile_fileids" ] || return 0
 
   changed=$opt_state_dir/tmp.changed
-  jq 'if .expires_at < now + 300 then . else empty end' \
+  jq 'select(.expires_at < now + 300)' \
     <"$llm_chat_volatile_fileids" >"$changed"
 
-  [ ! -s "$changed" ] && return 0
+  exitcode=0
+  if [ -s "$changed" ]; then
+    llm_chat_notice update-file-id \
+      "$(command i18n -n llm-scripts 'some files soon expire, updating them')"
 
-  llm_chat_notice update-file-id \
-    "$(command i18n -n llm-scripts 'some files soon expire, updating them')"
-  if ! llm_chat_update_file_id "$changed"; then
-    llm_chat_error update-file-id \
-      "$(printf "%s\n" "some file ids expired and failed to retrieve a new one")"
-    return 1
+    llm_chat_update_file_id "$changed"
+    exitcode=$?
+    if [ "$exitcode" -ne 0 ]; then
+      llm_chat_error update-file-id \
+        "some file ids expired and failed to retrieve a new one"
+    else
+      llm_chat_notice update-file-id "update successful"
+    fi
   fi
-  return 0
+
+  rm -rf -- "$changed"
+  return "$exitcode"
 }
 
 llm_chat_commit_pending_items() {
