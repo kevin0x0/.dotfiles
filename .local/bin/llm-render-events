@@ -25,7 +25,8 @@ if (.type // "message") == "message" then
   elif .type == "input_file" then
     ["message-file " + $role, @json]
   elif .type == "__llm_scripts_injected" then
-    ["message-injected " + $role, .text]
+    ["message-injected " + $role, .text],
+    ["nop", ""]
   elif .type == "refusal" then
     ["message-refusal " + $role, .refusal]
   else

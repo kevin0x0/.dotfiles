@@ -105,8 +105,8 @@ llmct_prepare_task "$full_description" \
   || llmtu_error "failed to create asynchronous task"
 task_id=$llmct_task_id
 
-llmct_register_callback "$task_id" waited "$llmtc_tooldir/lib/task-callback-on-waited" \
-  || task_error "$task_id" "failed to register task callback on 'waited' event"
+llmct_register_callback "$task_id" exited "$llmtc_tooldir/lib/task-callback-on-exited" \
+  || task_error "$task_id" "failed to register task callback on 'exited' event"
 
 llmct_get_task_tmpdir "$task_id"
 tmpdir=$llmct_tmpdir
@@ -127,4 +127,4 @@ llmct_run_task_with_secret "$llm_chat_opt_authorization" "$task_id" \
 
 llm-make-mcontent -t -- "subagent started, session id: $session_id"$'\n'
 
-llm_chat_add_input_command "@task waitany"
+llm_chat_add_input_command_if_missing "@task wait-injection"

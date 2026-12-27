@@ -7,13 +7,17 @@ llmcc_error() {
 }
 
 llmcc_set_public_files_var() {
+  llmcu_runtime_configdir=$1/runtime-config
+
+  llmcc_tmpdir=$1/tmpdir
+
   llmcc_volatile_fileids=$1/volatile-file-ids
   llmcc_persistent_fileids=$1/persistent-file-ids
   llmcc_tool_list=$1/tool-list
   llmcc_default_tool_name_list=$1/default-tool-name-list
   llmcc_extra_tool_name_list=$1/extra-tool-name-list
-  llmcu_runtime_configdir=$1/runtime-config
   llmcc_hooks_dir=$1/hooks
+  llmcc_injection_dir=$1/injection
 
   llmcc_root_state_dir=$1/state
   llmcc_shared_state_dir=$llmcc_root_state_dir/shared-state
@@ -25,6 +29,41 @@ llmcc_set_public_files_var() {
   llmcc_hook_log_tmp_file=$1/hook-log-tmp
   llmcc_conversation_dir=$1/conversations
 }
+
+llmcc_tmpfile() {
+  [ -d "$llmcc_tmpdir" ] || mkdir -p -- "$llmcc_tmpdir" || return
+  tmpfile -p "$llmcc_tmpdir"
+}
+
+# can be run concurrently
+llmcc_add_auto_injected_message() (
+  trap '' INT
+  tmp_injected_msg=$(llmcc_tmpfile) || exit
+  trap 'rm -rf -- "$tmp_injected_msg"' EXIT
+
+  llm-make-message-injected -r "${2:-user}" -- "$1" >"$tmp_injected_msg"
+  [ -s "$tmp_injected_msg" ] || exit 1
+
+  [ -d "$llmcc_injection_dir" ] || mkdir -p -- "$llmcc_injection_dir" || exit
+  real_injected_msg=$(tmpfile -p "$llmcc_injection_dir") || exit
+  # Atomic update
+  mv -f -- "$tmp_injected_msg" "$real_injected_msg"
+)
+
+llmcc_pending_injection_exists() {
+  for llmcc_f in "$llmcc_injection_dir"/*; do
+    [ -s "$llmcc_f" ] && return 0
+  done
+  return 1
+}
+
+llmcc_wait_injection() (
+  trap 'exit 1' INT
+  while :; do
+    llmcc_pending_injection_exists && exit 0
+    sleep 1
+  done
+)
 
 llmcc_helper_set_tmp() {
   if [ "$1" = -d ]; then

@@ -43,8 +43,15 @@ llm_chat_add_input_command() {
 } >>"$llm_chat_pending_input_file"
 
 llm_chat_tail_pending_input() {
-  tail -n "$1"
-} <"$llm_chat_pending_input_file"
+  [ -f "$llm_chat_pending_input_file" ] || return 0
+  tail -n "$1" <"$llm_chat_pending_input_file"
+}
+
+llm_chat_add_input_command_if_missing() {
+  if ! llm_chat_tail_pending_input +1 | grep -Fxq "$1"; then
+    llm_chat_add_input_command "$1"
+  fi
+}
 
 llm_chat_conversation_slice() {
   llm-chat-conversation-slice -- "$@"

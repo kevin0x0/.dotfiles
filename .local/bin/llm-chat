@@ -472,9 +472,9 @@ llm_chat_file_input() {
 }
 
 llm_chat_dispatch_command() {
-  eval 'set -- '"$1"
+  llm_chat_command_line=$1
+  eval 'set -- '"$llm_chat_command_line"
 
-  need_break_word=
   case $1 in
     */fzf)
       extra_arg=$(fzf && echo x) || return
@@ -793,6 +793,26 @@ llm_chat_add_injected_message() {
     | tee -a "$llm_chat_pending_items" | llm-render-events | llmru_dispatch_render_event "$llm_chat_render_event_fifo"
 }
 
+llm_chat_auto_inject() {
+  set -- "$llmcc_injection_dir"/*
+  [ -f "$1" ] || return 0
+
+  llm_chat_count=$#
+  while [ "$llm_chat_count" -ne 0 ]; do
+    llm_chat_arg=$1; shift
+    llm_chat_count=$((llm_chat_count - 1))
+    [ -s "$llm_chat_arg" ] || continue
+    set -- "$@" "$llm_chat_arg"
+  done
+  [ "$#" -ne 0 ] || return 0
+
+  cat -- "$@" \
+    | tee -a "$llm_chat_pending_items" \
+    | llm-render-events \
+    | llmru_dispatch_render_event "$llm_chat_render_event_fifo"
+  rm -rf -- "$@"
+}
+
 llm_chat_read_loop() {
   while :; do
     llm_chat_input_end_action=
@@ -1030,7 +1050,7 @@ llm_chat_set_session_vars() {
 
   llmcc_set_public_files_var "$opt_state_dir"
   llmtc_init "$opt_state_dir/tool-call-state" 1
-  llmct_init "$llm_chat_task_dir"
+  llmct_init "$llm_chat_task_dir" "$opt_state_dir"
   llmru_init "$opt_state_dir/render-state"
   # Symbols exposed to hooks
   llm_chat_volatile_fileids=$llmcc_volatile_fileids
@@ -1138,6 +1158,8 @@ while :; do
       fi
       ;;
     agent-loop-api-call-prepare)
+      llm_chat_auto_inject
+
       if ! llm_chat_check_file_id; then
         llm_chat_next_state=agent-loop-failure
       else

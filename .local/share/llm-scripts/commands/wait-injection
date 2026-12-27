@@ -1,0 +1,7 @@
+# vim: ft=sh
+
+llm_chat_command_notice $'waiting for injection...\ntype ctrl-C to cancel'
+
+if llmcc_wait_injection; then
+  llm_chat_add_input_command_if_missing "@go"
+fi

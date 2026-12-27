@@ -43,6 +43,37 @@
     killall)
       llmct_kill_all_tasks
       ;;
+    running-task-exists)
+      if [ -n "$(llmct_list_task_id | head -n 1)" ]; then
+        llm_chat_command_notice "pending task exists"
+        exit 0
+      else
+        llm_chat_command_notice "no pending task"
+        exit 1
+      fi
+      ;;
+    wait-injection)
+      if llmcc_pending_injection_exists; then
+        llm_chat_add_input_command @go
+        exit 0
+      fi
+
+      running_task_exists=
+      while IFS= read -r task_id; do
+        [ -n "$task_id" ] || continue
+        llmct_task_exited "$task_id" || running_task_exists=1
+      done <<EOF
+$(llmct_list_task_id)
+EOF
+      if [ -n "$running_task_exists" ]; then
+        llm_chat_add_input_command '@task waitany' '@task wait-injection'
+      elif llmcc_pending_injection_exists; then
+        llm_chat_add_input_command @go
+        exit 0
+      else
+        llm_chat_command_notice "no pending injection to wait for"
+      fi
+      ;;
     wait|waitany)
       wait_method=llmct_wait_task
       [ "$1" = waitany ] && wait_method=llmct_wait_any_task

@@ -35,6 +35,7 @@ llmct_task_management_probe() {
 
 llmct_init_noprobe() {
   llmct_taskdir=$1
+  llmct_session_state_dir=$2
 }
 
 llmct_init() {
@@ -146,21 +147,23 @@ llmct_spawn_procgroup_via_shell() {
         emulate sh
       fi
       set -m || exit
-      task_dir=$1; task_id=$2; shift 2
+      session_dir=$1; task_dir=$2; llmct_running_task_id=$3; shift 3
       . llm-load
-      llmld_load llm-chat-task
-      llmct_init_noprobe "$task_dir" || exit
+      llmld_load llm-chat-task llm-chat-common
+      llmct_init_noprobe "$task_dir"
+      llmcc_set_public_files_var "$session_dir"
       trap '' INT
       {
-        llmct_export_tmpdir "$task_id" export || { llmct_task_exit "$task_id" "not started"; exit 1; }
-        llmct_update_status "$task_id" "running"
-        trap "trap \"\" QUIT TERM INT; llmct_task_exit \"$task_id\" \"exited due to signal\"; exit 0" QUIT TERM INT
+        llmct_export_tmpdir "$llmct_running_task_id" export || { llmct_task_exit "$llmct_running_task_id" "not started"; exit 1; }
+        llmct_update_status "$llmct_running_task_id" "running"
+        trap "trap \"\" QUIT TERM INT; llmct_task_exit \"$llmct_running_task_id\" \"exited due to signal\"; exit 0" QUIT TERM INT
         "$@"
+        llmct_run_callback "$llmct_running_task_id" exited
         trap "" QUIT TERM INT
-        llmct_task_exit "$task_id" exited
+        llmct_task_exit "$llmct_running_task_id" exited
       } &
-      printf "%s\n" "$!" >"$task_dir/$task_id/pid"
-      ' "$llmct_shell" "$llmct_taskdir" "$@" \
+      printf "%s\n" "$!" >"$task_dir/$llmct_running_task_id/pid"
+      ' "$llmct_shell" "$llmct_session_state_dir" "$llmct_taskdir" "$@" \
       >/dev/null 2>&1 <<EOF
 $llmct_secret
 EOF
@@ -202,17 +205,19 @@ llmct_spawn_procgroup_via_command() {
     llmct_secret=$1; shift 1
     "$llmct_cmd" sh -c '
       command set +m >/dev/null 2>&1
-      task_dir=$1; task_id=$2; shift 2
+      session_dir=$1; task_dir=$2; llmct_running_task_id=$3; shift 3
       . llm-load
-      llmld_load llm-chat-task
-      llmct_init_noprobe "$task_dir" || exit
-      llmct_export_tmpdir "$task_id" export || { llmct_task_exit "$task_id" "not started"; exit 1; }
-      llmct_update_status "$task_id" "running"
-      trap "trap \"\" QUIT TERM INT; llmct_task_exit \"$task_id\" \"exited due to signal\"; exit 0" QUIT TERM INT
+      llmld_load llm-chat-task llm-chat-common
+      llmct_init_noprobe "$task_dir"
+      llmcc_set_public_files_var "$session_dir"
+      llmct_export_tmpdir "$llmct_running_task_id" export || { llmct_task_exit "$llmct_running_task_id" "not started"; exit 1; }
+      llmct_update_status "$llmct_running_task_id" "running"
+      trap "trap \"\" QUIT TERM INT; llmct_task_exit \"$llmct_running_task_id\" \"exited due to signal\"; exit 0" QUIT TERM INT
       "$@"
+      llmct_run_callback "$llmct_running_task_id" exited
       trap "" QUIT TERM INT
-      llmct_task_exit "$task_id" exited
-      ' sh "$llmct_taskdir" "$@" \
+      llmct_task_exit "$llmct_running_task_id" exited
+      ' sh "$llmct_session_state_dir" "$llmct_taskdir" "$@" \
       >/dev/null 2>&1 <<EOF &
 $llmct_secret
 EOF
