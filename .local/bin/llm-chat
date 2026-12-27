@@ -1095,7 +1095,7 @@ llm_chat_show_conversation() {
 llm_chat_cleanup() {
   trap '' EXIT QUIT TERM
   if [ -n "$llm_chat_rm_dir_on_exit" ]; then
-    [ -e "$llm_chat_task_dir" ] && llmct_kill_all_tasks
+    [ -n "$llm_chat_task_dir" ] && llmct_kill_all_tasks
     rm -rf -- "$llm_chat_rm_dir_on_exit"
   fi
 
@@ -1273,6 +1273,7 @@ while :; do
       [ -n "$should_commit" ] && llm_chat_commit_pending_items
       ;;
     end)
+      llmct_kill_all_tasks
       if [ -n "$opt_session_writeback" ]; then
         llm_chat_cmdname=save
         llm_chat_save_session
