@@ -230,7 +230,8 @@ llmru_default_renderer() {
 }
 
 llmru_dispatch_render_event() (
-  trap ':' INT PIPE
+  trap '' INT
+  trap ':' PIPE
 
   command eval llmru_render_cmd='$llmru_render_begin'
   [ -n "$llmru_render_cmd" ] && command eval " $llmru_render_cmd" </dev/null
