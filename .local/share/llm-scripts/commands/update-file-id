@@ -1,0 +1,28 @@
+# vim: ft=sh
+
+llm_chat_evaluate_required_options || return
+(
+  tmp=
+  trap '[ -n "$tmp" ] && rm -rf -- "$tmp"' EXIT
+  trap 'exit 1' INT
+  tmp=$(llmcc_tmpfile) || exit
+
+  case $1 in
+    vp|pv|'')
+      cat -- "$llm_chat_volatile_fileids" "$llm_chat_persistent_fileids" >&3
+      ;;
+    v) cat -- "$llm_chat_volatile_fileids" >&3 ;;
+    p) cat -- "$llm_chat_persistent_fileids" >&3 ;;
+    *)
+      llm_chat_command_error "unknown arguments: $1"$'\n'"available arguments: 'vp', 'pv', 'v', 'p' or empty"
+      exit 1
+      ;;
+  esac 3>"$tmp"
+
+  if llm_chat_update_file_id "$tmp"; then
+    llm_chat_command_notice "update successful"
+  else
+    llm_chat_command_error "failed to update file id"
+    exit 1
+  fi
+)
