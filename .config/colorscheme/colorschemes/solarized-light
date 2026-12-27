@@ -12,7 +12,7 @@ accent=268bd2  accent_fg=$bg  indicator=b58900
 muted=586e75  statusline=$fg
 inactive=e6dfc8  inactive_fg=586e75  unfocused=fdf6e3  unfocused_fg=93a1a1
 urgent=dc322f  urgent_fg=$bg  warning=cb4b16  warning_fg=$bg
-success=$green  binding=d33682  binding_fg=$bg
+success=$green  success_fg=$bg  binding=d33682  binding_fg=$bg
 surface=e6dfc8
 
 # metadata

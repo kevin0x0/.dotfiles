@@ -28,10 +28,10 @@ bar default {
     focused_background { #$bg$alpha_hex }
 
     # workspace colors: border background text
-    focused_workspace { #$accent #$accent #$bg }
+    focused_workspace { #$accent #$accent #$accent_fg }
     active_workspace { #$bg #$bg #$indicator }
     inactive_workspace { #$bg$alpha_hex #$bg$alpha_hex #$inactive_fg }
-    urgent_workspace { #$warning #$warning #$warning_fg }
+    urgent_workspace { #$urgent #$urgent #$urgent_fg }
     binding_mode { #$binding #$binding #$binding_fg }
   }
 }

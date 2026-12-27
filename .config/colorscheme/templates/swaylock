@@ -4,7 +4,7 @@
 
 # unlock ring —— per state (semi-transparent, over the blurred layer)
 { ring-color=#$accent$alpha_hex }
-{ ring-ver-color=#$warning$alpha_hex }
+{ ring-ver-color=#$indicator$alpha_hex }
 { ring-wrong-color=#$urgent$alpha_hex }
 { ring-clear-color=#$muted$alpha_hex }
 
@@ -24,7 +24,7 @@ line-uses-inside
 
 # status text (semi-transparent)
 { text-color=#$fg$alpha_hex }
-{ text-ver-color=#$warning$alpha_hex }
+{ text-ver-color=#$indicator$alpha_hex }
 { text-wrong-color=#$urgent$alpha_hex }
 { text-clear-color=#$muted$alpha_hex }
 

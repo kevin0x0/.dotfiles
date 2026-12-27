@@ -16,5 +16,8 @@ red_rgb=$(hex_to_rgb "$red")
 yellow_rgb=$(hex_to_rgb "$yellow")
 surface_rgb=$(hex_to_rgb "$surface")
 muted_rgb=$(hex_to_rgb "$muted")
+accent_fg_rgb=$(hex_to_rgb "$accent_fg")
+urgent_rgb=$(hex_to_rgb "$urgent")
+urgent_fg_rgb=$(hex_to_rgb "$urgent_fg")
 
 # vim: ft=sh
