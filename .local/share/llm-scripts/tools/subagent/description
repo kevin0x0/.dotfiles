@@ -2,7 +2,7 @@
 
 Delegate a task to a subagent: a separate chat session that runs the
 task asynchronously while you keep working. When the subagent finishes,
-the system notifies you and sends its result back in a later turn.
+the system notifies you and sends its result back.
 
 # Arguments
 
@@ -22,9 +22,9 @@ the system notifies you and sends its result back in a later turn.
 # Output
 
 On success, the tool returns the subagent's session id and reports that
-the subagent has started. On failure it returns an error message. The
-result arrives later: when the subagent finishes, the system notifies
-you and sends its output back as a new message.
+the subagent has started. On failure it returns an error message. When
+the subagent finishes, the system notifies you and sends its output back
+as a new message.
 
 # Notes
 
