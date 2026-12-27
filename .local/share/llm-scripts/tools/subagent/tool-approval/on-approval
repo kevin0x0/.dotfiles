@@ -72,6 +72,7 @@ set -- -C '' \
   -o llmlg.notice-handler=':' \
   -o session-writeback \
   -o show-conversation-on-startup= \
+  -no summarizer-show-summary \
   -o chat-title="$full_description"
 
 if [ -n "$model" ]; then
