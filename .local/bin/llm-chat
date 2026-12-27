@@ -615,7 +615,7 @@ EOF
     'reduce (inputs | JOIN(INDEX($new[]; .filename); .; .filename; {(.[0].id): .[1].id})) as $o ({}; . + $o)' \
     <"$changed" >"$idmap"
 
-  jq --slurpfile idmap "$idmap" \
+  jq -c --slurpfile idmap "$idmap" \
     '$idmap[0] as $idmap |
      walk(if type == "object" and (.type == "input_image" or .type == "input_file") and $idmap[.file_id // ""] != null then .file_id = $idmap[.file_id] end)' \
     <"$llm_chat_conversation" >"$llm_chat_tmp"
