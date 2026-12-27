@@ -24,7 +24,7 @@ llmld_load llm-config-utils
 llm_scriptname=llm-file-manager
 [ -f "$llmcu_configdir/file-manager-config" ] && . -- "$llmcu_configdir/file-manager-config"
 
-while getopts "c:u:E:k:K:a:p:fFNACUlmdtn" opt; do
+while getopts "c:u:E:k:K:A:p:fFNaCUlmdtn" opt; do
   case $opt in
     c)
       llmcu_source_configfile "$OPTARG"
@@ -41,7 +41,7 @@ while getopts "c:u:E:k:K:a:p:fFNACUlmdtn" opt; do
     K)
       llmcu_getarg opt_cache_key "$OPTARG"
       ;;
-    a)
+    A)
       llmcu_getarg opt_authorization "$OPTARG"
       ;;
     p)
@@ -56,7 +56,7 @@ while getopts "c:u:E:k:K:a:p:fFNACUlmdtn" opt; do
     N)
       llmcu_set_boolean_option llmcu_opt_trim_newline
       ;;
-    A)
+    a)
       llmcu_set_boolean_option opt_all
       ;;
     C)
