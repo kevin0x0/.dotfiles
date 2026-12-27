@@ -1074,12 +1074,13 @@ llm_chat_show_conversation() {
   llm_chat_flags=$3
   set -- -- "$1" "$2"
 
-  case $llm_chat_flags in
-    *f*)  cat <"$llm_chat_conversation" ;;
-    *)    llmch_user_conversation ;;
-  esac \
-    | llm-chat-conversation-slice "$@" \
-    | llm-render-events \
+  (
+    trap - INT
+    case $llm_chat_flags in
+      *f*)  cat <"$llm_chat_conversation" ;;
+      *)    llmch_user_conversation ;;
+    esac | llm-chat-conversation-slice "$@"
+  ) | llm-render-events \
     | llmru_dispatch_render_event "$llm_chat_render_event_fifo"
 }
 
