@@ -8,8 +8,8 @@ red_256=$(hex_to_256 "$red")
 yellow_256=$(hex_to_256 "$yellow")
 surface_256=$(hex_to_256 "$surface")
 muted_256=$(hex_to_256 "$muted")
-accent_fg_256=$(hex_to_256 "$accent_fg")
-urgent_256=$(hex_to_256 "$urgent")
-urgent_fg_256=$(hex_to_256 "$urgent_fg")
+on_accent_256=$(hex_to_256 "$on_accent")
+error_256=$(hex_to_256 "$error")
+on_error_256=$(hex_to_256 "$on_error")
 
 # vim: ft=sh

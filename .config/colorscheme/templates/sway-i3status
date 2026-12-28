@@ -2,5 +2,5 @@ general {
   colors = true
   { color_good = "#$success" }
   { color_degraded = "#$warning" }
-  { color_bad = "#$urgent" }
+  { color_bad = "#$error" }
 }

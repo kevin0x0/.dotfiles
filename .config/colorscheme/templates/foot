@@ -19,12 +19,12 @@
 { bright6=$bright_cyan }
 { bright7=$bright_white }
 
-{ selection-foreground=$accent_fg }
+{ selection-foreground=$on_accent }
 { selection-background=$accent }
 { jump-labels=$bright_black $yellow }
-{ scrollback-indicator=$accent_fg $accent }
-{ search-box-no-match=$urgent_fg $urgent }
-{ search-box-match=$success_fg $success }
+{ scrollback-indicator=$on_accent $accent }
+{ search-box-no-match=$on_error $error }
+{ search-box-match=$on_success $success }
 { urls=$accent }
 { ${COLORSCHEME_ALPHA:+alpha=$alpha_float} }
 

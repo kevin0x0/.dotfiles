@@ -4,8 +4,9 @@
 
 [urgency=critical]
 height=300
-{ text-color=#$urgent }
-{ border-color=#$urgent }
+{ background-color=#$error_tint$alpha_hex }
+{ text-color=#$on_error_tint }
+{ border-color=#$error }
 
 [urgency=low]
 height=150

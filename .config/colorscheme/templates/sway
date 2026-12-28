@@ -9,10 +9,10 @@ exec_always command -v gsettings >/dev/null 2>&1 && gsettings set org.gnome.desk
 
 # client windows -------------------------------------------------------------
 # border background text indicator child_border
-client.focused          { #$accent$alpha_hex #$accent$alpha_hex #$accent_fg #$indicator #$accent$alpha_hex }
-client.focused_inactive { #$inactive$alpha_hex #$inactive$alpha_hex #$inactive_fg #$inactive$alpha_hex #$inactive$alpha_hex }
-client.unfocused        { #$unfocused$alpha_hex #$unfocused$alpha_hex #$unfocused_fg #$unfocused$alpha_hex #$unfocused$alpha_hex }
-client.urgent           { #$urgent$alpha_hex #$urgent$alpha_hex #$urgent_fg #$urgent$alpha_hex #$urgent$alpha_hex }
+client.focused            { #$accent$alpha_hex #$accent$alpha_hex #$on_accent #$accent_alt$alpha_hex #$accent$alpha_hex }
+client.focused_inactive   { #$accent_tint$alpha_hex #$accent_tint$alpha_hex #$on_accent_tint #$accent_tint$alpha_hex #$accent_tint$alpha_hex }
+client.unfocused          { #$neutral_tint$alpha_hex #$neutral_tint$alpha_hex #$on_neutral_tint #$neutral_tint$alpha_hex #$neutral_tint$alpha_hex }
+client.urgent             { #$urgent$alpha_hex #$urgent$alpha_hex #$on_urgent #$urgent$alpha_hex #$urgent$alpha_hex }
 
 # bar ------------------------------------------------------------------------
 bar default {
@@ -20,19 +20,19 @@ bar default {
 
   colors {
     separator { #$muted }
-    statusline { #$statusline }
+    statusline { #$fg }
     background { #$bg$alpha_hex }
 
     focused_separator { #$accent }
-    focused_statusline { #$statusline }
+    focused_statusline { #$fg }
     focused_background { #$bg$alpha_hex }
 
     # workspace colors: border background text
-    focused_workspace { #$accent #$accent #$accent_fg }
-    active_workspace { #$bg #$bg #$indicator }
-    inactive_workspace { #$bg$alpha_hex #$bg$alpha_hex #$inactive_fg }
-    urgent_workspace { #$urgent #$urgent #$urgent_fg }
-    binding_mode { #$binding #$binding #$binding_fg }
+    focused_workspace { #$accent #$accent #$on_accent }
+    active_workspace { #$bg #$bg #$accent_alt }
+    inactive_workspace { #$bg$alpha_hex #$bg$alpha_hex #$muted }
+    urgent_workspace { #$urgent #$urgent #$on_urgent }
+    binding_mode { #$accent_alt #$accent_alt #$on_accent_alt }
   }
 }
 

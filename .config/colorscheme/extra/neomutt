@@ -1,4 +1,4 @@
-urgent_256=$(hex_to_256 "$urgent")
+error_256=$(hex_to_256 "$error")
 accent_256=$(hex_to_256 "$accent")
 bg_256=$(hex_to_256 "$bg")
 fg_256=$(hex_to_256 "$fg")
@@ -6,8 +6,8 @@ muted_256=$(hex_to_256 "$muted")
 magenta_256=$(hex_to_256 "$magenta")
 warning_256=$(hex_to_256 "$warning")
 success_256=$(hex_to_256 "$success")
-accent_fg_256=$(hex_to_256 "$accent_fg")
-urgent_fg_256=$(hex_to_256 "$urgent_fg")
+on_accent_256=$(hex_to_256 "$on_accent")
+on_error_256=$(hex_to_256 "$on_error")
 surface_256=$(hex_to_256 "$surface")
 
 # vim: ft=sh

@@ -22,10 +22,10 @@
 { selection=${accent}ff }
 
 # Text of the selected entry
-{ selection-text=${accent_fg}ff }
+{ selection-text=${on_accent}ff }
 
 # Matched substring in the selected entry
-{ selection-match=$([ $((0x$accent_fg)) -gt $((0x808080)) ] && printf 000000 || printf ffffff)ff }
+{ selection-match=$([ $((0x$on_accent)) -gt $((0x808080)) ] && printf 000000 || printf ffffff)ff }
 
 # Window border
 { border=${accent}ff }
@@ -34,6 +34,6 @@
 { counter=${muted}ff }
 
 # Message string
-{ message=${accent}ff }
+{ message=${accent_alt}ff }
 
 # vim: ft=dosini

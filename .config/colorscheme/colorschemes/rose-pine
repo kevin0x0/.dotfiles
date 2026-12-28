@@ -8,11 +8,16 @@ bright_red=$red  bright_green=$green  bright_yellow=$yellow  bright_blue=$blue
 bright_magenta=$magenta  bright_cyan=$cyan  bright_white=908caa
 
 # gui semantics
-accent=c4a7e7  accent_fg=$bg  indicator=f6c177
-muted=908caa  statusline=$fg
-inactive=6e6a86  inactive_fg=908caa  unfocused=1f1d2e  unfocused_fg=6e6a86
-urgent=eb6f92  urgent_fg=$bg  warning=ebbcba  warning_fg=$bg
-success=$green  success_fg=$bg  binding=9ccfd8  binding_fg=$bg
+accent=c4a7e7  on_accent=000000
+accent_tint=2e2637  on_accent_tint=ffffff
+accent_alt=f6c177  on_accent_alt=000000  accent_alt_tint=342713  on_accent_alt_tint=ffffff
+muted=908caa  on_muted=000000
+neutral_tint=292830  on_neutral_tint=ffffff
+urgent=ff5679  on_urgent=000000  urgent_tint=481921  on_urgent_tint=ffffff
+warning=ebbcba  on_warning=000000  warning_tint=322625  on_warning_tint=ffffff
+error=eb6f92  on_error=000000  error_tint=411e27  on_error_tint=ffffff
+success=31748f  on_success=ffffff  success_tint=1a2b33  on_success_tint=ffffff
+info=9ccfd8  on_info=000000  info_tint=1e2b2e  on_info_tint=ffffff
 surface=26233a
 
 # metadata
