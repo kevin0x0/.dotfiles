@@ -28,7 +28,7 @@
 { selection-match=$([ $((0x$accent_fg)) -gt $((0x808080)) ] && printf 000000 || printf ffffff)ff }
 
 # Window border
-{ border=${inactive}ff }
+{ border=${accent}ff }
 
 # Match count shown at the right of the input
 { counter=${muted}ff }
