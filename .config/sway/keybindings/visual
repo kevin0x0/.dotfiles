@@ -22,7 +22,7 @@ mode "visual" bindsym {
   # Toggle colorscheme
   $mod+u exec colorscheme -s; mode "default"
   # Switch colorscheme
-  $mod+s exec colorscheme -- \"$$(colorscheme -l | menu-wrapper dmenu)\"; mode "default"
+  $mod+s exec s=$$(colorscheme -l | menu-wrapper dmenu) && colorscheme -- \"$$s\"; mode "default"
 
   # Switch wallpaper
   $mod+p exec run-sway-script switch-wallpaper; mode "default"
