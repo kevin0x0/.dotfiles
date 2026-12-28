@@ -590,7 +590,8 @@ llm_chat_update_file_id() (
   unchanged=$opt_state_dir/tmp.unchanged
   new=$opt_state_dir/tmp.new
   idmap=$opt_state_dir/tmp.idmap
-  trap 'rm -rf -- "$unchanged" "$new" "$idmap"' EXIT
+  new_conversation=$opt_state_dir/tmp.conversation
+  trap 'rm -rf -- "$unchanged" "$new" "$idmap" "$new_conversation"' EXIT
 
   jq --slurpfile changed "$changed" -- '
     (reduce ($changed[].id | strings) as $id ({}; .[$id] = true)) as $changed |
@@ -618,9 +619,9 @@ EOF
   jq -c --slurpfile idmap "$idmap" \
     '$idmap[0] as $idmap |
      walk(if type == "object" and (.type == "input_image" or .type == "input_file") and $idmap[.file_id // ""] != null then .file_id = $idmap[.file_id] end)' \
-    <"$llm_chat_conversation" >"$llm_chat_tmp"
+    <"$llm_chat_conversation" >"$new_conversation"
 
-  cp -- "$llm_chat_tmp" "$llm_chat_conversation"
+  cp -- "$new_conversation" "$llm_chat_conversation"
 
   jq -nc -- '[inputs | select(has("expires_at"))] | unique_by(.id)[]' "$unchanged" "$new" >"$llm_chat_volatile_fileids"
   jq -nc -- '[inputs | select(has("expires_at") | not)] | unique_by(.id)[]' "$unchanged" "$new" >"$llm_chat_persistent_fileids"
@@ -946,7 +947,6 @@ llm_chat_state_init() {
   : >"$llm_chat_last_summary_body_text"
   : >"$llm_chat_input_content"
   : >"$llm_chat_text_input"
-  : >"$llm_chat_tmp"
 
   mkfifo -- "$llm_chat_render_event_fifo" || exit
   mkfifo -- "$llm_chat_transfer_fifo" || exit
@@ -1052,7 +1052,6 @@ llm_chat_set_session_vars() {
   llm_chat_last_summary_body_text=$opt_state_dir/last-conversation-summary-body-text
   llm_chat_dumped_session_option=$opt_state_dir/dumped-session-option
   llm_chat_dumped_session_data=$opt_state_dir/dumped-session-data
-  llm_chat_tmp=$opt_state_dir/tmp
   llm_chat_pending_input_file=$opt_state_dir/pending-input
   llm_chat_task_dir=$opt_state_dir/tasks
 

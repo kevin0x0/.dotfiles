@@ -5,7 +5,7 @@
   trap '[ -n "$tmpdir" ] && rm -rf -- "$tmpdir"' EXIT
   trap 'exit 0' INT
 
-  tmpdir=$(command tmpfile -d) || exit
+  tmpdir=$(llmcc_tmpfile -d) || exit
   llmch_user_conversation >"$tmpdir/user-conv"
 
   if [ -s "$tmpdir/user-conv" ]; then

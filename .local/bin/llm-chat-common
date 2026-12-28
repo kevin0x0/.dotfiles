@@ -32,7 +32,7 @@ llmcc_set_public_files_var() {
 
 llmcc_tmpfile() {
   [ -d "$llmcc_tmpdir" ] || mkdir -p -- "$llmcc_tmpdir" || return
-  tmpfile -p "$llmcc_tmpdir"
+  tmpfile -p "$llmcc_tmpdir" "$@"
 }
 
 # can be run concurrently
@@ -66,12 +66,6 @@ llmcc_wait_injection() (
 )
 
 llmcc_helper_set_tmp() {
-  if [ "$1" = -d ]; then
-    tmp=$(tmpfile -d) || exit 1
-  else
-    tmp=$(tmpfile) || exit 1
-  fi
-
   cleanup() {
     if [ -n "$tmp" ]; then
       [ -d "$tmp" ] && rm -rf -- "$tmp" || rm -f -- "$tmp"
@@ -82,10 +76,14 @@ llmcc_helper_set_tmp() {
       kill -s "$1" "$$"
     fi
   }
+
+  tmp=
   trap 'cleanup' EXIT
   for sig in TERM QUIT; do
-    trap "cleanup "$sig"" "$sig"
+    trap "cleanup $sig" "$sig"
   done
+
+  tmp=$(llmcc_tmpfile "$@") || exit 1
 }
 
 llmcc_operate_extra_tool() (

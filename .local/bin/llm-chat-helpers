@@ -246,7 +246,7 @@ llmch_default_split_context() {
 }
 
 llmch_default_make_summarizer_input() {
-  dropped_context_text=$(command tmpfile -p "$llmch_tmpdir") || return
+  dropped_context_text=$llmch_summarizer_tmpdir/dropped-context-text
 
   llmch_make_to_be_summarized_context \
     <"$llmch_dropped_context" >"$dropped_context_text"
@@ -294,9 +294,9 @@ EOF
 }
 
 llmch_default_summarize() {
-  summarizer_extra_info=$llmch_tmpdir/extra-info
-  summarizer_response_output=$llmch_tmpdir/response-output
-  summarizer_exitcode_file=$llmch_tmpdir/exitcode
+  summarizer_extra_info=$llmch_summarizer_tmpdir/extra-info
+  summarizer_response_output=$llmch_summarizer_tmpdir/response-output
+  summarizer_exitcode_file=$llmch_summarizer_tmpdir/exitcode
 
   summarizer_authorization=${opt_summarizer_authorization:-$opt_authorization}
   summarizer_model=${opt_summarizer_model:-$opt_model}
@@ -355,7 +355,7 @@ EOF
 }
 
 llmch_do_compaction() (
-  llmch_tmpdir=$(command tmpfile -d) || exit
+  llmch_tmpdir=$(llmcc_tmpfile -d) || exit
   trap 'rm -rf -- "$llmch_tmpdir"' EXIT
   trap 'exit 1' TERM QUIT
   llmch_this_summary_body_text=$llmch_tmpdir/this-summary-body-text
@@ -364,16 +364,17 @@ llmch_do_compaction() (
   llmch_kept_context=$llmch_tmpdir/kept-context
   llmch_full_context=$llmch_tmpdir/full-context
   llmch_summarizer_input=$llmch_tmpdir/summarizer-input
-  llmch_tmp=$llmch_tmpdir/tmp
+  llmch_summarizer_tmpdir=$llmch_tmpdir/tmpdir
   for f in \
     "$llmch_this_summary_body_text" \
     "$llmch_dropped_context" \
     "$llmch_kept_context" \
     "$llmch_full_context" \
-    "$llmch_summarizer_input" \
-    "$llmch_tmp"; do
+    "$llmch_summarizer_input"; do
     : >"$f" || exit
   done
+
+  mkdir -p -- "$llmch_summarizer_tmpdir" || exit
 
   # Extract user conversation (with system prompt removed).
   llmch_user_conversation >"$llmch_full_context" || exit
