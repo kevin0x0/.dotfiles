@@ -11,5 +11,9 @@ muted_256=$(hex_to_256 "$muted")
 on_accent_256=$(hex_to_256 "$on_accent")
 error_256=$(hex_to_256 "$error")
 on_error_256=$(hex_to_256 "$on_error")
+accent_alt_256=$(hex_to_256 "$accent_alt")
+on_accent_alt_256=$(hex_to_256 "$on_accent_alt")
+success_256=$(hex_to_256 "$success")
+on_success_256=$(hex_to_256 "$on_success")
 
 # vim: ft=sh

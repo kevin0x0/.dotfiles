@@ -19,5 +19,9 @@ muted_rgb=$(hex_to_rgb "$muted")
 on_accent_rgb=$(hex_to_rgb "$on_accent")
 error_rgb=$(hex_to_rgb "$error")
 on_error_rgb=$(hex_to_rgb "$on_error")
+accent_alt_rgb=$(hex_to_rgb "$accent_alt")
+on_accent_alt_rgb=$(hex_to_rgb "$on_accent_alt")
+success_rgb=$(hex_to_rgb "$success")
+on_success_rgb=$(hex_to_rgb "$on_success")
 
 # vim: ft=sh

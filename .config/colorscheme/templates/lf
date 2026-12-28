@@ -4,9 +4,9 @@
 { set promptfmt "\033[1m\033[38;2;${cyan_rgb};1m%u\033[38;2;${fg_rgb}m@\033[38;2;${magenta_rgb}m%h\033[38;2;${fg_rgb}m:\033[38;2;${yellow_rgb}m%w%S\033[0m" }
 
 { set cutfmt "\033[1;38;2;${on_error_rgb};48;2;${error_rgb}m" }
-{ set copyfmt "\033[1;38;2;$bg_rgb;48;2;${yellow_rgb}m" }
+{ set copyfmt "\033[1;38;2;${on_success_rgb};48;2;${success_rgb}m" }
 { set selectfmt "\033[1;38;2;${on_accent_rgb};48;2;${accent_rgb}m" }
-{ set visualfmt "\033[48;2;${surface_rgb}m" }
+{ set visualfmt "\033[1;38;2;${on_accent_alt_rgb};48;2;${accent_alt_rgb}m" }
 
 { set user_modefmt "\033[1;38;2;${on_accent_rgb};48;2;${accent_rgb}m" }
 { set user_permfmt "\033[1;38;2;${accent_rgb}m" }
