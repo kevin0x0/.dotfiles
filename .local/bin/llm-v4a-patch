@@ -12,6 +12,7 @@ title=$4
 set --
 [ -n "$opt_allowed_dir" ] && set -- "$@" "$opt_allowed_dir"
 [ -z "$opt_exclude_cwd" ] && set -- "$@" "./"
+[ -z "$opt_exclude_tmp" ] && set -- "$@" "/tmp"
 if [ -n "$opt_allowed_dir_list" ]; then
   if ! command eval 'set -- "$@" '"$opt_allowed_dir_list" >/dev/null 2>&1; then
     printf "user configuration error: invalid value for \$opt_allowed_dir_list: %s\n" "$opt_allowed_dir_list"
