@@ -4,8 +4,19 @@
   [ "$#" -eq 0 ] && set -- list
 
   case $1 in
+    inspect)
+      shift
+      for id; do
+        llmct_print_task "$id"
+      done
+      ;;
     list)
-      llmct_list_task
+      shift
+      llmct_list_task "$@" | (
+        while read -r task_id; do
+          llmct_print_task_oneline "$task_id"
+        done
+      )
       ;;
     prepare)
       shift
@@ -44,7 +55,7 @@
       llmct_kill_all_tasks
       ;;
     running-task-exists)
-      if [ -n "$(llmct_list_task_id | head -n 1)" ]; then
+      if [ -n "$(llmct_list_all_task | head -n 1)" ]; then
         llm_chat_command_notice "pending task exists"
         exit 0
       else
@@ -58,15 +69,15 @@
         exit 0
       fi
 
-      running_task_exists=
+      injection_task_exists=
       while IFS= read -r task_id; do
         [ -n "$task_id" ] || continue
-        llmct_task_exited "$task_id" || running_task_exists=1
+        llmct_task_exited "$task_id" || injection_task_exists=1
       done <<EOF
-$(llmct_list_task_id)
+$(llmct_list_task 'llmct_get_tag "$llmct_task_id" | grep -Fxq injection')
 EOF
-      if [ -n "$running_task_exists" ]; then
-        llm_chat_add_input_command '@task waitany' '@task wait-injection'
+      if [ -n "$injection_task_exists" ]; then
+        llm_chat_add_input_command '@task waitany/kill' '@if-true @task wait-injection'
       elif llmcc_pending_injection_exists; then
         llm_chat_add_input_command @go
         exit 0
@@ -74,16 +85,22 @@ EOF
         llm_chat_command_notice "no pending injection to wait for"
       fi
       ;;
-    wait|waitany)
+    wait|waitany|wait/*|waitany/*)
       wait_method=llmct_wait_task
-      [ "$1" = waitany ] && wait_method=llmct_wait_any_task
+      should_kill=
+      case $1 in
+        waitany*) wait_method=llmct_wait_any_task ;;
+      esac
+      case $1 in
+        */kill) should_kill=1 ;;
+      esac
       shift
 
       if [ "$#" -eq 0 ]; then
         while IFS= read -r id; do
           [ -n "$id" ] && set -- "$@" "$id"
         done <<EOF
-$(llmct_list_task_id)
+$(llmct_list_all_task)
 EOF
       fi
       [ "$#" -eq 0 ] && exit 0
@@ -95,18 +112,23 @@ EOF
         printf "\nctrl+C to cancel"
       )
       llm_chat_command_notice "$msg"
+
       "$wait_method" "$@"
-      exitcode=0
+      exitcode=$?
+      if [ "$exitcode" -ne 0 ]; then
+        [ "$exitcode" -le 128 ] && llm_chat_command_error "$wait_method failed"
+        exit "$exitcode"
+      fi
+
       for task_id; do
         if llmct_task_exited "$task_id"; then
-          llmct_has_callback "$task_id" waited || continue
-
-          if llmct_run_callback "$task_id" waited; then
-            llmct_kill_task "$task_id"
-          else
-            llm_chat_command_error "failed to run waited callback for $task_id"
-            exitcode=1
+          if llmct_has_callback "$task_id" waited; then
+            if ! llmct_run_callback "$task_id" waited; then
+              llm_chat_command_error "failed to run waited callback for $task_id"
+              exitcode=1
+            fi
           fi
+          [ -n "$should_kill" ] && llmct_kill_task "$task_id"
         fi
       done
       exit "$exitcode"

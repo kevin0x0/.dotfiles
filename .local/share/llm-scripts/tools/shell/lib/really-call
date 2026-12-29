@@ -52,6 +52,9 @@ else
     || error "failed to create asynchronous task"
   task_id=$llmct_task_id
 
+  llmct_add_tag "$task_id" tools/shell injection \
+    || task_error "$task_id" "failed to add tag for task"
+
   llmct_register_callback "$task_id" exited "$llmtc_tooldir/lib/task-callback-on-exited" \
     || task_error "$task_id" "failed to register task callback on 'exited' event"
 

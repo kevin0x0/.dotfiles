@@ -1,0 +1,14 @@
+# vim: ft=sh
+
+if [ "$llm_chat_last_command_exit" -eq 0 ]; then
+  case "$*" in
+    [!@]*|@@*|'')
+      llm_chat_add_input_command "$@"
+      ;;
+    *)
+      cmdname=$1; shift
+      llm_chat_add_input_command "$cmdname $(shell-escape -- "$@")"
+      unset -v cmdname
+      ;;
+  esac
+fi
