@@ -199,7 +199,7 @@ while IFS= read -r line; do
         continue
       fi
 
-      if ! tail -n +2 "$current_operation" | sed -n 's/^ //p' >"$current_file" 2>"$stderrfile"; then
+      if ! tail -n +2 "$current_operation" | sed -n 's/^ //p' 2>"$stderrfile" >"$current_file"; then
         error "failed to create file: $current_file: $(cat -- "$stderrfile")" 
       else
         printf "created: %s\n" "$current_file"
@@ -247,7 +247,10 @@ while IFS= read -r line; do
       fi
       set -- "$@" "$current_file"
 
-      tail -n +2 -- "$current_operation" | apply "$current_file" >"$tmp"
+      if ! tail -n +2 -- "$current_operation" | apply "$current_file" >"$tmp" 2>"$stderrfile"; then
+        error "failed to update '$current_file': $(cat -- "$stderrfile")" 
+        continue
+      fi
 
       if ! cp -f -- "$tmp" "$current_file" 2>"$stderrfile"; then
         error "failed to copy updated version to '$current_file': $(cat -- "$stderrfile")" 
