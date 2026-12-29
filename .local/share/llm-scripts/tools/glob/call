@@ -19,9 +19,9 @@ llmtu_eval_string pathname
 command eval "set -- $patterns" || llmtu_bad_argument "bad patterns: $patterns"
 [ "$#" -ne 0 ] || llmtu_bad_argument "pattern not provided"
 
-normalized_pathname=$(normpath -Rt / "$pathname" 2>/dev/null) \
+normalized_pathname=$(command normpath -Rt / "$pathname" 2>/dev/null) \
   || llmtu_bad_argument "bad pathname: $pathname"
-glob-expand -nb "$normalized_pathname" -- "$@" 2>/dev/null \
+command glob-expand -nb "$normalized_pathname" -- "$@" 2>/dev/null \
   | xargs -r0 -- sh -c '
       for f; do
         [ -d "$f" ] && f=$f/

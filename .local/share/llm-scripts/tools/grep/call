@@ -39,10 +39,10 @@ fi
 
 {
   command eval "set -- $includes" || llmtu_bad_argument "bad include patterns: $includes"
-  normalised_pathname=$(normpath -Rt / "$pathname" 2>/dev/null) \
+  normalised_pathname=$(command normpath -Rt / "$pathname" 2>/dev/null) \
     || llmtu_bad_argument "bad pathname: $pathname"
   if [ "$#" -ne 0 ]; then
-    glob-expand -nb "$normalised_pathname" -- "$@"
+    command glob-expand -nb "$normalised_pathname" -- "$@"
   elif [ -f "$pathname" ]; then
     printf "%s\0" "${normalised_pathname%/}"
   else

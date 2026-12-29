@@ -13,7 +13,7 @@ EOF
 llmtu_eval_string url
 llmtu_eval_string pathname
 
-if [ -n "$url" ] && path2uri -u -- "$url"; then
+if [ -n "$url" ] && command path2uri -u -- "$url"; then
   llm-make-mcontent -u -- "$url"
   exit 0
 fi

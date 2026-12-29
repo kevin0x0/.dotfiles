@@ -5,7 +5,7 @@ shift "$((OPTIND - 1))"
 
 highlight_format=
 if [ -n "$llmtr_color_enabled" ]; then
-  case $(termcolors) in
+  case $(command termcolors) in
     16777216) highlight_format=truecolor ;;
     *)        highlight_format=ansi ;;
   esac

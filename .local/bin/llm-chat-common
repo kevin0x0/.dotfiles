@@ -32,7 +32,7 @@ llmcc_set_public_files_var() {
 
 llmcc_tmpfile() {
   [ -d "$llmcc_tmpdir" ] || mkdir -p -- "$llmcc_tmpdir" || return
-  tmpfile -p "$llmcc_tmpdir" "$@"
+  command tmpfile -p "$llmcc_tmpdir" "$@"
 }
 
 # can be run concurrently
@@ -45,7 +45,7 @@ llmcc_add_auto_injected_message() (
   [ -s "$tmp_injected_msg" ] || exit 1
 
   [ -d "$llmcc_injection_dir" ] || mkdir -p -- "$llmcc_injection_dir" || exit
-  real_injected_msg=$(tmpfile -p "$llmcc_injection_dir") || exit
+  real_injected_msg=$(command tmpfile -p "$llmcc_injection_dir") || exit
   # Atomic update
   mv -f -- "$tmp_injected_msg" "$real_injected_msg"
 )

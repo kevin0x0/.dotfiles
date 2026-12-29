@@ -22,7 +22,7 @@ escape_chars=[:,?\>\$\(\)\"\'[:space:][:cntrl:]]
 
 single_line_pathname() {
   case $1 in
-    *${escape_chars}*)  shell-escape -t '' -- "$1" ;;
+    *${escape_chars}*)  command shell-escape -t '' -- "$1" ;;
     *)                  printf "%s" "$1" ;;
   esac
 }

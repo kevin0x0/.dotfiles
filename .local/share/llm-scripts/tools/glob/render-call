@@ -19,7 +19,7 @@ count=$#
 while [ "$count" -ne 0 ]; do
   arg=$1; shift; count=$((count - 1))
   case $arg in
-    *[[:cntrl:]$'\n']*) set -- "$@" "$(shell-escape -- "$arg")" ;;
+    *[[:cntrl:]$'\n']*) set -- "$@" "$(command shell-escape -- "$arg")" ;;
     *)                  set -- "$@" "$arg" ;;
   esac
 done

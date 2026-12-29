@@ -1,7 +1,7 @@
 # vim: ft=sh
 
 if [ -z "$1" ]; then
-  set -- "$(tmpfile)"
+  set -- "$(command tmpfile)"
 fi
 
 if cat -- "$llm_chat_pending_items" >"$1"; then

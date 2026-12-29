@@ -50,7 +50,7 @@
     fi
     {
       printf "%s=" "$k"
-      shell-escape -- "$v"
+      command shell-escape -- "$v"
       printf ";\n"
     } >>"$tool_config_file"
   done

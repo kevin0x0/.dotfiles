@@ -17,8 +17,8 @@
     tokens=$((llm_chat_last_total_tokens - estimated))
     tokens=$((tokens > 0 ? tokens : 0))
 
-    cmd="llm_chat_last_total_tokens=$(shell-escape -- "$tokens")"
-    llm_chat_add_input_command "@command eval $(shell-escape -- "$cmd")"
+    cmd="llm_chat_last_total_tokens=$(command shell-escape -- "$tokens")"
+    llm_chat_add_input_command "@command eval $(command shell-escape -- "$cmd")"
   else
     llm_chat_command_error undo "nothing to undo"
   fi

@@ -106,36 +106,36 @@ while [ "$count" -ne 0 ]; do
   count=$((count - 1))
   f=$1
   shift
-  norm=$(normpath -t x -- "$f") || exit
+  norm=$(command normpath -t x -- "$f") || exit
   set -- "$@" "${norm%x}"
 done
 
 if [ -z "$opt_files_base_url" ]; then
-  i18n -n llm-scripts 'Files API base URL not provided' >&2
+  command i18n -n llm-scripts 'Files API base URL not provided' >&2
   exit 1
 fi
 
 if [ -z "$opt_cache_key" ]; then
-  i18n -n llm-scripts 'cache key not provided' >&2
+  command i18n -n llm-scripts 'cache key not provided' >&2
   exit 1
 fi
 
-url_idencoded=$(idencode -- "$opt_files_base_url")
-cachekey_idencoded=$(idencode -- "$opt_cache_key")
-purpose_idencoded=$(idencode -- "$opt_purpose")
+url_idencoded=$(command idencode -- "$opt_files_base_url")
+cachekey_idencoded=$(command idencode -- "$opt_cache_key")
+purpose_idencoded=$(command idencode -- "$opt_purpose")
 cachedir="${XDG_CACHE_HOME:-$HOME/.cache}/llm-scripts/file-manager/$url_idencoded/$cachekey_idencoded/$purpose_idencoded/cache"
 trashfile="${XDG_CACHE_HOME:-$HOME/.cache}/llm-scripts/file-manager/$url_idencoded/$cachekey_idencoded/$purpose_idencoded/trash"
 if [ ! -d "$cachedir" ] && ! mkdir -p -- "$cachedir"; then
-  i18n -n llm-scripts 'failed to create cache directory: $1' "$cachedir" >&2
+  command i18n -n llm-scripts 'failed to create cache directory: $1' "$cachedir" >&2
   exit 1
 fi
 
 lockname=llm-file-manager-${url_idencoded}-${cachekey_idencoded}-${purpose_idencoded}
-lock "$lockname"
-trap 'unlock "$lockname"' EXIT
-trap 'unlock "$lockname"; trap - TERM; kill -s TERM "$$"' TERM
-trap 'unlock "$lockname"; trap - QUIT; kill -s QUIT "$$"' QUIT
-trap 'unlock "$lockname"; trap - INT; kill -s INT "$$"' INT
+command lock "$lockname"
+trap 'command unlock "$lockname"' EXIT
+trap 'command unlock "$lockname"; trap - TERM; kill -s TERM "$$"' TERM
+trap 'command unlock "$lockname"; trap - QUIT; kill -s QUIT "$$"' QUIT
+trap 'command unlock "$lockname"; trap - INT; kill -s INT "$$"' INT
 
 call_api() {
   {
@@ -152,15 +152,15 @@ update_files() (
 
   for f; do
     if [ ! -f "$f" ]; then
-      i18n -n common '$1 is not a file' "$f" >&2
+      command i18n -n common '$1 is not a file' "$f" >&2
       exit 1
     fi
   done
 
   set -o pipefail
-  check=$(tmpfile)
-  create=$(tmpfile)
-  tmp=$(tmpfile)
+  check=$(command tmpfile)
+  create=$(command tmpfile)
+  tmp=$(command tmpfile)
   trap 'rm -rf -- "$check" "$create" "$tmp"' EXIT
 
   for f; do
@@ -241,7 +241,7 @@ delete_files() {
 delete_trash() {
   [ -f "$trashfile" ] || return 0
 
-  tmp=$(tmpfile)
+  tmp=$(command tmpfile)
 
   jq --args -- 'select(any(.filename + "/" | startswith($ARGS.positional[] | rtrimstr("/") + "/"); .))' "$@" \
     <"$trashfile" >"$tmp"

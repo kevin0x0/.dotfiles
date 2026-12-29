@@ -67,8 +67,8 @@ else
   stderr=$tmpdir/stderr
 
   llmct_run_task "$task_id" eval \
-    "$(shell-escape -- . -- "$llmtc_tooldir/lib/run-command");" \
-    "run_command $(shell-escape -- "$1" "$interpreter" "$stdout" "$stderr" "$llmtu_output_json")" \
+    "$(command shell-escape -- . -- "$llmtc_tooldir/lib/run-command");" \
+    "run_command $(command shell-escape -- "$1" "$interpreter" "$stdout" "$stderr" "$llmtu_output_json")" \
     '>"$llmct_tmpdir/output" <"$llmct_tmpdir/input";' \
     || task_error "$task_id" "failed to run asynchronous shell command"
 

@@ -7,7 +7,7 @@ if [ "$llm_chat_last_command_exit" -eq 0 ]; then
       ;;
     *)
       cmdname=$1; shift
-      llm_chat_add_input_command "$cmdname $(shell-escape -- "$@")"
+      llm_chat_add_input_command "$cmdname $(command shell-escape -- "$@")"
       unset -v cmdname
       ;;
   esac

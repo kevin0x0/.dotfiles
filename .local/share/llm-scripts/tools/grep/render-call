@@ -17,7 +17,7 @@ command eval "set -- $pathname $include" 2>/dev/null \
 
 escape() {
   case $1 in
-    *[[:cntrl:]$'\n'{},]*)  printf "%s\n" "$(shell-escape -- "$1")" ;;
+    *[[:cntrl:]$'\n'{},]*)  printf "%s\n" "$(command shell-escape -- "$1")" ;;
     *)                      printf "%s\n" "$1" ;;
   esac
 }

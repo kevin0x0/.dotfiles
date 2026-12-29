@@ -17,7 +17,7 @@ limit=${limit:-1500}
 shown=$path
 case $path in
   *[![:alnum:]_./-]*)
-    shown=$(shell-escape -t '' -- "$path")
+    shown=$(command shell-escape -t '' -- "$path")
     ;;
 esac
 

@@ -42,7 +42,7 @@ case $opt_color in
     ;;
 esac
 
-tmpdir=$(tmpfile -d) || exit
+tmpdir=$(command tmpfile -d) || exit
 trap 'rm -rf -- "$tmpdir"' EXIT
 mkfifo "$tmpdir/fifo" || exit
 llmru_init "$tmpdir/render-state"
