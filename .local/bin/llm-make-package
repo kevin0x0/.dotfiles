@@ -1,0 +1,85 @@
+#!/bin/sh
+
+set -e
+
+output_file=$1
+if [ -z "$output_file" ]; then
+  printf "output file not given\n"
+  exit 2
+fi
+
+if [ -e "$output_file" ]; then
+  printf "%s exists\n" "$output_file"
+  exit 2
+fi
+
+case $output_file in
+  /*) ;;
+  *) output_file=$PWD/$output_file ;;
+esac
+
+tmpdir=$(tmpfile -d) || exit
+
+trap 'rm -rf -- "$tmpdir"' EXIT
+trap 'exit 1' INT TERM QUIT
+
+dep_closure=$tmpdir/dep-closure
+
+root=$tmpdir/root
+bindir=$root/usr/local/bin
+libdir=$root/usr/local/lib
+datadir=$root/usr/local/share
+
+mkdir -p -- "$libdir" "$datadir" "$bindir"
+
+cp -rf -- "$HOME/.local/lib/llm-scripts" "$libdir/"
+cp -rf -- "$HOME/.local/bin/"llm-* "$bindir/"
+rm -rf -- "$bindir/llm-make-package"
+
+cp -rf -- "${XDG_DATA_HOME:-$HOME/.local/share}/llm-scripts" "$datadir"
+
+cat <<EOF >"$dep_closure"
+i18n
+shell-escape
+tmpfile
+normpath
+termcolors
+glob-expand
+stpl
+path2uri
+v4a-patch
+v4a-parse
+v4a-apply
+tty-approval
+run-in-terminal
+EOF
+
+while IFS= read -r f; do
+  cp -- "$HOME/.local/bin/$f" "$bindir/llm-ext-$f"
+done <"$dep_closure"
+
+word_delim="[^[:alnum:]_=\"'/-]"
+dep_pattern=$(tr '\n' '|' <"$dep_closure")
+dep_pattern=${dep_pattern%"|"}
+dep_replaced_pat=$dep_pattern
+
+dep_pattern="($word_delim|^)($dep_pattern)($word_delim|$)"
+dep_replaced_pat="($word_delim|^)(llm-ext-)($dep_replaced_pat)($word_delim|$)"
+
+find "$root" -type f -print0 | xargs -r0 -- sh -c '
+  tmp=$1; dep_pattern=$2; dep_replaced_pat=$3; shift 3
+  for f; do
+    sed -E "
+      s/$dep_pattern/\\1llm-ext-\\2\\3/g
+      s/(_config_item)$dep_replaced_pat/\\1\\2\\4\\5/g
+      " <"$f" >"$tmp"
+    cp -f -- "$tmp" "$f"
+  done
+' sh "$tmpdir/tmp" "$dep_pattern" "$dep_replaced_pat"
+
+if command -v tar >/dev/null 2>&1; then
+  cd -- "$root"
+  tar -cf "$output_file" -- *
+else
+  cp -rf -- "$root" "$output_file"
+fi
