@@ -341,6 +341,7 @@ parse_update_hunk() {
     error "bad pathname: '$curr_pathname'"
   fi
   [ -f "$filename" ] || error "'$filename' doesn't exist or is not a regular file"
+  [ -r "$filename" ] || error "'$filename' is not readable"
   touch_file "$filename"
   next_token
 
