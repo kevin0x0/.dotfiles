@@ -6,7 +6,7 @@ opt_api_key=
 opt_authorization=
 opt_deferred_command=
 opt_cache_key=
-opt_purpose=user_data
+opt_purpose=
 opt_clean=
 opt_update=
 opt_list=
@@ -120,22 +120,57 @@ if [ -z "$opt_cache_key" ]; then
   exit 1
 fi
 
-url_idencoded=$(command idencode -- "$opt_files_base_url")
-cachekey_idencoded=$(command idencode -- "$opt_cache_key")
-purpose_idencoded=$(command idencode -- "$opt_purpose")
-cachedir="${XDG_CACHE_HOME:-$HOME/.cache}/llm-scripts/file-manager/$url_idencoded/$cachekey_idencoded/$purpose_idencoded/cache"
-trashfile="${XDG_CACHE_HOME:-$HOME/.cache}/llm-scripts/file-manager/$url_idencoded/$cachekey_idencoded/$purpose_idencoded/trash"
+[ -z "$opt_purpose" ] && opt_purpose=user_data
+
+# We don't support url, cachekey and purpose containing arbitrary bytes.
+{
+  read -r url_filename_encoded
+  read -r cachekey_filename_encoded
+  read -r purpose_filename_encoded
+} <<EOF || exit
+$(jq -nr \
+  --arg url "$opt_files_base_url" \
+  --arg cachekey "$opt_cache_key" \
+  --arg purpose "$opt_purpose" '
+  $url, $cachekey, $purpose |
+  @base64 |
+  gsub("\\+"; "_") |
+  gsub("/"; "-") |
+  gsub("="; ".")')
+EOF
+
+rootdir=${XDG_CACHE_HOME:-$HOME/.cache}/llm-scripts/file-manager/$url_filename_encoded/$cachekey_filename_encoded/$purpose_filename_encoded
+cachedir=$rootdir/cache
+trashfile=$rootdir/trash
+lockfile=$rootdir/lock
 if [ ! -d "$cachedir" ] && ! mkdir -p -- "$cachedir"; then
   command i18n -n llm-scripts 'failed to create cache directory: $1' "$cachedir" >&2
   exit 1
 fi
 
-lockname=llm-file-manager-${url_idencoded}-${cachekey_idencoded}-${purpose_idencoded}
-command lock "$lockname"
-trap 'command unlock "$lockname"' EXIT
-trap 'command unlock "$lockname"; trap - TERM; kill -s TERM "$$"' TERM
-trap 'command unlock "$lockname"; trap - QUIT; kill -s QUIT "$$"' QUIT
-trap 'command unlock "$lockname"; trap - INT; kill -s INT "$$"' INT
+lock() {
+  lock_count=0
+  while ! (umask 0077; set -C; : >"$lockfile") 2>/dev/null; do
+    lock_count=$((lock_count + 1))
+    [ "$((lock_count % 30))" -eq 0 ] && sleep 1
+    [ "$lock_count" -gt 1000 ] && return 1
+  done
+  return 0
+}
+
+unlock() {
+  rm -f -- "$lockfile"
+}
+
+if ! lock; then
+  printf "failed to lock the cache\n" >&2
+  exit 1
+fi
+
+trap 'unlock' EXIT
+trap 'unlock; trap - TERM; kill -s TERM "$$"' TERM
+trap 'unlock; trap - QUIT; kill -s QUIT "$$"' QUIT
+trap 'unlock; trap - INT; kill -s INT "$$"' INT
 
 call_api() {
   {
