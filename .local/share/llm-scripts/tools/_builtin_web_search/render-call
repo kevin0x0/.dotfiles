@@ -2,6 +2,8 @@
 
 llmtr_parse_options "" "$@"
 
+llmtr_render_header '36;1' 'web_search'
+
 jq_program='
 .action |
   if .type == "search" then
@@ -9,7 +11,7 @@ jq_program='
   elif .type == "open_page" then
     .url // empty | "opened " + .
   elif .type == "find_in_page" then
-    "found " + .pattern + "  \nin page " + .url
+    "found " + .pattern + "\n  in page " + .url
   else
     empty
   end
