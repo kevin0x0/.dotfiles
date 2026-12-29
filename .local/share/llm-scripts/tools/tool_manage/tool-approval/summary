@@ -1,4 +1,4 @@
-#!/bin/sh
+# vim: ft=sh
 
 printf "\033[33;1m"
 jq -j '"\(.operation // "enable") tools matching patterns: \(.pattern)"'

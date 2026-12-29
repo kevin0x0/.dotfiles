@@ -1,4 +1,4 @@
-#!/bin/sh
+# vim: ft=sh
 
 llmtu_output_json=
 {

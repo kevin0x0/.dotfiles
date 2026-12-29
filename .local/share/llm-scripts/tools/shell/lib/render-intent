@@ -1,4 +1,4 @@
-#!/bin/sh
+# vim: ft=sh
 
 opt_background=
 parse_my_option_B() {

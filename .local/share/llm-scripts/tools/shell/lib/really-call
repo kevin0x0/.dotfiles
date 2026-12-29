@@ -1,4 +1,4 @@
-#!/bin/sh
+# vim: ft=sh
 
 error() {
   if [ -n "$llmtu_output_json" ]; then

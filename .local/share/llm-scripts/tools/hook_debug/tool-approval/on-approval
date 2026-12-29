@@ -1,4 +1,4 @@
-#!/bin/sh
+# vim: ft=sh
 
 orchfile=$llmtc_tmpdir/orchestration
 run_err=$llmtc_tmpdir/run-err

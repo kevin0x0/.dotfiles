@@ -1,4 +1,4 @@
-#!/bin/sh
+# vim: ft=sh
 
 opt_action=
 opt_append=

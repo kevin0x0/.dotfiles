@@ -1,4 +1,4 @@
-#!/bin/sh
+# vim: ft=sh
 
 llmtr_parse_options "" "$@"
 llmtr_render_header '36;1' 'view image: ' '33' "$(jq -r -- '.url // .pathname')"

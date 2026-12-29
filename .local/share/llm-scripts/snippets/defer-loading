@@ -1,4 +1,4 @@
-#!/bin/sh
+# vim: ft=sh
 
 [ -z "$opt_extra_tools" ] && opt_extra_tools='*'
 

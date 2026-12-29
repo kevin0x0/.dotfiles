@@ -1,4 +1,4 @@
-#!/bin/sh
+# vim: ft=sh
 # require arguments: 1
 
 opt_prompt_command="$opt_prompt_command"'

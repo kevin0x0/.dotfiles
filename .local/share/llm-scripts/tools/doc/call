@@ -1,4 +1,4 @@
-#!/bin/sh
+# vim: ft=sh
 
 outfile=$llmtc_tmpdir/stdout
 errfile=$llmtc_tmpdir/stderr

@@ -1,4 +1,4 @@
-#!/bin/sh
+# vim: ft=sh
 
 {
   # This 'model' should actually be called 'instance', but we still call it

@@ -1,4 +1,4 @@
-#!/bin/sh
+# vim: ft=sh
 
 set -- approval
 . "$llmtc_tooldir/lib/really-call"

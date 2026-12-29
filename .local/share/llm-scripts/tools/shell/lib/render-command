@@ -1,4 +1,4 @@
-#!/bin/sh
+# vim: ft=sh
 
 llmtr_parse_options "" "$@"
 shift "$((OPTIND - 1))"

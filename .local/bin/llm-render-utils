@@ -1,4 +1,4 @@
-#!/bin/sh
+# vim: ft=sh
 
 llmld_load llm-tool-render-utils
 

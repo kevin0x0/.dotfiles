@@ -1,4 +1,4 @@
-#!/bin/sh
+# vim: ft=sh
 
 llmlg_opt_notice_handler=
 llmlg_opt_log_handler=
