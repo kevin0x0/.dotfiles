@@ -197,10 +197,10 @@ fi
 
 if [ -n "$opt_repl_read_wrapper" ] && [ -z "$opt_repl_reader_ignore" ]; then
   if ! command eval " $opt_repl_read_wrapper"' "$0" -o repl-reader-ignore=1 "$@"'; then
-    command i18n -n llm-scripts 'invalid REPL read wrapper' >&2
+    llm-i18n 'invalid REPL read wrapper' >&2
     exit 1
   else
-    command i18n -n llm-scripts 'did you forget to prefix your REPL reader wrapper command with exec?' >&2
+    llm-i18n 'did you forget to prefix your REPL reader wrapper command with exec?' >&2
     exit 0
   fi
 fi
@@ -370,13 +370,13 @@ llm_chat_update_vars() {
 llm_chat_check_required_options() {
   if [ -z "$opt_responses_base_url" ]; then
     llm_chat_error check-required-options \
-      "$(command i18n -n llm-scripts 'base URL not provided')"
+      "$(llm-i18n 'base URL not provided')"
     return 1
   fi
 
   if [ -z "$opt_model" ]; then
     llm_chat_error check-required-options \
-      "$(command i18n -n llm-scripts 'model not provided')"
+      "$(llm-i18n 'model not provided')"
     return 1
   fi
 }
@@ -412,7 +412,7 @@ llm_chat_file_input() {
         file_detail=original
       else
         llm_chat_command_warning \
-          "$(command i18n -n llm-scripts "detail level 'original' is only available for images, ignored")"
+          "$(llm-i18n "detail level 'original' is only available for images, ignored")"
       fi
       ;;
   esac
@@ -444,12 +444,12 @@ llm_chat_file_input() {
       fi
       if [ -n "$fileid" ]; then
         llm_chat_command_notice \
-          "$(command i18n -n llm-scripts 'file selected, file id: $1' "$fileid")"
+          "$(llm-i18n 'file selected, file id: $1' "$fileid")"
         llm-make-mcontent -n "$selected_filename" -e "$file_detail" \
           "$mkcontent_id_opt" -- "$fileid" >&3
       else
         llm_chat_command_warning \
-          "$(command i18n -n llm-scripts 'failed to get a file id for $1, skipping' "$file")"
+          "$(llm-i18n 'failed to get a file id for $1, skipping' "$file")"
         error_occurred=1
       fi
       continue
@@ -518,7 +518,7 @@ llm_chat_dispatch_command() {
     retry)
       if [ "$llm_chat_last_status" != failure ]; then
         llm_chat_command_error \
-          "$(command i18n -n llm-scripts 'there is no need to retry since no error occurred')"
+          "$(llm-i18n 'there is no need to retry since no error occurred')"
         return 1
       fi
       case $1 in
@@ -541,7 +541,7 @@ llm_chat_dispatch_command() {
           ;;
         *)
           llm_chat_command_error \
-            "$(command i18n -n llm-scripts 'invalid role: $1' "$1")"
+            "$(llm-i18n 'invalid role: $1' "$1")"
           return 1
           ;;
       esac
@@ -578,7 +578,7 @@ llm_chat_dispatch_command() {
         fi
       else
         llm_chat_error dispatch-command \
-          "$(command i18n -n llm-scripts 'unrecognized command: $1' "$llm_chat_cmdname")"
+          "$(llm-i18n 'unrecognized command: $1' "$llm_chat_cmdname")"
         return 1
       fi
       ;;
@@ -637,7 +637,7 @@ llm_chat_check_file_id() {
   exitcode=0
   if [ -s "$changed" ]; then
     llm_chat_notice update-file-id \
-      "$(command i18n -n llm-scripts 'some files soon expire, updating them')"
+      "$(llm-i18n 'some files soon expire, updating them')"
 
     llm_chat_update_file_id "$changed"
     exitcode=$?
@@ -906,7 +906,7 @@ llm_chat_build_env_and_run_hook() {
   if [ "$exitcode" -ne 0 ]; then
     llmcc_hook_log ERROR "exited with status $exitcode"
     llm_chat_hook_log error \
-      "$(command i18n -n llm-scripts 'hook $1 failed' "$llmcc_event/${llmcc_hook_script##*/}")"
+      "$(llm-i18n 'hook $1 failed' "$llmcc_event/${llmcc_hook_script##*/}")"
   fi
 
   llm_chat_append_pending_input
@@ -925,7 +925,7 @@ llm_chat_create_state_dir() {
     i=$((i + 1))
     if [ "$i" -gt 30 ]; then
       llm_chat_error create-state-dir \
-        "$(command i18n -n llm-scripts 'failed to create state directory')"
+        "$(llm-i18n 'failed to create state directory')"
       return 1
     fi
   done
@@ -970,9 +970,9 @@ llm_chat_state_init() {
 }
 
 llm_chat_state_init_from_session() {
-  [ -d "$opt_session" ] || { llm_chat_error state-init-from-session "$(command i18n -n llm-scripts '$1 is not a directory' "$opt_session")"; return 1; }
-  [ -r "$opt_session" ] || { llm_chat_error state-init-from-session "$(command i18n -n llm-scripts '$1 is not readable' "$opt_session")"; return 1; }
-  [ -x "$opt_session" ] || { llm_chat_error state-init-from-session "$(command i18n -n llm-scripts '$1 is not executable' "$opt_session")"; return 1; }
+  [ -d "$opt_session" ] || { llm_chat_error state-init-from-session "$(llm-i18n '$1 is not a directory' "$opt_session")"; return 1; }
+  [ -r "$opt_session" ] || { llm_chat_error state-init-from-session "$(llm-i18n '$1 is not readable' "$opt_session")"; return 1; }
+  [ -x "$opt_session" ] || { llm_chat_error state-init-from-session "$(llm-i18n '$1 is not executable' "$opt_session")"; return 1; }
 
   for f in "$opt_session"/* "$opt_session"/.[!.]*; do
     [ -e "$f" ] || continue
@@ -993,14 +993,14 @@ llm_chat_save_session() {
 
   if [ -z "$1" ]; then
     llm_chat_command_error \
-      "$(command i18n -n llm-scripts 'please provide a directory to save as')"
+      "$(llm-i18n 'please provide a directory to save as')"
     return 1
   fi
 
   if [ -e "$1" ]; then
     if [ "$opt_session" != "$1" ]; then
       llm_chat_command_error \
-        "$(command i18n -n llm-scripts 'already exists: $1' "$1")"
+        "$(llm-i18n 'already exists: $1' "$1")"
       return 1
     else
       rm -rf -- "$1" || return
@@ -1197,13 +1197,13 @@ while :; do
                 ;;
               *)
                 llm_chat_error loop-api-call \
-                  "$(command i18n -n llm-scripts 'response incomplete: $1' "$incomplete_reason")"
+                  "$(llm-i18n 'response incomplete: $1' "$incomplete_reason")"
                 llm_chat_next_state=agent-loop-failure
                 ;;
             esac
           else
             llm_chat_error loop-api-call \
-              "$(command i18n -n llm-scripts 'response incomplete but no reason given')"
+              "$(llm-i18n 'response incomplete but no reason given')"
             llm_chat_next_state=agent-loop-failure
           fi
           ;;
@@ -1229,7 +1229,7 @@ while :; do
           ;;
         *)
           llm_chat_error loop-tool-call \
-            "$(command i18n -n llm-scripts 'failed to handle tool call')"
+            "$(llm-i18n 'failed to handle tool call')"
           llm_chat_next_state=agent-loop-failure
           ;;
       esac
@@ -1260,7 +1260,7 @@ while :; do
             0|4|5) ;;
             *)
               llm_chat_error loop-interrupted \
-                "$(command i18n -n llm-scripts 'failed to handle tool call')"
+                "$(llm-i18n 'failed to handle tool call')"
               llm_chat_next_state=agent-loop-failure
               should_commit=
               ;;
@@ -1285,7 +1285,7 @@ while :; do
       ;;
     *)
       llm_chat_error loop \
-        "$(command i18n -n llm-scripts 'unknown state: $1' "$llm_chat_state")"
+        "$(llm-i18n 'unknown state: $1' "$llm_chat_state")"
       llm_chat_next_state=read-loop
       ;;
   esac

@@ -111,12 +111,12 @@ while [ "$count" -ne 0 ]; do
 done
 
 if [ -z "$opt_files_base_url" ]; then
-  command i18n -n llm-scripts 'Files API base URL not provided' >&2
+  llm-i18n 'Files API base URL not provided' >&2
   exit 1
 fi
 
 if [ -z "$opt_cache_key" ]; then
-  command i18n -n llm-scripts 'cache key not provided' >&2
+  llm-i18n 'cache key not provided' >&2
   exit 1
 fi
 
@@ -144,7 +144,7 @@ cachedir=$rootdir/cache
 trashfile=$rootdir/trash
 lockfile=$rootdir/lock
 if [ ! -d "$cachedir" ] && ! mkdir -p -- "$cachedir"; then
-  command i18n -n llm-scripts 'failed to create cache directory: $1' "$cachedir" >&2
+  llm-i18n 'failed to create cache directory: $1' "$cachedir" >&2
   exit 1
 fi
 
@@ -187,7 +187,7 @@ update_files() (
 
   for f; do
     if [ ! -f "$f" ]; then
-      command i18n -n common '$1 is not a file' "$f" >&2
+      llm-i18n '$1 is not a file' "$f" >&2
       exit 1
     fi
   done

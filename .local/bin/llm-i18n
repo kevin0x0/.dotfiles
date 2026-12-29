@@ -1,0 +1,14 @@
+#!/bin/sh
+
+. llm-load
+llmld_load llm-config-utils
+
+call_i18n() {
+  [ -d "$llmcu_config_item" ] || return 1
+  i18n -cd "$llmcu_config_item" -n common "$@" >/dev/null || return 1
+  i18n -d "$llmcu_config_item" -n common "$@"
+  return 0
+}
+
+llmcu_for_config_item i18n call_i18n "$@" \
+  || i18n -d "/nonexistent" -n common "$@"
