@@ -172,6 +172,7 @@ llmru_default_renderer() {
       ;;
     preparing-builtin)
       llmru_default_renderer_tool_preparing "_builtin_$2" is_builtin
+      return
       ;;
     tool-call)
       llmru_default_renderer_tool_call "$2"
