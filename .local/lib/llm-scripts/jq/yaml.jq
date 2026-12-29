@@ -410,7 +410,7 @@ def parse_plain($indentation; $context):
         parse_b_flow_folded($indentation) |
         value as $folded |
         if $folded then
-          if is_plain_char($context) then 
+          if is_plain_char($context) then
             parse_plain_in_line($context) |
             continue([$folded, value])
           else
@@ -737,7 +737,7 @@ def parse_flow_node($indentation; $context):
   def parse_map_entry($indentation; $context):
     parse_flow_node($indentation; $context) |
     value as $key |
-    
+
     drop_separate($indentation) |
     if curr_char | char_is_colon then
       .currindex += 1 |
@@ -918,7 +918,7 @@ def parse_block_scalar_content($indentation):
     select(.)
   );
 
-# (curr_char // "\n") == "\n" 
+# (curr_char // "\n") == "\n"
 def guess_block_scalar_indentation($indentation):
   if curr_char == 10 then
     .currindex += 1

@@ -200,7 +200,7 @@ llmct_spawn_procgroup_via_command() {
     #
     # So theoretically speaking, the following command may be suspended forever
     # and there is nothing we can do about it. But fortunately, no real shell
-    # behaves that way. 
+    # behaves that way.
     trap ':' INT
     llmct_secret=$1; shift 1
     "$llmct_cmd" sh -c '

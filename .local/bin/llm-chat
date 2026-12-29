@@ -94,7 +94,7 @@ llmru_opt_tool_output_lines=15
 
 llm_scriptname=llm-chat
 
-llm_chat_options="fFnNswC:S:h:o:O:r:E:k:K:a:m:u:t:c:" 
+llm_chat_options="fFnNswC:S:h:o:O:r:E:k:K:a:m:u:t:c:"
 
 source_default_config=@chat-config
 while getopts "$llm_chat_options" opt; do
@@ -112,7 +112,7 @@ fi
 #   If the application sets OPTIND to the value 1, a new set of parameters can
 #   be used: either the current positional parameters  or  new arg  values.
 #
-# However, setting OPTIND=1 alone doesn't work in dash 0.5.13.5-1, 
+# However, setting OPTIND=1 alone doesn't work in dash 0.5.13.5-1,
 # whereas
 #   OPTIND=1
 #   set -- "$@"

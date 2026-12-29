@@ -1,6 +1,6 @@
 #!/bin/sh
 
-PROMPT=$(i18n -n sway-scripts "Enter mark name: ")
+PROMPT=$(i18n -n sway-scripts "Enter mark name:")
 mark=$(run-sway-script get-mark -p "$PROMPT") || exit
 
 swaymsg -- mark "\"$mark\""

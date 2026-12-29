@@ -178,7 +178,7 @@ lookup_in_theme() {
   unlock "sound-lookup-$encoded"
   if [ -n "$sound_file" ]; then
      printf "%s" "$sound_file"
-     return 
+     return
   fi
 
   # Can not find sound file in this theme, search its parents.

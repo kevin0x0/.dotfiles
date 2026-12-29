@@ -1,12 +1,12 @@
 # vim: ft=sh
 
 (
-  [ -n "$1" ] || { llm_chat_command_error "skill name not provided"; exit; } 
+  [ -n "$1" ] || { llm_chat_command_error "skill name not provided"; exit; }
 
   path=
   llmcu_locate_config_item path "skills/$1/SKILL.md"
 
-  [ -n "$path" ] || { llm_chat_command_error "skill not found: $1"; exit; } 
+  [ -n "$path" ] || { llm_chat_command_error "skill not found: $1"; exit; }
   [ -f "$path" ] || { llm_chat_command_error "$1/SKILL.md is not a regular file"; exit; }
 
   {

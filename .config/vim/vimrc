@@ -56,7 +56,7 @@ colorscheme default
 map <M-e> :e %:h<CR>
 map <M-f> :call execute(':e ' .. getcwd())<CR>
 
-const config_dir = expand('<sfile>:p:h') 
+const config_dir = expand('<sfile>:p:h')
 execute('source ' .. config_dir .. '/emacscmdline.vim')
 execute('source ' .. config_dir .. '/altkeys.vim')
 execute('source ' .. config_dir .. '/plug.vim')

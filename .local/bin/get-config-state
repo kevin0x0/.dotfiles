@@ -19,6 +19,6 @@ shift "$((OPTIND - 1))"
 
 statefile=${XDG_CONFIG_HOME:-$HOME/.config}/$opt_path/$1
 if [ ! -d "${statefile%/*}" ] && [ -n "$opt_createdir" ]; then
-  mkdir -p -- "${statefile%/*}" || exit 1 
+  mkdir -p -- "${statefile%/*}" || exit 1
 fi
 printf "%s\n" "$statefile"

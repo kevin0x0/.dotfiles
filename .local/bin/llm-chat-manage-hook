@@ -404,7 +404,7 @@ sub_install() {
           ;;
       esac
     }
-    [ -n "$name" ] || name=$last_comp 
+    [ -n "$name" ] || name=$last_comp
 
     if [ -z "$event" ]; then
       find_install_info event event || {

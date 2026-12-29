@@ -42,7 +42,7 @@ if [ "$#" -eq 1 ]; then
     if [ -n "$filepath" ]; then
       case $1 in
         *:)
-          sed -n -- '/llmrx_.*/{s/^.*\(llmrx_[[:alnum:]_]*\).*$/\1/p;}' "$filepath" | sort -u 
+          sed -n -- '/llmrx_.*/{s/^.*\(llmrx_[[:alnum:]_]*\).*$/\1/p;}' "$filepath" | sort -u
           ;;
         *)
           sed -n -- '/llmr[ux]_\(.*_\)\?opt_/{s/^.*llmr[ux]_\(.*_\)\?opt_\([[:alnum:]_]*\).*$/\2/; s/_/-/g; p;}' "$filepath" | sort -u

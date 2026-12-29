@@ -1,6 +1,6 @@
 #!/bin/sh
 
-PROMPT=$(i18n -n sway-scripts "Swap with marked window: ")
+PROMPT=$(i18n -n sway-scripts "Swap with marked window:")
 mark=$(run-sway-script get-mark -lp "$PROMPT") || exit
 
 swaymsg -- swap container with mark "\"$mark\""

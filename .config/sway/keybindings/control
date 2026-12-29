@@ -27,9 +27,9 @@ bindsym {
 }
 
 mode "control" bindsym {
-  --locked $mod+q mode "default" 
-  --locked $mod+Shift+q mode "default" 
-  --locked Escape mode "default" 
+  --locked $mod+q mode "default"
+  --locked $mod+Shift+q mode "default"
+  --locked Escape mode "default"
 
   $mod+l exec run-sway-script lock-screen; mode "default"
 

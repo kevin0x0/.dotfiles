@@ -45,7 +45,7 @@ if [ ! -f "$CURRENT_THEME_FILE" ]; then
       "$(i18n -n common '$1 is not a file' "$CURRENT_THEME_FILE")"
     exit 1
   fi
-  
+
   printf "%s\n" 'light' >"$CURRENT_THEME_FILE"
 fi
 
@@ -56,7 +56,7 @@ if [ ! -f "$CURRENT_ALPHA_FILE" ]; then
       "$(i18n -n common '$1 is not a file' "$CURRENT_ALPHA_FILE")"
     exit 1
   fi
-  
+
   echo >"$CURRENT_ALPHA_FILE"
 fi
 
@@ -159,7 +159,7 @@ do_scripts_in_parallel() {
     :
   done
 
-  ! notify-state -tc colorscheme-switch-error 
+  ! notify-state -tc colorscheme-switch-error
 }
 
 do_scripts pre-switch || exit

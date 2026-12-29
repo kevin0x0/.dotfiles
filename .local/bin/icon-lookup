@@ -77,8 +77,8 @@ dir_match_size() {
     dsk_entry_get Threshold dir_icon_size_threshold
     dir_icon_size_threshold=${dir_icon_size_threshold:-2}
 
-    size_diff=$(($2 - dir_icon_size)) 
-    size_diff=$((size_diff < 0 ? -size_diff : size_diff)) 
+    size_diff=$(($2 - dir_icon_size))
+    size_diff=$((size_diff < 0 ? -size_diff : size_diff))
     [ "$size_diff" -le "$dir_icon_size_threshold" ]
   else
     return 1
@@ -215,7 +215,7 @@ lookup_in_theme() {
     printf "%s" "$icon_file" >"$cache_file"
     unlock "icon-lookup-$encoded"
     printf "%s" "$icon_file"
-    return 
+    return
   fi
 
   best_distance=
@@ -234,7 +234,7 @@ lookup_in_theme() {
   unlock "icon-lookup-$encoded"
   if [ -n "$best_icon_file" ]; then
      printf "%s" "$best_icon_file"
-     return 
+     return
   fi
 
   # Can not find icon file in this theme, search its parents

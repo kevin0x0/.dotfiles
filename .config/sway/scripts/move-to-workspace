@@ -1,6 +1,6 @@
 #!/bin/sh
 
-PROMPT=$(i18n -n sway-scripts "Move to workspace: ")
+PROMPT=$(i18n -n sway-scripts "Move to workspace:")
 
 workspace=$(run-sway-script get-workspace -p "$PROMPT") || exit 0
 

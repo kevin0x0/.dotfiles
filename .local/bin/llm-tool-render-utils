@@ -7,7 +7,7 @@ llmtr_opt_color=auto
 
 llmtr_color_enabled=
 
-llmtr_options="s:d:l:c:" 
+llmtr_options="s:d:l:c:"
 
 llmtr_parse_options() {
   llmtr_extra_options=$1

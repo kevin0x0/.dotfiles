@@ -1,10 +1,10 @@
 #!/bin/sh
 
-readable_file() { 
+readable_file() {
   [ -f "$1" ] && [ -r "$1" ]
 }
 
-assert_readable_file() { 
+assert_readable_file() {
   if ! readable_file "$1"; then
     i18n -n common '$1 is not a readable file' "$1" >&2
     exit 1

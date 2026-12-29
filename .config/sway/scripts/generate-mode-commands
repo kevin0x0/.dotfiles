@@ -7,7 +7,7 @@ opt_bindsym_opt_regex=
 while getopts "t" opt; do
   case $opt in
     t)
-     opt_bindsym_opt_regex='\([[:space:]]*-[^[:space:]]*\)*'   
+     opt_bindsym_opt_regex='\([[:space:]]*-[^[:space:]]*\)*'
      ;;
     \?)
       exit 2

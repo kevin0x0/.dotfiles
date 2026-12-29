@@ -107,12 +107,12 @@ dsk_decode() {
 #     dsk_tmp=${dsk_tmp#"$dsk_head"}
 #     dsk_curr_item=$dsk_curr_item$dsk_head
 #   done
-# 
+#
 #   if [ -n "$dsk_curr_item" ]; then
 #     dsk_curr_item=$(dsk_parse_string_value "$dsk_curr_item"; echo x)
 #     set -- "$@" "${dsk_curr_item%x}"
 #   fi
-# 
+#
 #   printf "%s\t" "$@"
 #   echo
 # }
@@ -494,7 +494,7 @@ dsk_perform_exec() (
   fi
 
   if [ "$#" -eq 0 ]; then
-    # Either no argument or arguments were consumed by %[UF] 
+    # Either no argument or arguments were consumed by %[UF]
     i=0
     while [ "$i" -lt "$cmdlen" ]; do
       dsk_array_get substcmd "$i" cmdarg

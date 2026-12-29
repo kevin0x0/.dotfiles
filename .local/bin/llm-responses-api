@@ -441,7 +441,7 @@ make_stream_output() {
       cat -- "$buffer_statedir/$current_item_index-done"
       return
     fi
-      
+
     part_file="$buffer_statedir/$current_item_index-$prefix$current_content_index-part"
     if [ -e "$part_file" ]; then
       cat -- "$part_file"

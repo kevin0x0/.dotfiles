@@ -10,7 +10,7 @@ _comp_cmd_llm_chat() {
 
   mapfile -t COMPREPLY < <(llm-chat-complete -k -- "$prev" "$cur" 2>/dev/null)
 
-  local kind="${COMPREPLY[0]}" 
+  local kind="${COMPREPLY[0]}"
   case $kind in
     filedir) compopt -o filenames ;;
   esac

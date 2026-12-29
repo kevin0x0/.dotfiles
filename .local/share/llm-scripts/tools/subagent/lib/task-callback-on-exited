@@ -20,7 +20,7 @@ fi
   printf "%s\n" \
     '```system-notification' \
     "$msg"
-  cat -- "$llmct_tmpdir/output" 
+  cat -- "$llmct_tmpdir/output"
   printf "%s\n" '```'
 } | llmcc_add_auto_injected_message "$msg"
 
