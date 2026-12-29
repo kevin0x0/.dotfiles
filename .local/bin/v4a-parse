@@ -186,12 +186,36 @@ match_token() {
   next_token
 }
 
+# We don't support filenames containing arbitrary bytes.
+singleline_unique_id() {
+  pathname=$1
+  encoded_pathname=
+  while [ -n "$pathname" ]; do
+    case $pathname in
+      *[\\$'\n']*)
+        head=${pathname%%[\\$'\n']*}
+        encoded_pathname=$encoded_pathname$head
+        pathname=${pathname#"$head"}
+        case $pathname in
+          $'\n'*) encoded_pathname=$encoded_pathname'\n' ;;
+          '\'*)   encoded_pathname=$encoded_pathname'\\' ;;
+        esac
+        pathname=${pathname#?}
+        ;;
+      *)
+        encoded_pathname=$encoded_pathname$pathname
+        pathname=
+        ;;
+    esac
+  done
+}
+
 touch_file() {
-  encoded_filename=$(idencode -- "$1")
-  if [ -f "$touched_files" ] && grep -qFxe "$encoded_filename" -- "$touched_files"; then
+  singleline_unique_id "$1"
+  if [ -f "$touched_files" ] && grep -qFxe "$encoded_pathname" -- "$touched_files"; then
     error "'$1' has already been operated on"
   else
-    printf "%s\n" "$encoded_filename" >>"$touched_files"
+    printf "%s\n" "$encoded_pathname" >>"$touched_files"
   fi
 }
 
