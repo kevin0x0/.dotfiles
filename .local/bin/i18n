@@ -28,7 +28,7 @@ get_translation() {
 }
 
 get_file() {
-  file="${XDG_CONFIG_HOME:-$HOME/.config}/i18n/$1/$2"
+  file="$opt_configdir/$1/$2"
 
   if [ ! -f "$file" ] || [ ! -r "$file" ]; then
     printf "/dev/null\n"
@@ -38,12 +38,16 @@ get_file() {
   fi
 }
 
+opt_configdir=${XDG_CONFIG_HOME:-$HOME/.config}/i18n
 opt_namespace=
 opt_locale=
 opt_silent=
 opt_check=
-while getopts "n:l:sc" opt; do
+while getopts "d:n:l:sc" opt; do
   case $opt in
+    d)
+      opt_configdir=$OPTARG
+      ;;
     n)
       opt_namespace=$OPTARG
       ;;
