@@ -4,5 +4,11 @@
 llmld_load llm-tool-render-utils
 
 llmtr_parse_options "" "$@"
+shift "$((OPTIND - 1))"
+llmcs_opt_notice_style=${1:-$llmcs_opt_notice_style}
+llmcs_opt_accent_style=${2:-$llmcs_opt_accent_style}
+llmcs_opt_warning_style=${3:-$llmcs_opt_warning_style}
+
 llmtr_render_header "$llmcs_opt_notice_style" 'apply patch'
-llmtr_render_lines
+llmtr_render_lines '' '' '' \
+  "$llmcs_opt_accent_style" "$llmcs_opt_warning_style"

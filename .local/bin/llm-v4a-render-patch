@@ -4,6 +4,13 @@
 llmld_load llm-tool-render-utils
 
 llmtr_parse_options "" "$@"
+shift "$((OPTIND - 1))"
+llmcs_opt_notice_style=${1:-$llmcs_opt_notice_style}
+llmcs_opt_success=${2:-$llmcs_opt_success}
+llmcs_opt_error=${3:-$llmcs_opt_error}
+llmcs_opt_accent_style=${4:-$llmcs_opt_accent_style}
+llmcs_opt_warning_style=${5:-$llmcs_opt_warning_style}
+
 llmtr_render_header "$llmcs_opt_notice_style" 'apply patch'
 
 should_reset_line() {
@@ -21,6 +28,9 @@ llmtr_mark_common_cntrl_chars \
   | llmtr_run_on_color llmtr_color_pattern \
     '0' "$llmcs_opt_success" '^\+.*$' '&' \
     '0' "$llmcs_opt_error" '^-.*$' '&' \
-    '0' "$llmcs_opt_warning" '^@@.*$' '&' \
+    '0' '1' '^@@.*$' '&' \
     '0' '1' '^\*\*\* .*$' '&' \
-  | llmtr_render_lines should_reset_line
+  | llmtr_render_lines \
+      should_reset_line '' '' \
+      "$llmcs_opt_accent_style" \
+      "$llmcs_opt_warning_style"

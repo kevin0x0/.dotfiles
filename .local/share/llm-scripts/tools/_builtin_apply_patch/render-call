@@ -2,4 +2,10 @@
 
 llmtr_parse_options "" "$@"
 
-jq -jf -- "$llmtr_opt_tool_dir/lib/assemble.jq" | llm-v4a-render-patch "$@"
+jq -jf -- "$llmtr_opt_tool_dir/lib/assemble.jq" \
+  | llm-v4a-render-patch "$@" -- \
+      "$llmcs_opt_notice_style" \
+      "$llmcs_opt_success" \
+      "$llmcs_opt_error" \
+      "$llmcs_opt_accent_style" \
+      "$llmcs_opt_warning_style"
