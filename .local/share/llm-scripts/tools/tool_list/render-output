@@ -27,13 +27,13 @@ try (
 )
 ' | {
   IFS= read -r line
-  color=33
+  color=$llmcs_opt_content_style
   case $line in
-    "tool_list error") color=31 ;;
+    "tool_list error") color=$llmcs_opt_error_style ;;
   esac
   printf "%s\n" "$line" | llmtr_run_on_color llmtr_color_pattern \
-    '1' '36;1' '^(listed tools|listed tools with summary)' '&' \
-    '1' '31;1' '^tool_list error' '&'
+    '1' "$llmcs_opt_notice_style" '^(listed tools|listed tools with summary)' '&' \
+    '1' "$llmcs_opt_error_style" '^tool_list error' '&'
 
   llmtr_complete_newline \
     | llmtr_run_filter_on_color llmtr_filter_color_line "$color" \

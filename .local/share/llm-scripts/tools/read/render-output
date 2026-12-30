@@ -2,7 +2,7 @@
 
 llmtr_parse_options "" "$@"
 
-llmtr_render_header '32;1' 'read'
+llmtr_render_header "$llmcs_opt_success_style" 'read done'
 
 jq -r '
   .[] | select(.type == "input_text") | .text |

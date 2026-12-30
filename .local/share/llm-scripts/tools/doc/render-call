@@ -21,12 +21,12 @@ try (
 ' | {
   IFS= read -r line
   printf "%s\n" "$line" | llmtr_run_on_color llmtr_color_pattern \
-    '1' '36;1' '^listing documents for|^reading|documents$|matching$' '&' \
-    '1' '31;1' '^error:' '&'
+    '1' "$llmcs_opt_notice_style" '^listing documents for|^reading|documents$|matching$' '&' \
+    '1' "$llmcs_opt_error_style" '^error:' '&'
 
   while IFS= read -r line; do
     printf "%s\n" "$line"
   done \
-    | llmtr_run_filter_on_color llmtr_filter_color_line '33' \
+    | llmtr_run_filter_on_color llmtr_filter_color_line "$llmcs_opt_content_style" \
     | llmtr_render_lines
 }

@@ -2,6 +2,6 @@
 
 llmtr_parse_options "" "$@"
 
-llmtr_render_header '36;1' "dumped:"
+llmtr_render_header "$llmcs_opt_notice_style" "dumped:"
 
 llmtr_complete_newline | llmtr_render_lines

@@ -15,10 +15,10 @@ $(llm-jq -r '
   "dummy"')
 EOF
 
-set -- '33;1' 'start subagent' '1' " $agent"
-[ -n "$model" ] && set -- "$@" '33;1' " with" '1' " $model"
+set -- "$llmcs_opt_warning_style" 'start subagent' "$llmcs_opt_argument_style" " $agent"
+[ -n "$model" ] && set -- "$@" "$llmcs_opt_warning_style" " with" "$llmcs_opt_argument_style" " $model"
 llmtr_render_header "$@"
 
 printf "%s\n" "$description" \
-  | llmtr_run_filter_on_color llmtr_filter_color_line '33' \
+  | llmtr_run_filter_on_color llmtr_filter_color_line "$llmcs_opt_content_style" \
   | llmtr_render_lines

@@ -1,6 +1,6 @@
 # vim: ft=sh
 
-llmld_load llm-tool-render-utils llm-config-utils
+llmld_load llm-tool-render-utils llm-config-utils llm-colorscheme
 
 llmru_opt_color_ansi=
 llmru_opt_tool_output_lines=
@@ -28,40 +28,64 @@ llmru_ansi_escape() {
 }
 
 llmru_default_renderer_fallback_header() {
-  llmru_ansi_escape "32;1"
+  llmru_ansi_escape "$llmcs_opt_muted_style;1"
   printf "%s" "$1"
-  llmru_ansi_escape "0;32"
+  llmru_ansi_escape "0;$llmcs_opt_muted_style"
 }
 
 llmru_ansi_role_color() {
   llmru_ansi_color=
   case $1 in
     user)
-      llmru_ansi_color=33
+      llmru_ansi_color=$llmcs_opt_role_user
       ;;
     assistant)
-      llmru_ansi_color=35
+      llmru_ansi_color=$llmcs_opt_role_assistant
       ;;
-    system|developer)
-      llmru_ansi_color=31
+    developer)
+      llmru_ansi_color=$llmcs_opt_role_developer
+      ;;
+    system)
+      llmru_ansi_color=$llmcs_opt_role_system
       ;;
     *)
-      llmru_ansi_color=30
+      llmru_ansi_color=$llmcs_opt_role_unknown
       ;;
   esac
   printf "%s" "$llmru_ansi_color"
 }
 
+llmru_ansi_role_style() {
+  llmru_ansi_style=
+  case $1 in
+    user)
+      llmru_ansi_style=$llmcs_opt_role_user_style
+      ;;
+    assistant)
+      llmru_ansi_style=$llmcs_opt_role_assistant_style
+      ;;
+    developer)
+      llmru_ansi_style=$llmcs_opt_role_developer_style
+      ;;
+    system)
+      llmru_ansi_style=$llmcs_opt_role_system_style
+      ;;
+    *)
+      llmru_ansi_style=$llmcs_opt_role_unknown_style
+      ;;
+  esac
+  printf "%s" "$llmru_ansi_style"
+}
+
 llmru_default_renderer_file_image() {
-  llmru_ansi_color=$(llmru_ansi_role_color "$2")
-  llmru_ansi_escape "$llmru_ansi_color;1"
+  llmru_ansi_escape "$(llmru_ansi_role_style "$2")"
   printf "%s " "$2"
-  llmru_ansi_escape "36;1"
+  llmru_ansi_escape "$llmcs_opt_accent_style"
   case $1 in
     message-image)  printf "image: " ;;
     message-file)   printf "file: " ;;
   esac
-  llmru_ansi_escape "0;36"
+  llmru_ansi_escape "0;$llmcs_opt_accent"
 
   llmru_data=$(cat)
   if ! jq -ejn --argjson data "$llmru_data" '$data | .file_url // .image_url // .file_data // empty'; then
@@ -192,7 +216,7 @@ llmru_default_renderer() {
       ;;
     message-text)
       llmru_ansi_color=$(llmru_ansi_role_color "$2")
-      llmru_ansi_escape "$llmru_ansi_color;1"
+      llmru_ansi_escape "$(llmru_ansi_role_style "$2")"
       printf "%s\n" "$2"
       llmru_ansi_escape "0;$llmru_ansi_color"
       ;;
@@ -201,25 +225,25 @@ llmru_default_renderer() {
       return
       ;;
     message-injected)
-      llmru_ansi_escape "36;1"
+      llmru_ansi_escape "$llmcs_opt_accent_style"
       printf "injected "
       llmru_ansi_color=$(llmru_ansi_role_color "$2")
-      llmru_ansi_escape "$llmru_ansi_color;1"
+      llmru_ansi_escape "$(llmru_ansi_role_style "$2")"
       printf "%s\n" "$2"
       llmru_ansi_escape "0;$llmru_ansi_color"
       ;;
     message-refusal)
-      llmru_ansi_escape "31;1"
+      llmru_ansi_escape "$llmcs_opt_error_style"
       printf "%s refusal\n" "$2"
-      llmru_ansi_escape "0;31"
+      llmru_ansi_escape "0;$llmcs_opt_error"
       ;;
     reasoning)
-      llmru_ansi_escape "35;3;2;1"
+      llmru_ansi_escape "$(llmru_ansi_role_style assistant);3;2"
       printf "reasoning\n"
       llmru_ansi_escape "0;3;2"
       ;;
     reasoning-summary)
-      llmru_ansi_escape "35;3;2;1"
+      llmru_ansi_escape "$(llmru_ansi_role_style assistant);3;2"
       printf "reasoning-summary\n"
       llmru_ansi_escape "0;3;2"
       ;;

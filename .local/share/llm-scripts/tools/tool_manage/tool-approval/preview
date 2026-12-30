@@ -2,7 +2,7 @@
 
 llmtr_parse_options "" "$@"
 
-llmtr_render_header '36;1' 'manage tools:'
+llmtr_render_header "$llmcs_opt_notice_style" 'manage tools:'
 jq -Rsr '
 try (
   fromjson |
@@ -18,11 +18,11 @@ try (
   IFS= read -r line;
   case $line in
     "error:"*)
-        llmtr_render_header '31;1' "$line"
+        llmtr_render_header "$llmcs_opt_error_style" "$line"
         exit 0
       ;;
     *)
-        llmtr_render_header '33;1' "the following tool(s) will be ${line%%:*}:"
+        llmtr_render_header "$llmcs_opt_warning_style" "${line%%:*} tools:"
         pattern=${line#*:}
         llm-expand-toolspec -- "$pattern" | llmtr_render_lines
       ;;

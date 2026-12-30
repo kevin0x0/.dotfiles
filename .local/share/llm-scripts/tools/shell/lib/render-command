@@ -17,7 +17,7 @@ else
   set -- cat -u
 fi
 
-llmtr_render_header '36;1' "scripts execution:"
+llmtr_render_header "$llmcs_opt_notice_style" "shell script:"
 llmtr_complete_newline \
   | llmtr_run_on_color "$@" \
   | llmtr_render_lines

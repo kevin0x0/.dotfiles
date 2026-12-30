@@ -2,4 +2,4 @@
 
 llmtr_parse_options "" "$@"
 
-llmtr_render_header '1' "writing shell script"
+llmtr_render_header "$llmcs_opt_progress_style" "writing shell script"

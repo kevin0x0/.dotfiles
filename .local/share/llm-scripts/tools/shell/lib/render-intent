@@ -7,8 +7,8 @@ parse_my_option_B() {
 
 llmtr_parse_options "B" "$@"
 
-[ -n "$opt_background" ] && set -- '36;1' "(background) " || set --
-set -- "$@" '33;1' "execution intent:"
+[ -n "$opt_background" ] && set -- "$llmcs_opt_notice_style" "(background) " || set --
+set -- "$@" "$llmcs_opt_warning_style" "execution intent:"
 llmtr_render_header "$@"
 
 llmtr_complete_newline \

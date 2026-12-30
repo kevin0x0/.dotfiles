@@ -1,5 +1,7 @@
 # vim: ft=sh
 
+llmld_load llm-config-utils llm-colorscheme
+
 llmtu_output_json=
 llmtu_opt_auto_approval=
 
@@ -50,7 +52,8 @@ llmtu_approval() {
 
   llmtu_make_render_cmd() {
     llmtu_script_path=$1; shift
-    printf "%s;" '. llm-load; llmld_load llm-tool-render-utils'
+    printf "%s;" '. llm-load; llmld_load llm-tool-render-utils llm-colorscheme'
+    llmcu_split_dump_vars "$(llmcs_print_option_name)"
     command shell-escape -- set -- -d "$llmtc_tooldir" -s "$llm_chat_opt_state_dir" "$@"
     printf ";"
     command shell-escape -- . -- "$llmtu_script_path"

@@ -15,12 +15,14 @@ jq -r '
   end
 ' | {
   read -r status
-  color=33
+  color=$llmcs_opt_success_style
+  status_text=done
   case $status in
-    error|rejected) color=31 ;;
+    error) color=$llmcs_opt_error_style; status_text=error ;;
+    rejected) color=$llmcs_opt_warning_style; status_text=rejected ;;
   esac
 
-  llmtr_render_header "$color;1" "subagent${status:+ $status}"
+  llmtr_render_header "$color;1" "subagent $status_text"
   llmtr_run_filter_on_color llmtr_filter_color_line "$color" \
   | llmtr_render_lines
 }

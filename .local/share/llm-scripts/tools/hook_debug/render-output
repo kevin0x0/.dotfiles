@@ -19,13 +19,15 @@ try (
 )
 ' | {
   IFS= read -r line
-  color=33
+  color=$llmcs_opt_content_style
   case $line in
-    error:|rejected:) color=31 ;;
+    error:) color=$llmcs_opt_error_style ;;
+    rejected:) color=$llmcs_opt_warning_style ;;
   esac
   printf "%s\n" "$line" | llmtr_run_on_color llmtr_color_pattern \
-    '1' '32;1' '^hook debugging completed:$' '&' \
-    '1' '31;1' '^(error|rejected):' '&'
+    '1' "$llmcs_opt_success_style" '^hook debugging completed:$' '&' \
+    '1' "$llmcs_opt_error_style" '^error:' '&' \
+    '1' "$llmcs_opt_warning_style" '^rejected:' '&'
 
   llmtr_complete_newline \
     | llmtr_run_filter_on_color llmtr_filter_color_line "$color" \

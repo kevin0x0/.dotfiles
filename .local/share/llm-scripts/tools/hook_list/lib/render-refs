@@ -2,8 +2,8 @@
 
 llmtr_parse_options "" "$@"
 
-llmtr_render_header '36;1' "hook refs:"
+llmtr_render_header "$llmcs_opt_notice_style" "hook refs:"
 
 llmtr_complete_newline \
-  | llmtr_run_filter_on_color llmtr_filter_color_line '36' \
+  | llmtr_run_filter_on_color llmtr_filter_color_line "$llmcs_opt_notice_style" \
   | llmtr_render_lines

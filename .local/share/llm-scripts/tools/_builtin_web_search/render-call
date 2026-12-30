@@ -2,7 +2,7 @@
 
 llmtr_parse_options "" "$@"
 
-llmtr_render_header '36;1' 'web_search'
+llmtr_render_header "$llmcs_opt_notice_style" 'search web'
 
 jq_program='
 .action |
@@ -16,10 +16,10 @@ jq_program='
     empty
   end
 '
-url_color=$'\033[33m'
-query_color=$'\033[36m'
-pattern_color=$'\033[35m'
-keyword_color=$'\033[34m'
+url_color=$'\033['"$llmcs_opt_argument_style"'m'
+query_color=$'\033['"$llmcs_opt_notice_style"'m'
+pattern_color=$'\033['"$llmcs_opt_accent_alt_style"'m'
+keyword_color=$'\033['"$llmcs_opt_accent_alt_style"'m'
 color_end=$'\033[0m'
 color() {
   trim_prefix=

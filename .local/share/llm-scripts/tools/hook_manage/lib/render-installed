@@ -2,8 +2,8 @@
 
 llmtr_parse_options "" "$@"
 
-llmtr_render_header '32;1' "installed hooks:"
+llmtr_render_header "$llmcs_opt_success_style" "installed hooks:"
 
 llmtr_complete_newline \
-  | llmtr_run_filter_on_color llmtr_filter_color_line '32' \
+  | llmtr_run_filter_on_color llmtr_filter_color_line "$llmcs_opt_success_style" \
   | llmtr_render_lines
