@@ -386,7 +386,7 @@ preprocess_render_event() {
     elif .item.type == "function_call" or .item.type == "custom_tool_call" then
       ["tool-call " + .item.name, (.item | @json)]
     else
-      ["notify " + .item.type, (.item | @json)]
+      ["fallback " + .item.type, (.item | @json)]
     end | . as [$render_event, $payload] |
     [$type, $output_index, null, null, $render_event, $payload]
   elif .type == "response.reasoning_summary_part.added" then

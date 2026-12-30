@@ -27,7 +27,7 @@ llmru_ansi_escape() {
   [ -n "$llmru_opt_color_ansi" ] && printf "\033[%sm" "$1"
 }
 
-llmru_default_renderer_notify_header() {
+llmru_default_renderer_fallback_header() {
   llmru_ansi_escape "32;1"
   printf "%s" "$1"
   llmru_ansi_escape "0;32"
@@ -110,7 +110,7 @@ llmru_default_renderer_tool_call() {
     jq -j '.arguments // .input // @json' \
       | llmru_call_tool_renderer "$llmru_renderer_path"
   else
-    llmru_default_renderer_notify_header "calling $1"
+    llmru_default_renderer_fallback_header "calling $1"
     echo
   fi
   cat >/dev/null
@@ -141,13 +141,13 @@ llmru_default_renderer_tool_output() {
       end' \
       | llmru_call_tool_renderer "$llmru_renderer_path"
   else
-    llmru_default_renderer_notify_header "called $1"
+    llmru_default_renderer_fallback_header "called $1"
     echo
   fi
   cat >/dev/null
 }
 
-llmru_default_renderer_notify() {
+llmru_default_renderer_fallback() {
   case $1 in
     *_call)
       llmru_default_renderer_tool_call "_builtin_${1%_call}" is_builtin
@@ -156,7 +156,7 @@ llmru_default_renderer_notify() {
       llmru_default_renderer_tool_output "_builtin_${1%_call_output}" is_builtin
       ;;
     *)
-      llmru_default_renderer_notify_header "$1"
+      llmru_default_renderer_fallback_header "$1"
       echo
       ;;
   esac
@@ -182,8 +182,8 @@ llmru_default_renderer() {
       llmru_default_renderer_tool_output "$2"
       return
       ;;
-    notify)
-      llmru_default_renderer_notify "$2"
+    fallback)
+      llmru_default_renderer_fallback "$2"
       return
       ;;
     nop)
