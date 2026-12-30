@@ -135,7 +135,7 @@ export COLORSCHEME_ALPHA="$alpha"
 
 export COLORSCHEME_THEME_FILE="$theme"
 # theme name with alpha encoded
-export COLORSCHEME_THEME_FILE_A="$theme${alpha:+-}$alpha"
+export COLORSCHEME_THEME_FILE_A="$theme${alpha:+.}$alpha"
 
 do_scripts() (
   cd -- "$COLORSCHEME_CONFIG_HOME/$1"
