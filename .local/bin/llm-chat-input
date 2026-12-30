@@ -1,7 +1,7 @@
-#!/bin/sh
-# sourced by llm-chat
+# vim: ft=sh
+# loaded by llm-chat
 
-llm_chat_add_input_content() {
+llmci_add_input_content() {
   case $1 in
     text|image|file|text-from-file)
       printf "@%s " "$1"
@@ -23,7 +23,7 @@ llm_chat_add_input_content() {
   esac
 } >>"$llm_chat_pending_input_file"
 
-llm_chat_commit_input_content() {
+llmci_commit_input_content() {
   case $1 in
     ''|instruction)
       printf "@role %s\n@add\n" "$opt_instruction_role"
@@ -38,21 +38,27 @@ llm_chat_commit_input_content() {
   esac
 } >>"$llm_chat_pending_input_file"
 
-llm_chat_add_input_command() {
+llmci_add_input_command() {
   printf "%s\n" "$@"
 } >>"$llm_chat_pending_input_file"
 
-llm_chat_tail_pending_input() {
+llmci_tail_pending_input() {
   [ -f "$llm_chat_pending_input_file" ] || return 0
   tail -n "$1" <"$llm_chat_pending_input_file"
 }
 
-llm_chat_add_input_command_if_missing() {
-  if ! llm_chat_tail_pending_input +1 | grep -Fxq "$1"; then
-    llm_chat_add_input_command "$1"
+llmci_add_input_command_if_missing() {
+  if ! llmci_tail_pending_input +1 | grep -Fxq "$1"; then
+    llmci_add_input_command "$1"
   fi
 }
 
-llm_chat_conversation_slice() {
-  llm-chat-conversation-slice -- "$@"
+llmci_append_pending_input() {
+  [ -s "$llm_chat_pending_input_file" ] || return 0
+  llm_chat_appended_input=
+  while read -r llm_chat_line; do
+    llm_chat_appended_input=$llm_chat_appended_input$llm_chat_line$'\n'
+  done <"$llm_chat_pending_input_file"
+  llm_chat_pending_input=$llm_chat_appended_input$llm_chat_pending_input
+  : >"$llm_chat_pending_input_file"
 }

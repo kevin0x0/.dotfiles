@@ -120,7 +120,7 @@ these files.
 
 ## Functions
 
-- llm_chat_add_input_content <type> [<word>...]: append an input content
+- llmci_add_input_content <type> [<word>...]: append an input content
   item of the given type; the words after the type form one shell word
   list (it may be empty). "text" takes the text itself: each word
   becomes one text item of the message (the words are not joined; an
@@ -133,13 +133,13 @@ these files.
   included), executed when
   the input is read; each produces one output item. An
   unknown type is an error, reported in the hook log.
-- llm_chat_commit_input_content [<role>]: append the pending content
+- llmci_commit_input_content [<role>]: append the pending content
   items as one message of the given role (user, developer, system,
   assistant, or instruction) to the turn's input; the model is not
   called until input is sent. instruction, and an omitted role, use
   the session's instruction role: the developer role on models that
   support it, the system role on those that do not.
-- llmch_gen_tool_list: regenerate the session's tool list from the
+- llm_chat_gen_tool_list: regenerate the session's tool list from the
   tool sets. The regenerated list is used by the next API call; a
   hook on agent-loop-api-call.enter regenerates in time for the call
   about to start. To change the extra tool set from a hook, edit the
@@ -201,28 +201,28 @@ the session's next input read.
 
 Send a note to the model as an instruction message:
 
-    llm_chat_add_input_content text 'the previous turn just ended'
-    llm_chat_commit_input_content
+    llmci_add_input_content text 'the previous turn just ended'
+    llmci_commit_input_content
 
 Send the output of a command:
 
-    llm_chat_add_input_content text-from-command date
-    llm_chat_commit_input_content system
+    llmci_add_input_content text-from-command date
+    llmci_commit_input_content system
 
 Send the content of a file:
 
-    llm_chat_add_input_content text-from-file notes.md
-    llm_chat_commit_input_content
+    llmci_add_input_content text-from-file notes.md
+    llmci_commit_input_content
 
 Add an image, merged into the next message the session sends:
 
-    llm_chat_add_input_content image ./screenshot.png
+    llmci_add_input_content image ./screenshot.png
 
 Add text without a commit, merged into that message as well:
 
-    llm_chat_add_input_content text 'reminder: keep it short'
+    llmci_add_input_content text 'reminder: keep it short'
 
 Regenerate the tool list after changing the extra tool set:
 
     printf '%s\n' view_image >"$llm_chat_extra_tool_set"
-    llmch_gen_tool_list
+    llm_chat_gen_tool_list

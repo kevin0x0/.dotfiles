@@ -1,4 +1,4 @@
-#!/bin/sh
+# vim: ft=sh
 
 llmld_load llm-config-utils llm-log
 
@@ -13,7 +13,6 @@ llmcc_set_public_files_var() {
 
   llmcc_volatile_fileids=$1/volatile-file-ids
   llmcc_persistent_fileids=$1/persistent-file-ids
-  llmcc_tool_list=$1/tool-list
   llmcc_default_tool_name_list=$1/default-tool-name-list
   llmcc_extra_tool_name_list=$1/extra-tool-name-list
   llmcc_hooks_dir=$1/hooks
@@ -27,7 +26,6 @@ llmcc_set_public_files_var() {
 
   llmcc_hook_log_file=$1/hook-log
   llmcc_hook_log_tmp_file=$1/hook-log-tmp
-  llmcc_conversation_dir=$1/conversations
 }
 
 llmcc_tmpfile() {
@@ -139,39 +137,6 @@ llmcc_operate_extra_tool() (
       cp -- "$tmp/result" "$extralist"
       ;;
   esac
-)
-
-llmcc_generate_tool_list() (
-  OPTIND=1
-  opt_parameters=
-  opt_description=
-  opt_parameters_given=
-  opt_description_given=
-  opt_defer_loading=
-  while getopts "d:p:l" opt; do
-    case $opt in
-      d) opt_description=$OPTARG; opt_description_given=1 ;;
-      p) opt_parameters=$OPTARG; opt_parameters_given=1 ;;
-      l) opt_defer_loading=1 ;;
-      \?) exit 2 ;;
-    esac
-  done
-  set --
-  [ -n "$opt_description_given" ] && set -- "$@" -d "$opt_description"
-  [ -n "$opt_parameters_given" ] && set -- "$@" -p "$opt_parameters"
-  [ -n "$opt_defer_loading" ] && set -- "$@" -l
-
-  trap '' INT
-  {
-    if [ -f "$llmcc_default_tool_name_list" ]; then
-      tr '\n' '\000' <"$llmcc_default_tool_name_list" \
-        | xargs -r0 -- llm-tool-list -D "$llmcu_runtime_configdir" --
-    fi
-    if [ -f "$llmcc_extra_tool_name_list" ]; then
-      tr '\n' '\000' <"$llmcc_extra_tool_name_list" \
-        | xargs -r0 -- llm-tool-list -D "$llmcu_runtime_configdir" "$@" --
-    fi
-  } | jq -cs -- 'select(length != 0)' >"$llmcc_tool_list"
 )
 
 llmcc_source_config() {
@@ -331,72 +296,3 @@ llmcc_run_hooks() {
     done
   done
 }
-
-llmcc_remember_fileid() {
-  add_to_file=
-  if jq -e -- '.expires_at' "$tmp" >/dev/null 2>&1; then
-    add_to_file=$llmcc_volatile_fileids
-  else
-    add_to_file=$llmcc_persistent_fileids
-  fi
-
-  cat "$tmp" >>"$add_to_file"
-  jq -j -- '.id' "$tmp"
-  jq -cs -- 'unique_by(.id)[]' "$add_to_file" >"$tmp"
-  cp -- "$tmp" "$add_to_file"
-}
-
-llmcc_get_fake_fileid() (
-  trap '' INT
-
-  llmcc_helper_set_tmp
-  fileid=_llm_scripts_auto_generated_fake_file_id_$(date +%Y%m%dT%H%M%S)
-  jq -cn \
-    --arg id "$fileid" \
-    --arg purpose "$4" \
-    --arg filename "$5" \
-    '{$id,$purpose,$filename,object:"file",bytes:20000,created_at:now}' \
-    >"$tmp"
-
-  llmcc_remember_fileid
-)
-
-llmcc_get_fileid() (
-  if [ -z "$1" ]; then
-    llmcc_error get-fileid "base url for Files API not provided"
-    exit 1
-  fi
-
-  if [ -z "$3" ]; then
-    llmcc_error get-fileid "cache key not provided"
-    exit 1
-  fi
-
-  if [ -z "$4" ]; then
-    llmcc_error get-fileid "purpose not provided"
-    exit 1
-  fi
-
-  if [ -z "$5" ]; then
-    llmcc_error get-fileid "file not provided"
-    exit 1
-  fi
-
-  if [ "$#" -ne 5 ]; then
-    llmcc_error get-fileid "not exactly 5 arguments"
-    exit 1
-  fi
-
-  llmcc_helper_set_tmp
-
-  trap ':' INT
-  if ! llm-file-manager -u "$1" -FNA 0 -K "$3" -p "$4" -Ulm -- "$5" >"$tmp" <<EOF
-$2
-EOF
-  then
-    exit 1
-  fi
-  trap '' INT
-
-  llmcc_remember_fileid
-)

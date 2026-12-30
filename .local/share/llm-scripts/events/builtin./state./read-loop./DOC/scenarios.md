@@ -13,8 +13,8 @@ hold uncommitted items of a failed turn.
 - enter: initialize once at session start. A "oneshot" hook can add
   a first message to the conversation:
 
-      llm_chat_add_input_content text 'reminder: ...'
-      llm_chat_commit_input_content
+      llmci_add_input_content text 'reminder: ...'
+      llmci_commit_input_content
 
   The message is appended to the current turn's input
   (llm_chat_pending_items); it appears in llm_chat_conversation only

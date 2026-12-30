@@ -1,3 +1,4 @@
 # vim: ft=sh
 
+trap '' INT
 llm_chat_compact_context

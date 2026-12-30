@@ -85,8 +85,8 @@ llmld_load \
   llm-config-utils \
   llm-render-utils \
   llm-chat-common \
-  llm-chat-exposed-funcs \
-  llm-chat-helpers \
+  llm-chat-input \
+  llm-chat-conversation \
   llm-chat-task \
   llm-tool-call-utils
 
@@ -397,6 +397,24 @@ llm_chat_evaluate_required_options() {
   return 0
 }
 
+llm_chat_get_file_id() {
+  set -- \
+    -u "$opt_files_base_url" \
+    -k "$opt_cache_key" \
+    -p "$opt_files_default_purpose" \
+    -s "$opt_state_dir" \
+    -- "$1"
+  [ -n "$opt_mock_file" ] && set -- -m "$@"
+
+  if [ -z "$opt_authorization" ]; then
+    llm-chat-get-file-id "$@" </dev/null
+  else
+    llm-chat-get-file-id "$@" <<EOF
+$opt_authorization
+EOF
+  fi
+}
+
 llm_chat_file_input() {
   llm_chat_evaluate_required_options || return
 
@@ -435,14 +453,8 @@ llm_chat_file_input() {
     fi
 
     if ! command path2uri -u -- "$file"; then
-      fileid=
-      get_fileid=llmcc_get_fileid
-      [ -n "$opt_mock_file" ] && get_fileid=llmcc_get_fake_fileid
-
-      if fileid=$(trap - INT; "$get_fileid" "$opt_files_base_url" "$opt_authorization" "$opt_cache_key" "$opt_files_default_purpose" "$file" && echo x); then
+      if fileid=$(trap - INT; llm_chat_get_file_id "$file" && echo x); then
         fileid=${fileid%x}
-      fi
-      if [ -n "$fileid" ]; then
         llm_chat_command_notice \
           "$(llm-i18n 'file selected, file id: $1' "$fileid")"
         llm-make-mcontent -n "$selected_filename" -e "$file_detail" \
@@ -606,7 +618,7 @@ $opt_authorization
 EOF
     jq -sr --arg cachekey "$opt_cache_key" --arg purpose "$opt_files_default_purpose" --arg fburl "$opt_files_base_url" -- \
       'map(.filename | @sh) | range(0;length;10) as $n |
-       "llm-file-manager -u " + ($fburl | @sh) + " -K " + ($cachekey | @sh) + " -p " + ($purpose | @sh) + " -FNA 0 -Ulm -- "
+       "llm-file-manager -C "" -u " + ($fburl | @sh) + " -K " + ($cachekey | @sh) + " -p " + ($purpose | @sh) + " -FNA 0 -Ulm -- "
        + (.[$n:$n+10] | join(" ")) + " <<EOF\n$opt_authorization\nEOF"' "$changed"
   } | sh >"$new" \
     || exit
@@ -651,19 +663,6 @@ llm_chat_check_file_id() {
 
   rm -rf -- "$changed"
   return "$exitcode"
-}
-
-llm_chat_commit_pending_items() {
-  if [ -n "$1" ]; then
-    llm_chat_last_total_tokens=$1
-  else
-    llm_chat_estimated_pending_tokens=$(llmch_estimate_tokens <"$llm_chat_pending_items") \
-      || llm_chat_estimated_pending_tokens=0
-    llm_chat_last_total_tokens=$((llm_chat_last_total_tokens + llm_chat_estimated_pending_tokens))
-  fi
-
-  cat -- "$llm_chat_pending_items" >>"$llm_chat_conversation"
-  : >"$llm_chat_pending_items"
 }
 
 llm_chat_call_api() (
@@ -747,47 +746,6 @@ llm_chat_call_tool() {
   return "$exitcode"
 }
 
-llm_chat_append_pending_input() {
-  [ -s "$llm_chat_pending_input_file" ] || return 0
-  llm_chat_appended_input=
-  while read -r llm_chat_line; do
-    llm_chat_appended_input=$llm_chat_appended_input$llm_chat_line$'\n'
-  done <"$llm_chat_pending_input_file"
-  llm_chat_pending_input=$llm_chat_appended_input$llm_chat_pending_input
-  : >"$llm_chat_pending_input_file"
-}
-
-llm_chat_render_prompter() {
-  case $opt_repl_prompt_template in
-    *$'\n'*)
-      command eval " $1"='invalid prompt> '
-      ;;
-    EOF)
-      command eval " $1"=EOF
-      ;;
-    *)
-      command eval " $1"$'=$(cat <<EOF\n'"$opt_repl_prompt_template"$'\nEOF\n echo x)'
-      command eval " $1"='${'"$1""%\$'\nx'}"
-      ;;
-  esac
-  return 0
-}
-
-# We call the read in a subshell so that the remembered EOF state doesn't
-# propagate to the next read.
-# For example, in dash, while the read detects EOF, it remembers this. It
-# will exit with status 1 and not actually read anything on next read from
-# the same file descriptor if the descriptor not redirected.
-llm_chat_read_wrapper() {
-  if [ "${#llm_chat_pending_input}" -ne 0 ]; then
-    command eval " $1=\${llm_chat_pending_input%%\$'\\n'*}"
-    llm_chat_pending_input=${llm_chat_pending_input#*$'\n'}
-    return 0
-  fi
-  llm_chat_render_prompter llm_chat_cmdline_prompt # used in $opt_repl_reader
-  command eval " $1"='$(trap - INT; '"$opt_repl_reader"')' 3>&1
-}
-
 llm_chat_add_message() {
   llm-make-message -r "$llm_chat_input_message_role" -p <"$llm_chat_input_content" \
     | tee -a "$llm_chat_pending_items" | llm-render-events | llmru_dispatch_render_event "$llm_chat_render_event_fifo"
@@ -822,6 +780,37 @@ llm_chat_auto_inject() {
   rm -rf -- "$@"
 }
 
+llm_chat_render_prompter() {
+  case $opt_repl_prompt_template in
+    *$'\n'*)
+      command eval " $1"='invalid prompt> '
+      ;;
+    EOF)
+      command eval " $1"=EOF
+      ;;
+    *)
+      command eval " $1"$'=$(cat <<EOF\n'"$opt_repl_prompt_template"$'\nEOF\n echo x)'
+      command eval " $1"='${'"$1""%\$'\nx'}"
+      ;;
+  esac
+  return 0
+}
+
+# We call the read in a subshell so that the remembered EOF state doesn't
+# propagate to the next read.
+# For example, in dash, while the read detects EOF, it remembers this. It
+# will exit with status 1 and not actually read anything on next read from
+# the same file descriptor if the descriptor not redirected.
+llm_chat_read_wrapper() {
+  if [ "${#llm_chat_pending_input}" -ne 0 ]; then
+    command eval " $1=\${llm_chat_pending_input%%\$'\\n'*}"
+    llm_chat_pending_input=${llm_chat_pending_input#*$'\n'}
+    return 0
+  fi
+  llm_chat_render_prompter llm_chat_cmdline_prompt # used in $opt_repl_reader
+  command eval " $1"='$(trap - INT; '"$opt_repl_reader"')' 3>&1
+}
+
 llm_chat_read_loop() {
   while :; do
     llm_chat_input_end_action=
@@ -847,7 +836,7 @@ llm_chat_read_loop() {
 
           llm_chat_dispatch_command "$line"
           llm_chat_last_command_exit=$?
-          llm_chat_append_pending_input
+          llmci_append_pending_input
           [ -n "$llm_chat_input_end_action" ] && break
           ;;
       esac
@@ -898,7 +887,7 @@ llm_chat_build_env_and_run_hook() {
   (
     unset -v opt_authorization
     unset -v llm_chat_opt_authorization
-    llmch_unset_secret
+    llmcv_unset_secret
     trap - INT
     . -- "$1"
   )
@@ -909,7 +898,7 @@ llm_chat_build_env_and_run_hook() {
       "$(llm-i18n 'hook $1 failed' "$llmcc_event/${llmcc_hook_script##*/}")"
   fi
 
-  llm_chat_append_pending_input
+  llmci_append_pending_input
 }
 
 llm_chat_run_hooks() {
@@ -936,6 +925,39 @@ llm_chat_create_state_dir() {
   esac
 }
 
+llm_chat_gen_tool_list_from_toolset() {
+  tr '\n' '\000' \
+    | xargs -r0 -- llm-tool-list -D "$llmcu_runtime_configdir" "$@" --
+}
+
+llm_chat_gen_tool_list() {
+  {
+    if [ -f "$llm_chat_default_tool_set" ]; then
+      llm_chat_gen_tool_list_from_toolset <"$llm_chat_default_tool_set"
+    fi
+    if [ -f "$llm_chat_extra_tool_set" ]; then
+      if [ -n "$opt_extra_tools_defer_loading" ]; then
+        set --
+        case ${opt_extra_tools_defer_loading_mode:-inject} in
+          builtin) set -- -l ;;
+          inject)
+            set -- \
+              -d "$opt_extra_tools_description" \
+              -p "$opt_extra_tools_parameters"
+            ;;
+          *)
+            llm_chat_error gen-tool-list >&2 \
+              "invalid value of opt_extra_tools_defer_loading_mode: $opt_extra_tools_defer_loading_mode"
+            ;;
+        esac
+      fi
+
+      llm_chat_gen_tool_list_from_toolset "$@" \
+        <"$llm_chat_extra_tool_set"
+    fi
+  } | jq -cs -- 'select(length != 0)' >"$llm_chat_tool_list"
+}
+
 llm_chat_state_init() {
   : >"$llm_chat_conversation"
   : >"$llm_chat_volatile_fileids"
@@ -957,10 +979,9 @@ llm_chat_state_init() {
   if [ -n "$opt_extra_tools_defer_loading" ]; then
     llmcc_operate_extra_tool -m add -- "$opt_extra_tools"
   fi
-  llmch_gen_tool_list
+  llm_chat_gen_tool_list
 
-  llmch_gen_system_prompt
-  cat -- "$llm_chat_system_prompt" >"$llm_chat_conversation"
+  llm_chat_init_conversation
 
   llm_chat_last_total_tokens=0
   llm_chat_last_status=unknown
@@ -1054,6 +1075,8 @@ llm_chat_set_session_vars() {
   llm_chat_dumped_session_data=$opt_state_dir/dumped-session-data
   llm_chat_pending_input_file=$opt_state_dir/pending-input
   llm_chat_task_dir=$opt_state_dir/tasks
+  llm_chat_tool_list=$opt_state_dir/tool-list
+  llm_chat_conversation_dir=$opt_state_dir/conversations
 
   llmcc_set_public_files_var "$opt_state_dir"
   llmtc_init "$opt_state_dir/tool-call-state" 1
@@ -1062,19 +1085,17 @@ llm_chat_set_session_vars() {
   # Symbols exposed to hooks
   llm_chat_volatile_fileids=$llmcc_volatile_fileids
   llm_chat_persistent_fileids=$llmcc_persistent_fileids
-  llm_chat_tool_list=$llmcc_tool_list
   llm_chat_default_tool_set=$llmcc_default_tool_name_list
   llm_chat_extra_tool_set=$llmcc_extra_tool_name_list
 
   llm_chat_update_exposed_options
 }
 
+# Must be called in environment where SIGINT is ignored
 llm_chat_compact_context() {
   llm_chat_evaluate_required_options || return
-  llmch_compact_context || return
-  llm_chat_estimated_tokens=$(llmch_estimate_tokens <"$llm_chat_conversation") \
-    || llm_chat_estimated_tokens=0
-  llm_chat_last_total_tokens=$llm_chat_estimated_tokens
+  llmcv_compact_context "$llm_chat_conversation_dir/$llm_chat_compaction_count"
+  llm_chat_compaction_count=$((llm_chat_compaction_count + 1))
 }
 
 llm_chat_show_conversation() {
@@ -1085,7 +1106,7 @@ llm_chat_show_conversation() {
     trap - INT
     case $llm_chat_flags in
       *f*)  cat <"$llm_chat_conversation" ;;
-      *)    llmch_user_conversation ;;
+      *)    llmcv_user_conversation ;;
     esac | llm-chat-conversation-slice "$@"
   ) | llm-render-events \
     | llmru_dispatch_render_event "$llm_chat_render_event_fifo"
@@ -1221,7 +1242,7 @@ while :; do
       exitcode=$?
       case $exitcode in
         0|4)
-          llm_chat_append_pending_input
+          llmci_append_pending_input
           [ -s "$llm_chat_pending_items" ] && llm_chat_next_state=agent-loop-api-call-prepare || llm_chat_next_state=agent-loop-success
           ;;
         5)

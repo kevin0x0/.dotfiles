@@ -5,8 +5,7 @@ llmld_load llm-config-utils llm-tool-call-utils
 
 opt_trim_newline=
 opt_interrupt=
-opt_chat_state_dir=
-while getopts "M:INo:O:S:D:" opt; do
+while getopts "M:INo:O:S:" opt; do
   case $opt in
     M)
       llmtc_opt_mock=$OPTARG
@@ -38,9 +37,6 @@ while getopts "M:INo:O:S:D:" opt; do
       opt_trim_newline=
       eval " $option_key"='$tmp'
       ;;
-    D)
-      opt_chat_state_dir=$OPTARG
-      ;;
     \?)
       exit 2
       ;;
@@ -63,11 +59,7 @@ trap 'cleanup TERM' TERM
 trap 'cleanup QUIT' QUIT
 trap '' INT
 
-if [ -n "$opt_chat_state_dir" ]; then
-  llmld_load llm-chat-common llm-chat-helpers
-  llmcc_set_public_files_var "$opt_chat_state_dir"
-fi
-llmtc_init "$statedir" "${opt_chat_state_dir:+1}"
+llmtc_init "$statedir"
 
 set --
 [ -n "$opt_interrupt" ] && set -- "$@" -I

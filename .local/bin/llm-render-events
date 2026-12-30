@@ -21,16 +21,19 @@ if (.type // "message") == "message" then
   elif .type == "output_text" then
     ["message-text " + $role, .text]
   elif .type == "input_image" then
-    ["message-image " + $role, @json]
+    ["message-image " + $role, @json],
+    ["nop", ""]
   elif .type == "input_file" then
-    ["message-file " + $role, @json]
+    ["message-file " + $role, @json],
+    ["nop", ""]
   elif .type == "__llm_scripts_injected" then
     ["message-injected " + $role, .text],
     ["nop", ""]
   elif .type == "refusal" then
     ["message-refusal " + $role, .refusal]
   else
-    ["notify unknown-" + .type, @json]
+    ["notify unknown-" + .type, @json],
+    ["nop", ""]
   end
 elif .type == "reasoning" then
   (.summary // [], .content // []) | .[] |
@@ -39,14 +42,18 @@ elif .type == "reasoning" then
   elif .type == "summary_text" then
     ["reasoning-summary", .text]
   else
-    ["notify unknown-" + .type, @json]
+    ["notify unknown-" + .type, @json],
+    ["nop", ""]
   end
 elif .type == "function_call" or .type == "custom_tool_call" then
-  ["tool-call " + .name, @json], ["nop", ""]
+  ["tool-call " + .name, @json],
+  ["nop", ""]
 elif .type == "function_call_output" or .type == "custom_tool_call_output" then
-  ["tool-output " + .name, @json], ["nop", ""]
+  ["tool-output " + .name, @json],
+  ["nop", ""]
 else
-  ["notify " + .type, @json]
+  ["notify " + .type, @json],
+  ["nop", ""]
 end |
 .[0] as $header | .[1] | chunk | ($header, @json)
 '

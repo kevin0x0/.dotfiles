@@ -131,4 +131,4 @@ llmct_run_task_with_secret "$llm_chat_opt_authorization" "$task_id" \
 
 llm-make-mcontent -t -- "subagent started, session id: $session_id"$'\n'
 
-llm_chat_add_input_command_if_missing "@task wait-injection"
+llmci_add_input_command_if_missing "@task wait-injection"

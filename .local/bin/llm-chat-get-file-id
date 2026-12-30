@@ -1,0 +1,88 @@
+#!/bin/sh
+
+. llm-load
+llmld_load llm-chat-common
+
+opt_chat_session_state=
+opt_base_url=
+opt_cache_key=
+opt_purpose=
+opt_mock_file=
+while getopts "u:k:p:s:m" opt; do
+  case $opt in
+    u) opt_base_url=$OPTARG ;;
+    k) opt_cache_key=$OPTARG ;;
+    p) opt_purpose=$OPTARG ;;
+    s) opt_chat_session_state=$OPTARG ;;
+    m) opt_mock_file=1 ;;
+    \?) exit 2 ;;
+  esac
+done
+shift "$((OPTIND - 1))"
+
+error() {
+  printf "%s\n" "$1" >&2
+  exit 1
+}
+
+[ -n "$opt_chat_session_state" ] || error "llm-chat session state directory not provided"
+[ -n "$opt_base_url" ] || error "base url for Files API not provided"
+[ -n "$opt_cache_key" ] || error "cache key not provided"
+[ -n "$opt_purpose" ] || error "purpose not provided"
+
+llmcc_set_public_files_var "$opt_chat_session_state"
+
+remember_fileid() {
+  add_to_file=
+  if jq -e -- '.expires_at' "$tmp" >/dev/null 2>&1; then
+    add_to_file=$llmcc_volatile_fileids
+  else
+    add_to_file=$llmcc_persistent_fileids
+  fi
+
+  cat "$tmp" >>"$add_to_file"
+  jq -j -- '.id' "$tmp"
+  jq -cs -- 'unique_by(.id)[]' "$add_to_file" >"$tmp"
+  cp -- "$tmp" "$add_to_file"
+}
+
+get_fake_fileid() {
+  fileid=_llm_scripts_auto_generated_fake_file_id_$(date +%Y%m%dT%H%M%S)
+  jq -cn \
+    --arg id "$fileid" \
+    --arg purpose "$opt_purpose" \
+    --arg filename "$1" \
+    '{$id,$purpose,$filename,object:"file",bytes:20000,created_at:now}' \
+    >"$tmp"
+
+  remember_fileid
+}
+
+get_fileid() {
+  trap ':' INT
+
+  if ! llm-file-manager -C '' -u "$opt_base_url" -FNA 0 -K "$opt_cache_key" -p "$opt_purpose" -Ulm -- "$1" >"$tmp"; then
+    return 1
+  fi
+
+  trap '' INT
+
+  if [ ! -s "$tmp" ]; then
+    printf "unknown error occurred\n" >&2
+    return 1
+  fi
+
+  remember_fileid
+}
+
+tmp=
+trap '' INT
+trap '[ -n "$tmp" ] && rm -f -- "$tmp"' EXIT
+trap 'exit 1' TERM QUIT
+tmp=$(llmcc_tmpfile) || exit
+
+if [ -n "$opt_mock_file" ]; then
+  get_fake_fileid "$1"
+else
+  get_fileid "$1"
+fi

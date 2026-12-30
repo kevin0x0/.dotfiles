@@ -29,15 +29,9 @@ fi
 stdout=$llmtc_tmpdir/out
 stderr=$llmtc_tmpdir/err
 
-llmcc_get_fileid \
-  "$llm_chat_opt_files_base_url" \
-  "$llm_chat_opt_api_key" \
-  "$llm_chat_opt_cache_key" \
-  "$llm_chat_opt_files_default_purpose" \
-  "$pathname" \
-  >"$stdout" 2>"$stderr"
 
-if [ "$?" -ne 0 ]; then
+
+if ! llm_chat_get_file_id "$pathname" >"$stdout" 2>"$stderr"; then
   jq -n --rawfile err "$stderr" '{"error":"failed to get file id: " + $err}' \
     | llm-make-mcontent -t
   exit 0

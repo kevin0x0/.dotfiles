@@ -65,7 +65,7 @@
       ;;
     wait-injection)
       if llmcc_pending_injection_exists; then
-        llm_chat_add_input_command @go '@task wait-injection'
+        llmci_add_input_command @go '@task wait-injection'
         exit 0
       fi
 
@@ -77,9 +77,9 @@
 $(llmct_list_task 'llmct_get_tag "$llmct_task_id" | grep -Fxq injection')
 EOF
       if [ -n "$injection_task_exists" ]; then
-        llm_chat_add_input_command '@task waitany/kill' '@if-true @task wait-injection'
+        llmci_add_input_command '@task waitany/kill' '@if-true @task wait-injection'
       elif llmcc_pending_injection_exists; then
-        llm_chat_add_input_command @go '@task wait-injection'
+        llmci_add_input_command @go '@task wait-injection'
         exit 0
       else
         llm_chat_command_notice "no pending injection to wait for"

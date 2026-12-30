@@ -22,9 +22,23 @@ opt_nul_terminated=
 llmld_load llm-config-utils
 
 llm_scriptname=llm-file-manager
-[ -f "$llmcu_configdir/file-manager-config" ] && . -- "$llmcu_configdir/file-manager-config"
+llm_file_manager_options="c:u:E:k:K:A:p:C:fFNaxUlmdtn"
+source_default_config=@file-manager-config
+while getopts "$llm_file_manager_options" opt; do
+  case $opt in
+    C) source_default_config=$OPTARG ;;
+    \?) exit 2 ;;
+  esac
+done
 
-while getopts "c:u:E:k:K:A:p:fFNaCUlmdtn" opt; do
+if [ -n "$source_default_config" ]; then
+  llmcu_source_configfile "$source_default_config"
+fi
+
+OPTIND=1
+set -- "$@"
+
+while getopts "$llm_file_manager_options" opt; do
   case $opt in
     c)
       llmcu_source_configfile "$OPTARG"
@@ -50,6 +64,9 @@ while getopts "c:u:E:k:K:A:p:fFNaCUlmdtn" opt; do
     f)
       llmcu_set_boolean_option llmcu_opt_fromfile
       ;;
+    C)
+      # do nothing
+      ;;
     F)
       llmcu_set_boolean_option llmcu_opt_fromfd
       ;;
@@ -59,7 +76,7 @@ while getopts "c:u:E:k:K:A:p:fFNaCUlmdtn" opt; do
     a)
       llmcu_set_boolean_option opt_all
       ;;
-    C)
+    x)
       llmcu_set_boolean_option opt_clean
       ;;
     U)
@@ -87,8 +104,6 @@ while getopts "c:u:E:k:K:A:p:fFNaCUlmdtn" opt; do
   esac
 done
 shift "$((OPTIND - 1))"
-
-[ -f "$llmcu_configdir/post-file-manager-config" ] && . -- "$llmcu_configdir/post-file-manager-config"
 
 llmcu_eval_deferred_command || exit
 if [ -n "$opt_api_key" ]; then

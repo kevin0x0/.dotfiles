@@ -78,5 +78,5 @@ else
     printf "task_id: %s\n" "$task_id"
   fi | llm-make-mcontent -t
 
-  llm_chat_add_input_command_if_missing "@task wait-injection"
+  llmci_add_input_command_if_missing "@task wait-injection"
 fi

@@ -1,5 +1,5 @@
 # vim: ft=sh
-# sourced by llm-chat
+# loaded by llm-chat
 
 opt_token_estimator=
 
@@ -11,6 +11,7 @@ opt_summarizer_model=
 opt_summarizer_authorization=
 opt_summarizer_responses_base_url=
 opt_summarizer_instruction_role=
+opt_summarizer_max_token=5000
 opt_summarizer_prompt=
 opt_summarizer_keep_turns=3
 
@@ -38,6 +39,7 @@ opt_prompt_command
 opt_summarizer_model
 opt_summarizer_responses_base_url
 opt_summarizer_instruction_role
+opt_summarizer_max_token
 opt_summarizer_prompt
 opt_summarizer_keep_turns
 opt_summarizer_show_summary
@@ -48,33 +50,11 @@ opt_summarizer_summarize
 opt_summarizer_summary_header
 "
 
-llmch_unset_secret() {
+llmcv_unset_secret() {
   unset opt_summarizer_authorization
 }
 
-llmch_gen_tool_list() {
-  if [ -z "$opt_extra_tools_defer_loading" ]; then
-    llmcc_generate_tool_list
-    return
-  fi
-  case ${opt_extra_tools_defer_loading_mode:-inject} in
-    builtin)
-      llmcc_generate_tool_list -l
-      ;;
-    inject)
-      llmcc_generate_tool_list \
-        -d "$opt_extra_tools_description" \
-        -p "$opt_extra_tools_parameters"
-      ;;
-    *)
-      llm_chat_error gen-tool-list \
-        "invalid value of opt_extra_tools_defer_loading_mode: $opt_extra_tools_defer_loading_mode"
-      exit 2
-      ;;
-  esac
-}
-
-llmch_jq_program_extract_text='
+llmcv_jq_program_extract_text='
 inputs |
 if (.type // "message") == "message" then
   .content |
@@ -97,9 +77,9 @@ else
 end | select(.)
 '
 
-llmch_estimate_tokens_jq() {
+llmcv_estimate_tokens_jq() {
   jq -nr '
-    [ '"$llmch_jq_program_extract_text"' ] | add // "" |
+    [ '"$llmcv_jq_program_extract_text"' ] | add // "" |
     # token weight: whitespace 0, punct/CJK/kana/hangul 1, emoji 3, other 0.25
     explode | reduce .[] as $c (0;
       . + (
@@ -119,8 +99,8 @@ llmch_estimate_tokens_jq() {
     '
 }
 
-llmch_estimate_tokens_perl() {
-  jq -nj "$llmch_jq_program_extract_text" \
+llmcv_estimate_tokens_perl() {
+  jq -nj "$llmcv_jq_program_extract_text" \
     | perl -CSD -ne '
         # token weight: whitespace 0, punct/CJK/kana/hangul 1, emoji 3, other 0.25
         BEGIN { $t = 0 }
@@ -137,20 +117,93 @@ llmch_estimate_tokens_perl() {
       '
 }
 
-command -v perl >/dev/null 2>&1 && llmch_perl_is_available=1 || llmch_perl_is_available=
-llmch_estimate_tokens() {
+command -v perl >/dev/null 2>&1 && llmcv_perl_is_available=1 || llmcv_perl_is_available=
+llmcv_estimate_tokens() {
   if [ "${#opt_token_estimator}" -ne 0 ]; then
     if command eval " $opt_token_estimator"; then
       return
     fi
   fi
 
-  [ -n "$llmch_perl_is_available" ] \
-    && llmch_estimate_tokens_perl "$@" \
-    || llmch_estimate_tokens_jq "$@"
+  [ -n "$llmcv_perl_is_available" ] \
+    && llmcv_estimate_tokens_perl "$@" \
+    || llmcv_estimate_tokens_jq "$@"
 }
 
-llmch_make_to_be_summarized_context() {
+llmcv_gen_system_prompt_static() {
+  if [ -n "$opt_prompt" ]; then
+    llm-make-message -r "$opt_instruction_role" -tE "$opt_prompt"
+  fi
+  if [ -n "$opt_prompt_file" ]; then
+    llm-make-message -r "$opt_instruction_role" -ftE "$opt_prompt_file"
+  fi
+} >"$llm_chat_system_prompt_static"
+
+llmcv_gen_system_prompt_dynamic() {
+  if [ -n "$opt_prompt_command" ]; then
+    (eval " $opt_prompt_command") \
+      | llm-make-message -r "$opt_instruction_role" -ftE ''
+  fi
+} >"$llm_chat_system_prompt_dynamic"
+
+llmcv_gen_system_prompt() {
+  llmcv_gen_system_prompt_static
+  llmcv_gen_system_prompt_dynamic
+
+  cat -- \
+    "$llm_chat_system_prompt_static" \
+    "$llm_chat_system_prompt_dynamic" \
+    >"$llm_chat_system_prompt"
+}
+
+llmcv_regen_system_prompt() {
+  cat -- \
+    "$llm_chat_system_prompt_static" \
+    "$llm_chat_system_prompt_dynamic" \
+    "$llm_chat_last_summary" \
+    >"$llm_chat_system_prompt"
+}
+
+llmcv_count_system_prompt_lines() {
+  llmcv_lines=$(($(wc -l <"$llm_chat_system_prompt"))) || return
+  printf "%s\n" "$llmcv_lines"
+}
+
+llm_chat_init_conversation() {
+  : >"$llm_chat_conversation"
+  llm_chat_last_total_tokens=0
+  llmcv_gen_system_prompt
+  cat -- "$llm_chat_system_prompt" >"$llm_chat_conversation"
+}
+
+llmcv_user_conversation() {
+  llmcv_system_prompt_lines=$(llmcv_count_system_prompt_lines) || return
+  tail -n +"$((llmcv_system_prompt_lines + 1))" <"$llm_chat_conversation"
+}
+
+llm_chat_conversation_slice() {
+  llm-chat-conversation-slice -- "$@"
+}
+
+llm_chat_commit_pending_items() {
+  if [ -n "$1" ]; then
+    llm_chat_last_total_tokens=$1
+  else
+    llm_chat_estimated_pending_tokens=$(llmcv_estimate_tokens <"$llm_chat_pending_items") \
+      || llm_chat_estimated_pending_tokens=0
+    llm_chat_last_total_tokens=$((llm_chat_last_total_tokens + llm_chat_estimated_pending_tokens))
+  fi
+
+  cat -- "$llm_chat_pending_items" >>"$llm_chat_conversation"
+  : >"$llm_chat_pending_items"
+}
+
+llm_chat_estimate_conversation_tokens() {
+  llm_chat_last_total_tokens=$(llmcv_estimate_tokens <"$llm_chat_conversation") \
+    || llm_chat_last_total_tokens=0
+}
+
+llmcv_make_to_be_summarized_context() {
   llm-jq -sr \
     --slurpfile fileidsv "$llmcc_volatile_fileids" \
     --slurpfile fileidsp "$llmcc_persistent_fileids" \
@@ -160,58 +213,14 @@ llmch_make_to_be_summarized_context() {
     | tr -d '\000'
 }
 
-llmch_extract_text() {
+llmcv_extract_text() {
   jq -j 'select((.type // "message") == "message") |
     .content | if type != "array" then [{type:"output_text",text:.}] end |
     .[] | select(.type == "output_text" or .type == "input_text").text'
 }
 
-llmch_gen_system_prompt_static() {
-  if [ -n "$opt_prompt" ]; then
-    llm-make-message -r "$opt_instruction_role" -tE "$opt_prompt"
-  fi
-  if [ -n "$opt_prompt_file" ]; then
-    llm-make-message -r "$opt_instruction_role" -ftE "$opt_prompt_file"
-  fi
-} >"$llm_chat_system_prompt_static"
-
-llmch_gen_system_prompt_dynamic() {
-  if [ -n "$opt_prompt_command" ]; then
-    (eval " $opt_prompt_command") \
-      | llm-make-message -r "$opt_instruction_role" -ftE ''
-  fi
-} >"$llm_chat_system_prompt_dynamic"
-
-llmch_gen_system_prompt() {
-  llmch_gen_system_prompt_static
-  llmch_gen_system_prompt_dynamic
-
-  cat -- \
-    "$llm_chat_system_prompt_static" \
-    "$llm_chat_system_prompt_dynamic" \
-    >"$llm_chat_system_prompt"
-}
-
-llmch_regen_system_prompt() {
-  cat -- \
-    "$llm_chat_system_prompt_static" \
-    "$llm_chat_system_prompt_dynamic" \
-    "$llm_chat_last_summary" \
-    >"$llm_chat_system_prompt"
-}
-
-llmch_count_system_prompt_lines() {
-  llmch_lines=$(($(wc -l <"$llm_chat_system_prompt"))) || return
-  printf "%s\n" "$llmch_lines"
-}
-
-llmch_user_conversation() {
-  llmch_system_prompt_lines=$(llmch_count_system_prompt_lines) || return
-  tail -n +"$((llmch_system_prompt_lines + 1))" <"$llm_chat_conversation"
-}
-
-llmch_default_split_context() {
-  total_turns=$(llm-chat-conversation-slice -c <"$llmch_full_context")
+llmcv_default_split_context() {
+  total_turns=$(llm-chat-conversation-slice -c <"$llmcv_full_context")
   keep_turns=${opt_summarizer_keep_turns:-0}
 
   if [ "$total_turns" -gt 1 ]; then
@@ -224,12 +233,12 @@ llmch_default_split_context() {
     fi
 
     llm-chat-conversation-slice -- 0 "$split_at" \
-      <"$llmch_full_context" >"$llmch_dropped_context"
+      <"$llmcv_full_context" >"$llmcv_dropped_context"
     llm-chat-conversation-slice -- "$split_at" \
-      <"$llmch_full_context" >"$llmch_kept_context"
+      <"$llmcv_full_context" >"$llmcv_kept_context"
     return
   else
-    total_part=$(llm-chat-conversation-slice -cC <"$llmch_full_context")
+    total_part=$(llm-chat-conversation-slice -cC <"$llmcv_full_context")
     if [ "$total_part" -eq 0 ]; then
       # Actually, this should not happen.
       llm_chat_error default-split-context "empty user conversation"
@@ -239,17 +248,17 @@ llmch_default_split_context() {
     split_at=$(((total_part + 1) / 2))
 
     llm-chat-conversation-slice -C -- 0 "$split_at" \
-      <"$llmch_full_context" >"$llmch_dropped_context"
+      <"$llmcv_full_context" >"$llmcv_dropped_context"
     llm-chat-conversation-slice -C -- "$split_at" \
-      <"$llmch_full_context" >"$llmch_kept_context"
+      <"$llmcv_full_context" >"$llmcv_kept_context"
   fi
 }
 
-llmch_default_make_summarizer_input() {
-  dropped_context_text=$llmch_summarizer_tmpdir/dropped-context-text
+llmcv_default_make_summarizer_input() {
+  dropped_context_text=$llmcv_summarizer_tmpdir/dropped-context-text
 
-  llmch_make_to_be_summarized_context \
-    <"$llmch_dropped_context" >"$dropped_context_text"
+  llmcv_make_to_be_summarized_context \
+    <"$llmcv_dropped_context" >"$dropped_context_text"
 
   summarizer_prompt=$opt_summarizer_prompt
   if [ -z "$summarizer_prompt" ]; then
@@ -290,13 +299,13 @@ EOF
       printf "%s\n" "Conversation to summarize:"
       sed 's/^/  &/' <"$dropped_context_text"
     } | llm-make-message -r user -ftE ''
-  } >"$llmch_summarizer_input"
+  } >"$llmcv_summarizer_input"
 }
 
-llmch_default_summarize() {
-  summarizer_extra_info=$llmch_summarizer_tmpdir/extra-info
-  summarizer_response_output=$llmch_summarizer_tmpdir/response-output
-  summarizer_exitcode_file=$llmch_summarizer_tmpdir/exitcode
+llmcv_default_summarize() {
+  summarizer_extra_info=$llmcv_summarizer_tmpdir/extra-info
+  summarizer_response_output=$llmcv_summarizer_tmpdir/response-output
+  summarizer_exitcode_file=$llmcv_summarizer_tmpdir/exitcode
 
   summarizer_authorization=${opt_summarizer_authorization:-$opt_authorization}
   summarizer_model=${opt_summarizer_model:-$opt_model}
@@ -318,13 +327,13 @@ llmch_default_summarize() {
     trap ':' INT
     llm-responses-api \
       -sFNa 3 \
-      -i "$llmch_summarizer_input" \
+      -i "$llmcv_summarizer_input" \
       -I "$summarizer_extra_info" \
       -u "$summarizer_base_url" \
       -m "$summarizer_model" \
       -r none \
       -o temperature=0 \
-      -o max-output-tokens=3000 \
+      -o max-output-tokens="$opt_summarizer_max_token" \
       -- "$summarizer_response_output" - 3<<EOF
 $summarizer_authorization
 EOF
@@ -349,78 +358,80 @@ EOF
   fi
 
   {
-    llmch_extract_text <"$summarizer_response_output"
+    llmcv_extract_text <"$summarizer_response_output"
     echo # Make sure that the summary always ends with a newline.
-  } >"$llmch_this_summary_body_text"
+  } >"$llmcv_this_summary_body_text"
 }
 
-llmch_do_compaction() (
-  llmch_tmpdir=$(llmcc_tmpfile -d) || exit
-  trap 'rm -rf -- "$llmch_tmpdir"' EXIT
+llmcv_do_compaction() (
+  llmcv_savedir=$1
+
+  llmcv_tmpdir=$(llmcc_tmpfile -d) || exit
+  trap 'rm -rf -- "$llmcv_tmpdir"' EXIT
   trap 'exit 1' TERM QUIT
-  llmch_this_summary_body_text=$llmch_tmpdir/this-summary-body-text
-  llmch_this_summary=$llmch_tmpdir/this-summary
-  llmch_dropped_context=$llmch_tmpdir/dropped-context
-  llmch_kept_context=$llmch_tmpdir/kept-context
-  llmch_full_context=$llmch_tmpdir/full-context
-  llmch_summarizer_input=$llmch_tmpdir/summarizer-input
-  llmch_summarizer_tmpdir=$llmch_tmpdir/tmpdir
+  trap '' INT
+  llmcv_this_summary_body_text=$llmcv_tmpdir/this-summary-body-text
+  llmcv_this_summary=$llmcv_tmpdir/this-summary
+  llmcv_dropped_context=$llmcv_tmpdir/dropped-context
+  llmcv_kept_context=$llmcv_tmpdir/kept-context
+  llmcv_full_context=$llmcv_tmpdir/full-context
+  llmcv_summarizer_input=$llmcv_tmpdir/summarizer-input
+  llmcv_summarizer_tmpdir=$llmcv_tmpdir/tmpdir
   for f in \
-    "$llmch_this_summary_body_text" \
-    "$llmch_dropped_context" \
-    "$llmch_kept_context" \
-    "$llmch_full_context" \
-    "$llmch_summarizer_input"; do
+    "$llmcv_this_summary_body_text" \
+    "$llmcv_dropped_context" \
+    "$llmcv_kept_context" \
+    "$llmcv_full_context" \
+    "$llmcv_summarizer_input"; do
     : >"$f" || exit
   done
 
-  mkdir -p -- "$llmch_summarizer_tmpdir" || exit
+  mkdir -p -- "$llmcv_summarizer_tmpdir" "$llmcv_savedir" || exit
 
   # Extract user conversation (with system prompt removed).
-  llmch_user_conversation >"$llmch_full_context" || exit
-  if [ ! -s "$llmch_full_context" ]; then
+  llmcv_user_conversation >"$llmcv_full_context" || exit
+  if [ ! -s "$llmcv_full_context" ]; then
     llm_chat_error do-compaction "nothing to compact"
     exit 1
   fi
 
   # Split the full context into the parts that need to be summarized and the
   # parts that need to be copied verbatim.
-  llmch_split_context=${opt_summarizer_split_context:-llmch_default_split_context}
-  command eval " $llmch_split_context" || exit
+  llmcv_split_context=${opt_summarizer_split_context:-llmcv_default_split_context}
+  command eval " $llmcv_split_context" || exit
 
   # Construct the input for the summarizer
-  llmch_make_summarizer_input=${opt_summarizer_make_summarizer_input:-llmch_default_make_summarizer_input}
-  command eval " $llmch_make_summarizer_input" || exit
+  llmcv_make_summarizer_input=${opt_summarizer_make_summarizer_input:-llmcv_default_make_summarizer_input}
+  command eval " $llmcv_make_summarizer_input" || exit
 
   # Do summarization
-  llmch_summarize=${opt_summarizer_summarize:-llmch_default_summarize}
-  command eval " $llmch_summarize" || exit
+  llmcv_summarize=${opt_summarizer_summarize:-llmcv_default_summarize}
+  command eval " $llmcv_summarize" || exit
 
   # Assemble the final summary
   {
     printf "%s" "$opt_summarizer_summary_header"
-    cat -- "$llmch_this_summary_body_text"
+    cat -- "$llmcv_this_summary_body_text"
   } | llm-make-message -r "$opt_instruction_role" -ftE '' \
-    >"$llmch_this_summary"
+    >"$llmcv_this_summary"
 
   # Backup
-  mkdir -p -- "$llmcc_conversation_dir" || exit
-  cp -- "$llmch_full_context" \
-    "$llmcc_conversation_dir/conversation-$llm_chat_compaction_count" || exit
-  cp -- "$llmch_this_summary_body_text" \
-    "$llmcc_conversation_dir/summary-body-text-$llm_chat_compaction_count" || exit
+  cp -- "$llmcv_full_context" "$llmcv_savedir/conversation" || exit
+  cp -- "$llm_chat_last_summary_body_text" \
+    "$llmcv_savedir/last-summary-body-text" || exit
 
   # All done, update last summary and construct new conversation
-  cp -- "$llmch_this_summary" "$llm_chat_last_summary"
-  cp -- "$llmch_this_summary_body_text" "$llm_chat_last_summary_body_text"
-  llmch_regen_system_prompt
+  cp -- "$llmcv_this_summary" "$llm_chat_last_summary"
+  cp -- "$llmcv_this_summary_body_text" "$llm_chat_last_summary_body_text"
+
+  llmcv_regen_system_prompt
   cat -- \
     "$llm_chat_system_prompt" \
-    "$llmch_kept_context" \
+    "$llmcv_kept_context" \
     >"$llm_chat_conversation"
 )
 
-llmch_compact_context() {
-  llmch_do_compaction || return
-  llm_chat_compaction_count=$((llm_chat_compaction_count + 1))
+llmcv_compact_context() {
+  llmcv_do_compaction "$1" || return
+  llm_chat_estimate_conversation_tokens
 }
