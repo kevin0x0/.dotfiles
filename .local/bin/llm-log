@@ -28,7 +28,7 @@ llmlg_print_level() {
 }
 
 llmlg_default_notice_handler() {
-  printf "%s\n" "$llmlg_msg" | (
+  printf "%s" "$llmlg_msg" | (
     while IFS= read -r line; do
       llmlg_print_topic "$llmlg_topic"
       printf ": %s\n" "$line"
@@ -37,7 +37,7 @@ llmlg_default_notice_handler() {
 }
 
 llmlg_default_log_handler() {
-  printf "%s\n" "$llmlg_msg" | (
+  printf "%s" "$llmlg_msg" | (
     while IFS= read -r line; do
       llmlg_print_level "$llmlg_level" "$llmlg_topic ($llmlg_level)"
       printf ": %s\n" "$line"
@@ -47,23 +47,35 @@ llmlg_default_log_handler() {
 
 llmlg_notice() {
   llmlg_topic=$1
-  llmlg_msg=$2
+  shift
+  llmlg_msg=
+  for llmlg_arg; do
+    llmlg_msg=$llmlg_msg$llmlg_arg$'\n'
+  done
   command eval " ${llmlg_opt_notice_handler:-llmlg_default_notice_handler}"
-  unset llmlg_topic llmlg_msg
+  unset -v llmlg_topic llmlg_msg llmlg_arg
 }
 
 llmlg_log() {
   llmlg_topic=$1
   llmlg_level=$2
-  llmlg_msg=$3
+  shift 2
+  llmlg_msg=
+  for llmlg_arg; do
+    llmlg_msg=$llmlg_msg$llmlg_arg$'\n'
+  done
   command eval " ${llmlg_opt_log_handler:-llmlg_default_log_handler}"
-  unset llmlg_topic llmlg_level llmlg_msg
+  unset -v llmlg_topic llmlg_level llmlg_msg llmlg_arg
 }
 
 llmlg_error() {
-  llmlg_log "$1" error "$2"
+  llmlg_error_topic=$1; shift
+  llmlg_log "$llmlg_error_topic" error "$@"
+  unset -v llmlg_error_topic
 }
 
 llmlg_warning() {
-  llmlg_log "$1" warning "$2"
+  llmlg_warning_topic=$1; shift
+  llmlg_log "$llmlg_warning_topic" warning "$@"
+  unset -v llmlg_warning_topic
 }
