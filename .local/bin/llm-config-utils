@@ -41,6 +41,24 @@ llmcu_dump_vars() {
   done
 }
 
+llmcu_split_dump_vars() {
+  llmcu_count=$#
+  while [ "$llmcu_count" -ne 0 ]; do
+    llmcu_arg=$1; shift
+    llmcu_count=$((llmcu_count - 1))
+
+    llmcu_arg="${llmcu_arg#"${llmcu_arg%%[![:space:]]*}"} "
+
+    while [ -n "$llmcu_arg" ]; do
+      set -- "$@" "${llmcu_arg%%[[:space:]]*}"
+      llmcu_arg=${llmcu_arg#*[[:space:]]}
+      llmcu_arg="${llmcu_arg#"${llmcu_arg%%[![:space:]]*}"}"
+    done
+  done
+
+  llmcu_dump_vars "$@"
+}
+
 llmcu_find_in_path() {
   llmcu_paths=${PATH:+$PATH:}
   llmcu_dir=
