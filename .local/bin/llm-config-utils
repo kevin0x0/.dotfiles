@@ -11,6 +11,27 @@ llmcu_error() {
   llmlg_error "llmcu/$1" "$2"
 }
 
+llmcu_find_in_path() {
+  llmcu_paths=${PATH:+$PATH:}
+  llmcu_dir=
+
+  while [ -n "$llmcu_paths" ]; do
+    llmcu_dir=${llmcu_paths%%:*}
+    llmcu_paths=${llmcu_paths#*:}
+
+    llmcu_item=${llmcu_dir:-.}/$2
+    case $llmcu_item in
+      /*) ;;
+      *) llmcu_item=$PWD/$llmcu_item ;;
+    esac
+    if [ -f "$llmcu_item" ]; then
+      command eval " $1="'$llmcu_item'
+      return
+    fi
+  done
+  return 1
+}
+
 llmcu_getarg() {
   if [ -n "$llmcu_opt_fromfd" ]; then
     llmcu_arg=$(cat <&"$2"; echo x)
