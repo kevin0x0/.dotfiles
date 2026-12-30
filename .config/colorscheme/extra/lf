@@ -1,27 +1,19 @@
-hex_to_rgb() (
-  r=${1%????}
-  g=${1#??}
-  g=${g%??}
-  b=${1#????}
-  printf "%d;%d;%d" "0x$r" "0x$g" "0x$b"
-)
-
-fg_rgb=$(hex_to_rgb "$fg")
-bg_rgb=$(hex_to_rgb "$bg")
-accent_rgb=$(hex_to_rgb "$accent")
-cyan_rgb=$(hex_to_rgb "$cyan")
-green_rgb=$(hex_to_rgb "$green")
-magenta_rgb=$(hex_to_rgb "$magenta")
-red_rgb=$(hex_to_rgb "$red")
-yellow_rgb=$(hex_to_rgb "$yellow")
-surface_rgb=$(hex_to_rgb "$surface")
-muted_rgb=$(hex_to_rgb "$muted")
-on_accent_rgb=$(hex_to_rgb "$on_accent")
-error_rgb=$(hex_to_rgb "$error")
-on_error_rgb=$(hex_to_rgb "$on_error")
-accent_alt_rgb=$(hex_to_rgb "$accent_alt")
-on_accent_alt_rgb=$(hex_to_rgb "$on_accent_alt")
-success_rgb=$(hex_to_rgb "$success")
-on_success_rgb=$(hex_to_rgb "$on_success")
+fg_rgb=$(sgr_rgb "$fg")
+bg_rgb=$(sgr_rgb "$bg")
+accent_rgb=$(sgr_rgb "$accent")
+cyan_rgb=$(sgr_rgb "$cyan")
+green_rgb=$(sgr_rgb "$green")
+magenta_rgb=$(sgr_rgb "$magenta")
+red_rgb=$(sgr_rgb "$red")
+yellow_rgb=$(sgr_rgb "$yellow")
+surface_rgb=$(sgr_rgb "$surface")
+muted_rgb=$(sgr_rgb "$muted")
+on_accent_rgb=$(sgr_rgb "$on_accent")
+error_rgb=$(sgr_rgb "$error")
+on_error_rgb=$(sgr_rgb "$on_error")
+accent_alt_rgb=$(sgr_rgb "$accent_alt")
+on_accent_alt_rgb=$(sgr_rgb "$on_accent_alt")
+success_rgb=$(sgr_rgb "$success")
+on_success_rgb=$(sgr_rgb "$on_success")
 
 # vim: ft=sh
