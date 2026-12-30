@@ -1,5 +1,7 @@
 # vim: ft=sh
 
+llmld_load llm-colorscheme
+
 llmlg_opt_notice_handler=
 llmlg_opt_log_handler=
 
@@ -11,7 +13,7 @@ llmlg_print_topic() {
     auto|'')  [ -t 1 ] || { printf "%s" "$1"; return; } ;;
   esac
 
-  printf "\033[36;1m%s\033[0m" "$1"
+  printf "\033[%sm%s\033[0m" "$llmcs_opt_notice_style" "$1"
 }
 
 llmlg_print_level() {
@@ -21,8 +23,8 @@ llmlg_print_level() {
   esac
 
   case $1 in
-    error)    printf "\033[31;1m%s\033[0m" "${2:-$1}" ;;
-    warning)  printf "\033[33;1m%s\033[0m" "${2:-$1}" ;;
+    error)    printf "\033[%sm%s\033[0m" "$llmcs_opt_error_style" "${2:-$1}" ;;
+    warning)  printf "\033[%sm%s\033[0m" "$llmcs_opt_warning_style" "${2:-$1}" ;;
     *)        printf "%s" "${2:-$1}" ;;
   esac
 }
