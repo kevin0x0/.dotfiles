@@ -3,7 +3,7 @@
 llmld_load llm-tool-render-utils llm-config-utils llm-colorscheme
 
 llmru_opt_color_ansi=
-llmru_opt_tool_output_lines=
+llmru_opt_tool_output_lines=20
 llmru_opt_state_dir=
 
 llmru_statedir=
