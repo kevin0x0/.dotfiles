@@ -4,7 +4,7 @@
 llmld_load llm-tool-render-utils
 
 llmtr_parse_options "" "$@"
-llmtr_render_header "$llmcs_opt_notice_style" apply patch
+llmtr_render_header "$llmcs_opt_notice_style" 'apply patch'
 
 should_reset_line() {
   llmtr_ltrim_ansi_color line "$llmtr_line"
