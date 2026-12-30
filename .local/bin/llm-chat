@@ -90,8 +90,6 @@ llmld_load \
   llm-chat-task \
   llm-tool-call-utils
 
-llmru_opt_tool_output_lines=15
-
 llm_scriptname=llm-chat
 
 llm_chat_options="fFnNswC:S:h:o:O:r:E:k:K:a:m:u:t:c:"
