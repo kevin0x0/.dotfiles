@@ -8,10 +8,12 @@ llmru_opt_state_dir=
 
 llmru_statedir=
 llmru_renderer_statedir=
+llmru_chat_session_available=
 
 llmru_init() {
   llmru_statedir=$1
   llmru_renderer_statedir=$llmru_statedir/renderer-tmp
+  llmru_chat_session_available=$2
 }
 
 llmru_get_renderer_statedir() {
@@ -65,10 +67,8 @@ llmru_default_renderer_file_image() {
   if ! jq -ejn --argjson data "$llmru_data" '$data | .file_url // .image_url // .file_data // empty'; then
     llmru_file_id=$(jq -ejn --argjson data "$llmru_data" '$data.file_id'; echo x)
     llmru_file_id=${llmru_file_id%x}
-    set --
-    [ -n "$llmcc_persistent_fileids" ] && set -- "$@" "$llmcc_persistent_fileids"
-    [ -n "$llmcc_volatile_fileids" ] && set -- "$@" "$llmcc_volatile_fileids"
-    if [ "$#" -ne 0 ]; then
+    if [ -n "$llmru_chat_session_available" ]; then
+      set -- "$llm_chat_persistent_fileids" "$llm_chat_volatile_fileids"
       jq -j --arg id "$llmru_file_id" -- \
         'select(.id == $id).filename' "$@"
     else
