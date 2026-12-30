@@ -1,4 +1,7 @@
 # vim: ft=sh
 
 llmtr_parse_options "" "$@"
-llmtr_render_header '36;1' 'view image: ' '33' "$(jq -r -- '.url // .pathname')"
+llmtr_render_header '36;1' 'viewing image'
+ jq -r -- '.url // .pathname' \
+   | llmtr_run_filter_on_color llmtr_filter_color_line '33' \
+   | llmtr_render_lines

@@ -13,7 +13,13 @@ EOF
 llmtu_eval_string url
 llmtu_eval_string pathname
 
+metainfo_on_success() {
+  jq -nc --arg s "$1" '{info_for_rendering:"success: \($s)"}' \
+    >"$llmtc_tool_output_metainfo"
+}
+
 if [ -n "$url" ] && command path2uri -u -- "$url"; then
+  metainfo_on_success "$url"
   llm-make-mcontent -u -- "$url"
   exit 0
 fi
@@ -37,4 +43,5 @@ if ! llm_chat_get_file_id "$pathname" >"$stdout" 2>"$stderr"; then
   exit 0
 fi
 
+metainfo_on_success "$pathname"
 llm-make-mcontent -fi -- "$stdout"
