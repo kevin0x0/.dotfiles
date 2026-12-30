@@ -64,8 +64,7 @@ trap 'cleanup QUIT' QUIT
 trap '' INT
 
 if [ -n "$opt_chat_state_dir" ]; then
-  . llm-chat-common
-  . llm-chat-helpers
+  llmld_load llm-chat-common llm-chat-helpers
   llmcc_set_public_files_var "$opt_chat_state_dir"
 fi
 llmtc_init "$statedir" "${opt_chat_state_dir:+1}"
