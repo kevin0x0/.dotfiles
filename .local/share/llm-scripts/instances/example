@@ -19,6 +19,10 @@ opt_cache_key="<cache key>"
 llmcu_source_configfile @providers/deepseek/models/deepseek-flash
 
 if [ "$llm_scriptname" = llm-chat ]; then
+  llmlg_warning @instances/example \
+    "you are using an incomplete example configuration, located at:" \
+    "$(llmcu_locate_config_item p instances/example && printf "%s" "$p")"
+
   # If opt_prompt is set, its value is used as the prompt.
   opt_prompt='You are a helpful assistant.'
   # If opt_prompt_file is set instead, the file's content is used as the
