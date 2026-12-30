@@ -1043,9 +1043,9 @@ llm_chat_save_session() {
         ;;
     esac
   done
-  llmcc_dump_vars "$@" >"$llm_chat_dumped_session_option"
+  llmcu_dump_vars "$@" >"$llm_chat_dumped_session_option"
 
-  llmcc_dump_vars \
+  llmcu_dump_vars \
     llm_chat_last_total_tokens \
     llm_chat_last_status \
     llm_chat_last_command_exit \

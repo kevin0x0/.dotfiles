@@ -11,6 +11,36 @@ llmcu_error() {
   llmlg_error "llmcu/$1" "$2"
 }
 
+llmcu_dump_vars() {
+  for llmcu_variable_name; do
+    case $llmcu_variable_name in
+      *[![:alnum:]_]*|[[:digit:]]*|'')
+        llmcu_error dump-vars "invalid variable name to dump: $llmcu_variable_name"
+        continue
+        ;;
+    esac
+
+    eval "llmcu_variable_value=\$$llmcu_variable_name"
+    printf "%s=" "$llmcu_variable_name"
+    while [ -n "$llmcu_variable_value" ]; do
+      llmcu_part=${llmcu_variable_value%%[$'\n\'']*}
+      printf "'%s'" "$llmcu_part"
+      llmcu_variable_value=${llmcu_variable_value#"$llmcu_part"}
+      case $llmcu_variable_value in
+        $'\n'*)
+          printf "%s" "\$'\\n'"
+          llmcu_variable_value=${llmcu_variable_value#?}
+          ;;
+        $'\''*)
+          printf "%s" "\$'\\''"
+          llmcu_variable_value=${llmcu_variable_value#?}
+          ;;
+      esac
+    done
+    echo
+  done
+}
+
 llmcu_find_in_path() {
   llmcu_paths=${PATH:+$PATH:}
   llmcu_dir=
