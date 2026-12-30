@@ -1,0 +1,6 @@
+# vim: ft=sh
+
+llmcu_source_configfile @chat-config 2>/dev/null
+
+opt_repl_prompt_template=
+opt_command_before_repl=

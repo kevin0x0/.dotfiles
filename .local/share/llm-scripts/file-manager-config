@@ -1,0 +1,4 @@
+# vim: ft=sh
+
+llmcu_source_configfile @instances/default 2>/dev/null \
+  || llmcu_source_configfile @instances/example 2>/dev/null
