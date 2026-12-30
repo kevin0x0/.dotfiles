@@ -4,24 +4,8 @@
 llmld_load llm-config-utils
 
 find_in_path() {
-  paths=${PATH:+$PATH:}
-  path=
-
-  while [ -n "$paths" ]; do
-    path=${paths%%:*}
-    paths=${paths#*:}
-
-    path=${path:-.}/$1
-    case $path in
-      /*) ;;
-      *) path=$PWD/$path ;;
-    esac
-    if [ -f "$path" ]; then
-      printf "%s\n" "$path"
-      return
-    fi
-  done
-  printf "/dev/null\n"
+  llmcu_find_in_path result "$1" || result=/dev/null
+  printf "%s\n" "$result"
 }
 
 print_filedir() {
