@@ -22,7 +22,7 @@ jq -r '
     rejected) color=$llmcs_opt_warning_style; status_text=rejected ;;
   esac
 
-  llmtr_render_header "$color;1" "subagent $status_text"
+  llmtr_render_header "$color" "subagent $status_text"
   llmtr_run_filter_on_color llmtr_filter_color_line "$color" \
   | llmtr_render_lines
 }
