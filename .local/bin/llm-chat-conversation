@@ -353,7 +353,8 @@ EOF
 
   if [ "$exitcode" -ne 0 ]; then
     llm_chat_error default-summarize \
-      "failed to compact context: "$'\n'"$(jq '.incomplete_details // .error' <"$summarizer_extra_info")"
+      "failed to compact context: " \
+      "$(jq '.incomplete_details // .error' <"$summarizer_extra_info")"
     return 1
   fi
 

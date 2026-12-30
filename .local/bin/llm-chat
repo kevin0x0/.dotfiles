@@ -242,11 +242,15 @@ fi
 shift "$((OPTIND - 1))"
 
 llm_chat_notice() {
-  llmlg_notice "llm-chat/$1" "$2"
+  llm_chat_topic=$1; shift
+  llmlg_notice "llm-chat/$llm_chat_topic" "$@"
+  unset -v llm_chat_topic
 }
 
 llm_chat_log() {
-  llmlg_log "llm-chat/$1" "$2" "$3"
+  llm_chat_topic=$1; shift
+  llmlg_log "llm-chat/$llm_chat_topic" "$@"
+  unset -v llm_chat_topic
 }
 
 llm_chat_command_notice() {
@@ -254,7 +258,9 @@ llm_chat_command_notice() {
 }
 
 llm_chat_tool_notice() {
-  llm_chat_notice "tool/$1" "$2"
+  llm_chat_topic=$1; shift
+  llm_chat_notice "tool/$llm_chat_topic" "$@"
+  unset -v llm_chat_topic
 }
 
 llm_chat_command_log() {
@@ -266,11 +272,15 @@ llm_chat_hook_log() {
 }
 
 llm_chat_error() {
-  llm_chat_log "$1" error "$2"
+  llm_chat_topic=$1; shift
+  llm_chat_log "$llm_chat_topic" error "$@"
+  unset -v llm_chat_topic
 }
 
 llm_chat_warning() {
-  llm_chat_log "$1" warning "$2"
+  llm_chat_topic=$1; shift
+  llm_chat_log "$llm_chat_topic" warning "$@"
+  unset -v llm_chat_topic
 }
 
 llm_chat_command_error() {
