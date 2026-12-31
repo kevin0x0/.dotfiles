@@ -1,7 +1,5 @@
 # vim: ft=sh
 
-llmtr_parse_options "" "$@"
-
 value=$(jq -j -- '.url // .pathname')
 case $value in
   *[[:cntrl:]$'\n']*) value=$(command shell-escape -t '' -- "$value") ;;

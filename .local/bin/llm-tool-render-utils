@@ -2,47 +2,17 @@
 
 llmld_load llm-colorscheme
 
-llmtr_opt_output_amount=
-llmtr_opt_tool_dir=
-llmtr_opt_state_dir=
-llmtr_opt_color=auto
+llmtr_tool_dir=
+llmtr_chat_session_state_dir=
 
 llmtr_color_enabled=
+llmtr_output_amount=
 
-llmtr_options="s:d:l:c:"
-
-llmtr_parse_options() {
-  llmtr_extra_options=$1
-  shift
-  OPTIND=1
-  while getopts "$llmtr_options$llmtr_extra_options" opt; do
-    case $opt in
-      d)  llmtr_opt_tool_dir=$OPTARG ;;
-      s)  llmtr_opt_state_dir=$OPTARG ;;
-      l)  llmtr_opt_output_amount=$OPTARG ;;
-      c)  llmtr_opt_color=$OPTARG ;;
-      \?) exit 2 ;;
-      *)  "parse_my_option_$opt" ;;
-    esac
-  done
-
-  [ -z "$llmtr_opt_tool_dir" ] && exit 2
-
-  llmtr_color_enabled=
-  case $llmtr_opt_color in
-    always)
-      llmtr_color_enabled=1
-      ;;
-    never)
-      llmtr_color_enabled=
-      ;;
-    auto)
-      [ -t 1 ] && llmtr_color_enabled=1
-      ;;
-    [0123456789])
-      [ -t "$llmtr_opt_color" ] && llmtr_color_enabled=1
-      ;;
-  esac
+llmtr_init_tool_renderer_env() {
+  llmtr_tool_dir=$1
+  llmtr_chat_session_state_dir=$2
+  llmtr_color_enabled=$3
+  llmtr_output_amount=$4
 }
 
 llmtr_run_on_color() {
@@ -244,21 +214,21 @@ llmtr_render_lines() {
   llmtr_print_stats() {
     [ -n "$llmtr_has_more_color_enabled" ] && printf "\033[%sm" "$llmtr_line_color_has_more"
     printf "%s%s\n" "$llmtr_line_has_more_prefix" \
-      "($llmtr_line_count lines in total, $((llmtr_line_count - llmtr_opt_output_amount)) lines not shown)"
+      "($llmtr_line_count lines in total, $((llmtr_line_count - llmtr_output_amount)) lines not shown)"
     [ -n "$llmtr_has_more_color_enabled" ] && printf "\033[0m"
   }
 
   llmtr_line_count=0
   llmtr_process_line() {
     if [ -n "$llmtr_shoud_reset" ] && "$llmtr_shoud_reset"; then
-      if [ "$llmtr_line_count" -gt "${llmtr_opt_output_amount:-$llmtr_line_count}" ]; then
+      if [ "$llmtr_line_count" -gt "${llmtr_output_amount:-$llmtr_line_count}" ]; then
         llmtr_print_stats
       fi
       llmtr_line_count=0
     fi
 
     llmtr_line_count=$((llmtr_line_count + 1))
-    if [ "$llmtr_line_count" -gt "${llmtr_opt_output_amount:-$llmtr_line_count}" ]; then
+    if [ "$llmtr_line_count" -gt "${llmtr_output_amount:-$llmtr_line_count}" ]; then
       return 1
     fi
     llmtr_line=$llmtr_line_begin$llmtr_line
@@ -266,7 +236,7 @@ llmtr_render_lines() {
 
   llmtr_run_filter llmtr_process_line
 
-  if [ "$llmtr_line_count" -gt "${llmtr_opt_output_amount:-$llmtr_line_count}" ]; then
+  if [ "$llmtr_line_count" -gt "${llmtr_output_amount:-$llmtr_line_count}" ]; then
     llmtr_print_stats
   fi
 }

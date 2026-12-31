@@ -1,7 +1,5 @@
 # vim: ft=sh
 
-llmtr_parse_options "" "$@"
-
 jq -Rsr '
 try (
   fromjson | "ok",

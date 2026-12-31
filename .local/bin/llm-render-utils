@@ -12,19 +12,6 @@ llmru_opt_tool_output_lines=20
 llmru_opt_print_spans_sep=' '
 llmru_opt_print_spans_fmt="%s"
 
-llmru_init() {
-  llmru_statedir=$1
-  llmru_renderer_statedir=$llmru_statedir/renderer-tmp
-  llmru_chat_session_state_dir=$2
-}
-
-llmru_get_renderer_statedir() {
-  [ -e "$llmru_renderer_statedir/$2" ] \
-    || mkdir -p -- "$llmru_renderer_statedir/$2" \
-    || return
-  command eval " $1="'$llmru_renderer_statedir/$2' || return
-}
-
 llmru_ansi_escape() {
   [ -n "$llmru_opt_color_ansi" ] && printf "\033[%sm" "$1"
 }
@@ -90,6 +77,23 @@ llmru_print_spans_in_style() {
   done
 }
 
+llmru_locate_tool_renderer() {
+  llmcu_locate_config_item "$1" "tools/$2/render-$3" || eval " $1="
+}
+
+llmru_init() {
+  llmru_statedir=$1
+  llmru_renderer_statedir=$llmru_statedir/renderer-tmp
+  llmru_chat_session_state_dir=$2
+}
+
+llmru_get_renderer_statedir() {
+  [ -e "$llmru_renderer_statedir/$2" ] \
+    || mkdir -p -- "$llmru_renderer_statedir/$2" \
+    || return
+  command eval " $1="'$llmru_renderer_statedir/$2' || return
+}
+
 llmru_default_renderer_fallback_header() {
   llmru_print_spans_in_style "$llmcs_opt_muted;1" "$1"
 }
@@ -123,27 +127,21 @@ llmru_default_renderer_file_image() {
   printf "\n"
 }
 
-llmru_locate_tool_renderer() {
-  llmcu_locate_config_item "$1" "tools/$2/render-$3" || eval " $1="
-}
+llmru_default_renderer_call_tool_renderer() (
+  llmtr_init_tool_renderer_env \
+    "$1" \
+    "$llmru_chat_session_state_dir" \
+    "$llmru_opt_color_ansi" \
+    "$llmru_opt_tool_output_lines"
 
-llmru_call_tool_renderer() (
-  llmru_renderer_path=$1
-
-  set -- \
-    -d "${llmru_renderer_path%/*}" \
-    -s "$llmru_chat_session_state_dir" \
-    -l "$llmru_opt_tool_output_lines" \
-    -c "${llmru_opt_color_ansi:+always}"
-
-  . -- "$llmru_renderer_path"
+  . -- "$1"
 )
 
 llmru_default_renderer_tool_preparing() {
   llmru_locate_tool_renderer llmru_renderer_path "$1" prepare
   if [ -f "$llmru_renderer_path" ]; then
     jq -j '.arguments // .input // @json' \
-      | llmru_call_tool_renderer "$llmru_renderer_path"
+      | llmru_default_renderer_call_tool_renderer "$llmru_renderer_path"
   fi
   cat >/dev/null
 }
@@ -152,7 +150,7 @@ llmru_default_renderer_tool_call() {
   llmru_locate_tool_renderer llmru_renderer_path "$1" call
   if [ -f "$llmru_renderer_path" ]; then
     jq -j '.arguments // .input // @json' \
-      | llmru_call_tool_renderer "$llmru_renderer_path"
+      | llmru_default_renderer_call_tool_renderer "$llmru_renderer_path"
   else
     llmru_default_renderer_fallback_header "calling $1"
     echo
@@ -183,7 +181,7 @@ llmru_default_renderer_tool_output() {
           $meta.info_for_rendering
         end
       end' \
-      | llmru_call_tool_renderer "$llmru_renderer_path"
+      | llmru_default_renderer_call_tool_renderer "$llmru_renderer_path"
   else
     llmru_default_renderer_fallback_header "called $1"
     echo

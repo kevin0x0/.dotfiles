@@ -1,7 +1,5 @@
 # vim: ft=sh
 
-llmtr_parse_options "" "$@"
-
 line_prefix='| '
 
 jq -r '

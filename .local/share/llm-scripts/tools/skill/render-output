@@ -1,7 +1,5 @@
 # vim: ft=sh
 
-llmtr_parse_options "" "$@"
-
 jq -r '
 if type == "array" then
   .[] | select(.type == "input_text").text |

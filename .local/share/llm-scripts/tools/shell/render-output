@@ -1,7 +1,5 @@
 # vim: ft=sh
 
-llmtr_parse_options "" "$@"
-
 line_prefix='| '
 
 program='
@@ -95,7 +93,7 @@ jq -r --arg line_prefix "$line_prefix" -- "$program" | {
       while IFS= read -r kind; do
         printf "%s\n" "$kind" \
           | llmtr_run_filter_on_color llmtr_filter_color_line "$llmcs_opt_notice;1" \
-          | (llmtr_opt_output_amount=1; llmtr_render_lines '' '▾ ' '' "$llmcs_opt_accent_alt;1")
+          | (llmtr_output_amount=1; llmtr_render_lines '' '▾ ' '' "$llmcs_opt_accent_alt;1")
 
         while IFS= read -r line && IFS= read -r nl; do
           printf "%s" "$line"

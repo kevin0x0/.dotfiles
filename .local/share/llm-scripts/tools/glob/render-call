@@ -1,7 +1,5 @@
 # vim: ft=sh
 
-llmtr_parse_options "" "$@"
-
 {
   read -r pathname && read -r patterns
 } <<EOF

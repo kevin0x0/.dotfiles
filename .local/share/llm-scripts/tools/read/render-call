@@ -1,7 +1,5 @@
 # vim: ft=sh
 
-llmtr_parse_options "" "$@"
-
 arg=$(cat)
 
 path=$(printf '%s\n' "$arg" | jq -j '.path // ""')

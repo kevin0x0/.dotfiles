@@ -1,6 +1,4 @@
 # vim: ft=sh
 
-llmtr_parse_options "" "$@"
-
 llmtr_render_header "$llmcs_opt_notice_style" 'apply_patch'
 llmtr_render_lines

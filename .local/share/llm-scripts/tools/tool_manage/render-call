@@ -1,7 +1,5 @@
 # vim: ft=sh
 
-llmtr_parse_options "" "$@"
-
 {
   IFS= read -r op
   IFS= read -r pattern
