@@ -197,7 +197,9 @@ llmcu_locate_config_item() {
   llmcu_for_config_item "$2" set_location
 
   if [ -n "$llmcu_location" ]; then
-    command eval " $1"='$llmcu_location'
+    if [ -n "$1" ]; then
+      command eval " $1"='$llmcu_location'
+    fi
   else
     return 1
   fi
