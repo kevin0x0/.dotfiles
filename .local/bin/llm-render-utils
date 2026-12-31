@@ -215,10 +215,17 @@ llmru_default_renderer() {
       return
       ;;
     message-text)
-      llmru_ansi_color=$(llmru_ansi_role_color "$2")
       llmru_ansi_escape "$(llmru_ansi_role_style "$2")"
-      printf "%s\n" "$2"
-      llmru_ansi_escape "0;$llmru_ansi_color"
+      printf "%s" "$2"
+      case $2 in
+        developer|system)
+          llmru_ansi_escape "0;$(llmru_ansi_role_color "$2")"
+          ;;
+        *)
+          llmru_ansi_escape "0;$llmcs_opt_content_style"
+          ;;
+      esac
+      echo
       ;;
     message-image|message-file)
       llmru_default_renderer_file_image "$1" "$2"
@@ -227,25 +234,24 @@ llmru_default_renderer() {
     message-injected)
       llmru_ansi_escape "$llmcs_opt_accent_style"
       printf "injected "
-      llmru_ansi_color=$(llmru_ansi_role_color "$2")
       llmru_ansi_escape "$(llmru_ansi_role_style "$2")"
-      printf "%s\n" "$2"
-      llmru_ansi_escape "0;$llmru_ansi_color"
+      printf "%s" "$2"
+      llmru_ansi_escape "0"
+      echo
+      llmru_ansi_escape "$llmcs_opt_notice_style"
       ;;
     message-refusal)
       llmru_ansi_escape "$llmcs_opt_error_style"
-      printf "%s refusal\n" "$2"
+      printf "%s refusal" "$2"
       llmru_ansi_escape "0;$llmcs_opt_error"
+      echo
       ;;
-    reasoning)
-      llmru_ansi_escape "$(llmru_ansi_role_style assistant);3;2"
-      printf "reasoning\n"
-      llmru_ansi_escape "0;3;2"
-      ;;
-    reasoning-summary)
-      llmru_ansi_escape "$(llmru_ansi_role_style assistant);3;2"
-      printf "reasoning-summary\n"
-      llmru_ansi_escape "0;3;2"
+    reasoning|reasoning-summary)
+      llmru_ansi_escape "$(llmru_ansi_role_style assistant);$llmcs_opt_muted_style;3"
+      printf "%s" "$1"
+      llmru_ansi_escape "0"
+      echo
+      llmru_ansi_escape "$llmcs_opt_muted_style;3"
       ;;
   esac
 
