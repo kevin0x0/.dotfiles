@@ -306,7 +306,6 @@ llm_chat_update_color_ansi() {
 
 llm_chat_update_render_utils_options() {
   llmru_opt_color_ansi=$llm_chat_color_ansi
-  llmru_opt_state_dir=$opt_state_dir
 }
 
 llm_chat_update_tool_call_options() {
@@ -1088,7 +1087,7 @@ llm_chat_set_session_vars() {
   llmcc_set_public_files_var "$opt_state_dir"
   llmtc_init "$opt_state_dir/tool-call-state" 1
   llmct_init "$llm_chat_task_dir" "$opt_state_dir"
-  llmru_init "$opt_state_dir/render-state" 1
+  llmru_init "$opt_state_dir/render-state" "$opt_state_dir"
   # Symbols exposed to hooks
   llm_chat_volatile_fileids=$llmcc_volatile_fileids
   llm_chat_persistent_fileids=$llmcc_persistent_fileids

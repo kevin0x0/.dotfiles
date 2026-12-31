@@ -4,16 +4,15 @@ llmld_load llm-tool-render-utils llm-config-utils llm-colorscheme
 
 llmru_opt_color_ansi=
 llmru_opt_tool_output_lines=20
-llmru_opt_state_dir=
 
 llmru_statedir=
 llmru_renderer_statedir=
-llmru_chat_session_available=
+llmru_chat_session_state_dir=
 
 llmru_init() {
   llmru_statedir=$1
   llmru_renderer_statedir=$llmru_statedir/renderer-tmp
-  llmru_chat_session_available=$2
+  llmru_chat_session_state_dir=$2
 }
 
 llmru_get_renderer_statedir() {
@@ -102,7 +101,7 @@ llmru_default_renderer_file_image() {
   if ! jq -ejn --argjson data "$llmru_data" '$data | .file_url // .image_url // .file_data // empty'; then
     llmru_file_id=$(jq -ejn --argjson data "$llmru_data" '$data.file_id'; echo x)
     llmru_file_id=${llmru_file_id%x}
-    if [ -n "$llmru_chat_session_available" ]; then
+    if [ -n "$llmru_chat_session_state_dir" ]; then
       set -- "$llm_chat_persistent_fileids" "$llm_chat_volatile_fileids"
       jq -j --arg id "$llmru_file_id" -- \
         'select(.id == $id).filename' "$@"
@@ -123,7 +122,7 @@ llmru_call_tool_renderer() (
 
   set -- \
     -d "${llmru_renderer_path%/*}" \
-    -s "$llmru_opt_state_dir" \
+    -s "$llmru_chat_session_state_dir" \
     -l "$llmru_opt_tool_output_lines" \
     -c "${llmru_opt_color_ansi:+always}"
 
