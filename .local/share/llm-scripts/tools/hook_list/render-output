@@ -2,44 +2,37 @@
 
 llmtr_parse_options "" "$@"
 
-program='
-include "renderer-dispatch";
-
+jq -r '
 .[] | select(.type == "input_text") | .text |
-try (
-  fromjson |
-  prepare_rendering,
-  (
-    (.hooks // null)    as $hooks |
-    (.events // null)   as $events |
-    (.shared_state // null) as $shared_state |
-    (.refs // null)     as $refs |
-    (.error // null)    as $error |
-    (if $hooks != null then
-       ($hooks | map(.rel + (if .kind == "symlink" then " symlink" else "" end))
-         | join("\n") | print_strings, " | ", render("hooks"))
-     else empty end),
-    (if $events != null then
-       ($events | map(.name) | join("\n") | print_strings, " | ", render("events"))
-     else empty end),
-    (if $shared_state != null then
-       ($shared_state | map(.id) | join("\n") | print_strings, " | ",
-        render("shared-state"))
-     else empty end),
-    (if $refs != null then
-       ($refs | map(if .event != "" then .ref + " (" + .event + ")"
-                    else .ref end)
-         | join("\n") | print_strings, " | ", render("refs"))
-     else empty end),
-    (if $error != null then
-       ($error | print_strings, " | ", render("error"))
-     else empty end)
-  )
-) catch (
-  halt
-)
-'
+try (fromjson) catch (halt) |
+if .hooks != null then
+  "done",
+  (.hooks | map(.rel + (if .kind == "symlink" then " symlink" else "" end))[])
+elif .events != null then
+  "done",
+  (.events | map(.name)[])
+elif .refs != null then
+  "done",
+  (.refs | map(if .event != "" then .ref + " (" + .event + ")" else .ref end)[])
+elif .shared_state != null then
+  "done",
+  (.shared_state | map(.id)[])
+elif .error != null then
+  "error",
+  (.error | rtrim)
+else
+  "error",
+  ""
+end' | {
+  IFS= read -r status
+  style=$llmcs_opt_success_style
+  color=$llmcs_opt_content
+  case $status in
+    error) style=$llmcs_opt_error_style; color=$llmcs_opt_error ;;
+  esac
+  llmtr_render_header "$style" "hook_list $status"
 
-llm-jq -j --arg llmtr_renderer_dir "$llmtr_opt_tool_dir/lib" \
-  -- "$program" \
-  | sh -s -- "$@"
+  llmtr_complete_newline \
+    | llmtr_run_filter_on_color llmtr_filter_color_line "$color" \
+    | llmtr_render_lines
+}

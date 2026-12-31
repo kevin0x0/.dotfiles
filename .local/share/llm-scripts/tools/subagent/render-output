@@ -15,14 +15,23 @@ jq -r '
   end
 ' | {
   read -r status
-  color=$llmcs_opt_success_style
+  style=$llmcs_opt_success_style
+  color=$llmcs_opt_success
   status_text=done
   case $status in
-    error) color=$llmcs_opt_error_style; status_text=error ;;
-    rejected) color=$llmcs_opt_warning_style; status_text=rejected ;;
+    error)
+      style=$llmcs_opt_error_style
+      color=$llmcs_opt_error
+      status_text=error
+      ;;
+    rejected)
+      style=$llmcs_opt_warning_style
+      color=$llmcs_opt_warning
+      status_text=rejected
+      ;;
   esac
 
-  llmtr_render_header "$color" "subagent $status_text"
+  llmtr_render_header "$style" "subagent $status_text"
   llmtr_run_filter_on_color llmtr_filter_color_line "$color" \
   | llmtr_render_lines
 }

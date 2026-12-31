@@ -2,33 +2,27 @@
 
 llmtr_parse_options "" "$@"
 
-program='
-include "renderer-dispatch";
-
+jq -r '
 .[] | select(.type == "input_text") | .text |
-try (
-  fromjson |
-  prepare_rendering,
-  (
-    (.dump // null)   as $dump |
-    (.source // null) as $source |
-    (.error // null)  as $error |
-    (if $dump != null then
-       (($dump.count | tostring) + " lines -> " + $dump.path
-         | print_strings, " | ", render("dump"))
-     else empty end),
-    (if $source != null then
-       ($source | print_strings, " | ", render("source"))
-     else empty end),
-    (if $error != null then
-       ($error | print_strings, " | ", render("error"))
-     else empty end)
-  )
-) catch (
-  halt
-)
-'
+try (fromjson) catch (halt) |
+if .dump != null then
+  "dumped", ((.dump.count | tostring) + " lines -> " + .dump.path)
+elif .source != null then
+  "source", (.source | rtrim)
+elif .error != null then
+  "error", (.error | rtrim)
+else
+  "error", ""
+end' | {
+  IFS= read -r status
+  style=$llmcs_opt_notice_style
+  color=$llmcs_opt_content
+  case $status in
+    error) style=$llmcs_opt_error_style; color=$llmcs_opt_error ;;
+  esac
+  llmtr_render_header "$style" "hook_inspect $status"
 
-llm-jq -j --arg llmtr_renderer_dir "$llmtr_opt_tool_dir/lib" \
-  -- "$program" \
-  | sh -s -- "$@"
+  llmtr_complete_newline \
+    | llmtr_run_filter_on_color llmtr_filter_color_line "$color" \
+    | llmtr_render_lines
+}

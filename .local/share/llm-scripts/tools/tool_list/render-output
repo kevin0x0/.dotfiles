@@ -7,33 +7,25 @@ jq -r '
 try (
   fromjson |
   if .error != null then
-    "tool_list error",
+    "error",
     .error
   elif .list != null then
-    "listed tools" + (
-      if .list[0] | type == "object" and has("summary") then
-        " with summary"
-      else
-        ""
-      end
-    ),
+    "done",
     (.list[] | .path // .name)
   else
-    ""
+    "error", "bad output"
   end
 ) catch (
-  "error",
-  "bad output"
+  "error", "bad output"
 )
 ' | {
-  IFS= read -r line
-  color=$llmcs_opt_content_style
-  case $line in
-    "tool_list error") color=$llmcs_opt_error_style ;;
+  IFS= read -r status
+  style=$llmcs_opt_success_style
+  color=$llmcs_opt_content
+  case $status in
+    error) style=$llmcs_opt_error_style; color=$llmcs_opt_error ;;
   esac
-  printf "%s\n" "$line" | llmtr_run_on_color llmtr_color_pattern \
-    '1' "$llmcs_opt_notice_style" '^(listed tools|listed tools with summary)' '&' \
-    '1' "$llmcs_opt_error_style" '^tool_list error' '&'
+  llmtr_render_header "$style" "tool_list $status"
 
   llmtr_complete_newline \
     | llmtr_run_filter_on_color llmtr_filter_color_line "$color" \

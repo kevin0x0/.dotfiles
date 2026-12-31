@@ -5,8 +5,6 @@ llmtr_parse_options "" "$@"
 line_prefix='| '
 
 program='
-include "renderer-dispatch";
-
 .[] | select(.type == "input_text") | .text |
   if startswith("{") then
     fromjson
@@ -41,19 +39,73 @@ include "renderer-dispatch";
     elif .[0] == "error:" then
       {error:.[1:] | map(ltrimstr($line_prefix)) | join("\n")}
     elif .[0] | startswith("task_id: ") then
-      {task_id:.[0][index(": ") + 2:]}
+      {task_id:(.[0] | .[index(": ") + 2:])}
     else
       {}
     end
-  end as $value |
-    prepare_rendering,
-    (
-      "error", "stdout", "stderr", "rejected", "task_id" | . as $field | $value[.] |
-      select(. != null and .!= "") | print_strings, " | ", render($field)
-    )
+  end | (
+    if has("rejected") then
+      "rejected",
+      (.rejected | rtrim)
+    elif has("error") then
+      "error",
+      (.error | rtrim)
+    elif has("task_id") then
+      "done",
+      "background",
+      (.task_id | split("\n") | join(" ")),
+      "endnl"
+    elif has("stdout") or has("stderr") then
+      "done",
+      (
+        . as $value |
+        "stdout", "stderr" | . as $field | $value[.] |
+        select((. // "") != "") |
+        $field,
+        (
+          split("\n") |
+          map(., "nl") |
+          if .[-2] == "" then
+            del(.[-1, -2]) | .[-1] = "endnl"
+          else
+            .[-1] = "end"
+          end[]
+        )
+      )
+    else
+      "error",
+      (. | @json)
+    end
+  )
 '
 
-llm-jq -j --arg line_prefix "$line_prefix" \
-  --arg llmtr_renderer_dir "$llmtr_opt_tool_dir/lib" \
-  -- "$program" \
-  | sh -s -- "$@"
+jq -r --arg line_prefix "$line_prefix" -- "$program" | {
+  IFS= read -r status
+  style=$llmcs_opt_success_style
+  case $status in
+    error) style=$llmcs_opt_error_style ;;
+    rejected) style=$llmcs_opt_warning_style ;;
+  esac
+
+  llmtr_render_header "$style" "shell $status"
+  llmtr_mark_common_cntrl_chars | {
+    if [ "$status" != done ]; then
+      llmtr_mark_missing_newline | llmtr_render_lines
+    else
+      while IFS= read -r kind; do
+        printf "%s\n" "$kind" \
+          | llmtr_run_filter_on_color llmtr_filter_color_line "$llmcs_opt_notice;1" \
+          | (llmtr_opt_output_amount=1; llmtr_render_lines '' '▾ ' '' "$llmcs_opt_accent_alt;1")
+
+        while IFS= read -r line && IFS= read -r nl; do
+          printf "%s" "$line"
+          case $nl in
+            nl)   echo ;;
+          end)    break ;;
+          endnl)  echo; break ;;
+        esac
+      done | llmtr_mark_missing_newline | llmtr_render_lines
+      done
+    fi
+  }
+}

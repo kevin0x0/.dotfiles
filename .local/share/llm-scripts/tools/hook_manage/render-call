@@ -2,55 +2,108 @@
 
 llmtr_parse_options "" "$@"
 
-program='
-include "renderer-dispatch";
+{
+  IFS= read -r operation
+  IFS= read -r event
+  IFS= read -r mode
+  IFS= read -r append
+  IFS= read -r source
+  IFS= read -r name
+  IFS= read -r files
+  IFS= read -r marker
+} <<EOF
+$(jq -Rsr 2>/dev/null 'fromjson | (
+  (.operation // "" | @base64),
+  (.event // "" | @base64),
+  (.mode // "command" | @base64),
+  ((if .append == true then "1" else "" end) | @base64),
+  (.source // "" | @base64),
+  (.name // "" | @base64),
+  (.files // [] | map(tostring) | join("\n") | @base64),
+  "end")')
+EOF
+if [ "$marker" != end ]; then
+  operation=
+  event=
+  mode=command
+  append=
+  source=
+  name=
+  files=
+fi
 
-try (
-  fromjson |
-  prepare_rendering,
-  (
-    ([.event, (.name // empty)]
-       | map(select(. != null)) | join("/")) as $summary |
-    (.append == true) as $is_append |
-    (.files // [] | if type == "array" then . else [.] end |
-      map(tostring | gsub("\n"; "")) | join("\n")) as $files_arg |
-    if .operation == "create" then
-      (if (.mode // "command") == "command" then
-         (.source // "" | print_strings, " | ",
-          render_withflags("operation";
-            "-A create" + (if $is_append then " -P" else "" end)
-            + " -K script -S " + ($summary | @sh)))
-       elif (.mode // "command") == "copy" then
-         ("copy from: " + (.source // "?") | print_strings, " | ",
-          render_withflags("operation";
-            "-A create" + (if $is_append then " -P" else "" end)
-            + " -K plain -S " + ($summary | @sh)))
-       elif (.mode // "command") == "symlink" then
-         ("link to: " + (.source // "?") | print_strings, " | ",
-          render_withflags("operation";
-            "-A create" + (if $is_append then " -P" else "" end)
-            + " -K plain -S " + ($summary | @sh)))
-       else
-         ("" | print_strings, " | ",
-          render_withflags("operation";
-            "-A create" + (if $is_append then " -P" else "" end)
-            + " -S " + ($summary | @sh)))
-       end)
-    elif .operation == "remove" then
-      ("" | print_strings, " | ", render_withflags("operation"; "-A remove -S " + ($summary | @sh)))
-    elif .operation == "install" then
-      ($files_arg | print_strings, " | ",
-        render_withflags("operation";
-          "-A install -K plain"))
+decode() {
+  printf "%s" "$1" | jq -Rrj '@base64d'
+}
+
+operation=$(decode "$operation")
+event=$(decode "$event")
+mode=$(decode "$mode")
+append=$(decode "$append")
+source=$(decode "$source")
+name=$(decode "$name")
+files=$(decode "$files")
+
+subject=$event
+[ -n "$name" ] && subject=$event/$name
+
+style=$llmcs_opt_success_style
+action=$operation
+body=
+content_kind=
+case $operation in
+  create)
+    action="create${append:+ (append)}"
+    case $mode in
+      command) body=$source; content_kind=script ;;
+      copy)    body="copy from: ${source:-?}"; content_kind=plain ;;
+      symlink) body="link to: ${source:-?}"; content_kind=plain ;;
+    esac
+    ;;
+  remove)
+    style=$llmcs_opt_warning_style
+    ;;
+  install)
+    subject=
+    body=$files
+    content_kind=plain
+    ;;
+  *)
+    style=$llmcs_opt_error_style
+    action=error
+    subject=
+    body="unknown hook operation: $operation"
+    ;;
+esac
+
+set -- "$style" "hook_manage $action"
+[ -n "$subject" ] && set -- "$@" "$llmcs_opt_argument_style" " $subject"
+llmtr_render_header "$@"
+
+case $content_kind in
+  script)
+    highlight_format=
+    if [ -n "$llmtr_color_enabled" ]; then
+      case $(command termcolors) in
+        16777216) highlight_format=truecolor ;;
+        *)        highlight_format=ansi ;;
+      esac
+    fi
+    if command -v highlight >/dev/null 2>&1; then
+      set -- highlight -O "$highlight_format" -S sh
     else
-      ("unknown hook operation: " + (.operation // "?") | print_strings, " | ", render("error"))
-    end
-  )
-) catch (
-  halt
-)
-'
-
-llm-jq -Rsj --arg llmtr_renderer_dir "$llmtr_opt_tool_dir/lib" \
-  -- "$program" \
-  | sh -s -- "$@"
+      set -- cat -u
+    fi
+    printf "%s\n" "$body" \
+      | llmtr_complete_newline \
+      | llmtr_run_on_color "$@" \
+      | llmtr_render_lines
+    ;;
+  plain)
+    if [ -n "$body" ]; then
+      printf "%s\n" "$body" \
+        | llmtr_complete_newline \
+        | llmtr_render_lines
+    fi
+    ;;
+esac

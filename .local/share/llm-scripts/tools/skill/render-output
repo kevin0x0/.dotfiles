@@ -5,19 +5,18 @@ llmtr_parse_options "" "$@"
 jq -r '
 if type == "array" then
   .[] | select(.type == "input_text").text |
-  "skill error", .
+  "error", .
 else
-  "read skill", .skillname
+  "done", .skillname
 end
 ' | {
-  IFS= read -r line
-  color=$llmcs_opt_content_style
-  case $line in
-    "skill error") color=$llmcs_opt_error_style ;;
+  IFS= read -r status
+  style=$llmcs_opt_success_style
+  color=$llmcs_opt_content
+  case $status in
+    error) style=$llmcs_opt_error_style; color=$llmcs_opt_error ;;
   esac
-  printf "%s\n" "$line" | llmtr_run_on_color llmtr_color_pattern \
-    '1' "$llmcs_opt_error_style" '^skill error$' '&' \
-    '1' "$llmcs_opt_content_style" '^.*$' '&'
+  llmtr_render_header "$style" "skill $status"
 
   llmtr_complete_newline \
     | llmtr_run_filter_on_color llmtr_filter_color_line "$color" \

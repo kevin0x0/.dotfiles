@@ -222,8 +222,8 @@ llmtr_render_lines() {
   llmtr_shoud_reset=$1
   llmtr_line_prefix="${2:-┃ }"
   llmtr_line_has_more_prefix="${3:-› }"
-  llmtr_line_color_prefix="${4:-$llmcs_opt_accent_style}"
-  llmtr_line_color_has_more="${5:-$llmcs_opt_warning_style}"
+  llmtr_line_color_prefix="${4:-$llmcs_opt_accent}"
+  llmtr_line_color_has_more="${5:-$llmcs_opt_warning}"
 
   llmtr_line_begin=
   if [ -n "$llmtr_color_enabled" ]; then

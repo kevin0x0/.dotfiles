@@ -2,45 +2,39 @@
 
 llmtr_parse_options "" "$@"
 
-program='
-include "renderer-dispatch";
-
+jq -r '
 .[] | select(.type == "input_text") | .text |
-try (
-  fromjson |
-  prepare_rendering,
-  (
-    (.created // null)  as $created |
-    (.appended // null) as $appended |
-    (.removed // null)  as $removed |
-    (.installed // null) as $installed |
-    (.error // null)    as $error |
-    (.rejected // null) as $rejected |
-    (if $created != null then
-       ("" | print_strings, " | ", render_withflags("change"; "-A created -S " + ($created | @sh)))
-     else empty end),
-    (if $appended != null then
-       ("" | print_strings, " | ", render_withflags("change"; "-A appended -S " + ($appended | @sh)))
-     else empty end),
-    (if $removed != null then
-       ("" | print_strings, " | ", render_withflags("change"; "-A removed -S " + ($removed | @sh)))
-     else empty end),
-    (if $installed != null then
-       ($installed | map(.created) | join("\n") | print_strings, " | ",
-        render("installed"))
-     else empty end),
-    (if $error != null then
-       ($error | print_strings, " | ", render("error"))
-     else empty end),
-    (if $rejected != null then
-       ($rejected | print_strings, " | ", render("rejected"))
-     else empty end)
-  )
-) catch (
-  halt
-)
-'
+try (fromjson) catch (halt) |
+if .created != null then
+  "created", .created
+elif .appended != null then
+  "appended", .appended
+elif .removed != null then
+  "removed", .removed
+elif .installed != null then
+  "installed", (.installed | map(.created) | join("\n"))
+elif .error != null then
+  "error", .error
+elif .rejected != null then
+  "rejected", .rejected
+else
+  "error", ""
+end' | {
+  IFS= read -r status
+  style=$llmcs_opt_success_style
+  color=$llmcs_opt_content
+  case $status in
+    removed|rejected) style=$llmcs_opt_warning_style; color=$llmcs_opt_warning ;;
+    error) style=$llmcs_opt_error_style; color=$llmcs_opt_error ;;
+  esac
+  set -- "$style" "hook_manage $status"
+  if [ "$status" != installed ]; then
+    IFS= read -r subject
+    set -- "$@" "$llmcs_opt_argument_style" " $subject"
+  fi
+  llmtr_render_header "$@"
 
-llm-jq -j --arg llmtr_renderer_dir "$llmtr_opt_tool_dir/lib" \
-  -- "$program" \
-  | sh -s -- "$@"
+  llmtr_complete_newline \
+    | llmtr_run_filter_on_color llmtr_filter_color_line "$color" \
+    | llmtr_render_lines
+}

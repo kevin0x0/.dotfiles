@@ -3,20 +3,40 @@
 llmtr_parse_options "" "$@"
 
 program='
-include "renderer-dispatch";
-
 try (
   fromjson |
-    prepare_rendering,
-    (.intent // "" | print_strings, " | ", render("intent")),
-    (
-      .command // "" | print_strings, " | ",
-      render("command")
-    )
+    if .background then "1" else "" end,
+    (.intent // "" | gsub("\\n"; " ")),
+    (.command // "" | rtrimstr("\n"))
 ) catch (
   halt
 )
 '
-llm-jq -Rsj --arg llmtr_renderer_dir "$llmtr_opt_tool_dir/lib" \
-  -- "$program" \
-  | sh -s -- "$@"
+jq -Rsr -- "$program" | {
+  IFS= read -r background
+  set -- "$llmcs_opt_notice_style" "shell"
+  [ -n "$background" ] && set -- "$@" "$llmcs_opt_warning_style" " background"
+  llmtr_render_header "$@"
+
+  {
+    IFS= read -r intent
+    printf "# %s\n" "$intent" \
+      | llmtr_run_filter_on_color llmtr_filter_color_line "$llmcs_opt_warning"
+
+    highlight_format=
+    if [ -n "$llmtr_color_enabled" ]; then
+      case $(command termcolors) in
+        16777216) highlight_format=truecolor ;;
+        *)        highlight_format=ansi ;;
+      esac
+    fi
+
+    if command -v highlight >/dev/null 2>&1; then
+      set -- highlight -O "$highlight_format" -S sh
+    else
+      set -- cat -u
+    fi
+
+    llmtr_run_on_color "$@"
+  } | llmtr_render_lines
+}

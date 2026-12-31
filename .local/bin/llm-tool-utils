@@ -70,13 +70,19 @@ llmtu_approval() {
 
   llmtu_approval_out=$llmtc_tmpdir/.llm-approval-out
 
-  llmtu_summary_command=$(llmtu_make_render_cmd "$llmtc_tooldir/tool-approval/summary")
-  llmtu_preview_command=$(llmtu_make_render_cmd "$llmtc_tooldir/tool-approval/preview")
-  llmtu_colored_preview_scripts=$llmtc_tooldir/tool-approval/colored-preview
-  if [ ! -f "$llmtu_colored_preview_scripts" ]; then
-    llmtu_colored_preview_scripts=$llmtc_tooldir/tool-approval/preview
+  llmtu_preview_script=$llmtc_tooldir/tool-approval/preview
+  if [ ! -f "$llmtu_preview_script" ]; then
+    llmtu_preview_script=$llmtc_tooldir/render-call
   fi
-  llmtu_colored_preview_command=$(llmtu_make_render_cmd "$llmtu_colored_preview_scripts" -c always)
+  llmtu_preview_command=$(llmtu_make_render_cmd "$llmtu_preview_script")
+  llmtu_colored_preview_command=$(llmtu_make_render_cmd "$llmtu_preview_script" -c always)
+
+  llmtu_summary_script=$llmtc_tooldir/tool-approval/summary
+  if [ ! -f "$llmtu_summary_script" ]; then
+    llmtu_summary_command=$(llmtu_make_render_cmd "$llmtu_preview_script" -c always -l 8)
+  else
+    llmtu_summary_command=$(llmtu_make_render_cmd "$llmtu_summary_script")
+  fi
 
   llmtu_header=$'\033[31;1mneed approval for calling \033[33;1m'$llmtc_toolname$'\033[0m'
 

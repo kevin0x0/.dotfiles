@@ -44,5 +44,5 @@ fi
 llmtr_render_header "$llmcs_opt_notice_style" 'grep ' "$llmcs_opt_argument_style" "$files"
 
 command eval 'printf "%s\n" '"$pattern" \
-  | llmtr_run_filter_on_color llmtr_filter_color_line "$llmcs_opt_content_style" \
+  | llmtr_run_filter_on_color llmtr_filter_color_line "$llmcs_opt_content" \
   | llmtr_render_lines

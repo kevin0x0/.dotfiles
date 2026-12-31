@@ -7,27 +7,25 @@ jq -r '
 try (
   fromjson |
   if .error != null then
-    "error:", .error
+    "error", .error
   elif .rejected != null then
-    "rejected:", .rejected
+    "rejected", .rejected
   else
-    "hook debugging completed:",
+    "done",
     (.hooks // [] | map(sub(".*/"; "") | sub(":.*"; "") | sub(">.*"; ""))[])
   end
 ) catch (
-  "error:", "bad output"
+  "error", "bad output"
 )
 ' | {
-  IFS= read -r line
-  color=$llmcs_opt_content_style
-  case $line in
-    error:) color=$llmcs_opt_error_style ;;
-    rejected:) color=$llmcs_opt_warning_style ;;
+  IFS= read -r status
+  style=$llmcs_opt_success_style
+  color=$llmcs_opt_content
+  case $status in
+    error)    style=$llmcs_opt_error_style; color=$llmcs_opt_error ;;
+    rejected) style=$llmcs_opt_warning_style; color=$llmcs_opt_warning ;;
   esac
-  printf "%s\n" "$line" | llmtr_run_on_color llmtr_color_pattern \
-    '1' "$llmcs_opt_success_style" '^hook debugging completed:$' '&' \
-    '1' "$llmcs_opt_error_style" '^error:' '&' \
-    '1' "$llmcs_opt_warning_style" '^rejected:' '&'
+  llmtr_render_header "$style" "hook_debug $status"
 
   llmtr_complete_newline \
     | llmtr_run_filter_on_color llmtr_filter_color_line "$color" \

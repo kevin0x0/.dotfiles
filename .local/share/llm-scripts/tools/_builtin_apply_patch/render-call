@@ -7,5 +7,5 @@ jq -jf -- "$llmtr_opt_tool_dir/lib/assemble.jq" \
       "$llmcs_opt_notice_style" \
       "$llmcs_opt_success" \
       "$llmcs_opt_error" \
-      "$llmcs_opt_accent_style" \
-      "$llmcs_opt_warning_style"
+      "$llmcs_opt_warning" \
+      "$llmcs_opt_accent"

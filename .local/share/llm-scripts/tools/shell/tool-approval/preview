@@ -1,5 +1,0 @@
-# vim: ft=sh
-
-llmtr_parse_options "" "$@"
-
-jq -j '.command' | . -- "$llmtr_opt_tool_dir/lib/render-command"

@@ -2,34 +2,67 @@
 
 llmtr_parse_options "" "$@"
 
-program='
-include "renderer-dispatch";
+{
+  IFS= read -r operation
+  IFS= read -r event
+  IFS= read -r name
+  IFS= read -r output_file
+  IFS= read -r pattern
+  IFS= read -r marker
+} <<EOF
+$(jq -Rsr 2>/dev/null 'fromjson | (
+  (.operation // "" | @base64),
+  (.event // "" | @base64),
+  (.name // "" | @base64),
+  (.output_file // "" | @base64),
+  (.pattern // "" | @base64),
+  "end")')
+EOF
+if [ "$marker" != end ]; then
+  operation=
+  event=
+  name=
+  output_file=
+  pattern=
+fi
 
-try (
-  fromjson |
-  prepare_rendering,
-  (
-    ([.event, (.name // empty)]
-       | map(select(. != null)) | join("/")) as $summary |
-    (.output_file // "?") as $output_file_arg |
-    (.pattern // "") as $pattern_arg |
-    if .operation == "hook-dump" then
-      ("" | print_strings, " | ", render_withflags("operation"; "-A hook-dump -S " + ($summary | @sh)))
-    elif .operation == "hook-source" then
-      ("" | print_strings, " | ", render_withflags("operation"; "-A hook-source -S " + ($summary | @sh)))
-    elif .operation == "log-dump" then
-      ($pattern_arg | print_strings, " | ",
-        render_withflags("operation";
-          "-A log-dump -K plain -S " + ($output_file_arg | @sh)))
-    else
-      ("unknown hook operation: " + (.operation // "?") | print_strings, " | ", render("error"))
-    end
-  )
-) catch (
-  halt
-)
-'
+decode() {
+  printf "%s" "$1" | jq -Rrj '@base64d'
+}
 
-llm-jq -Rsj --arg llmtr_renderer_dir "$llmtr_opt_tool_dir/lib" \
-  -- "$program" \
-  | sh -s -- "$@"
+operation=$(decode "$operation")
+event=$(decode "$event")
+name=$(decode "$name")
+output_file=$(decode "$output_file")
+pattern=$(decode "$pattern")
+
+subject=$event
+[ -n "$name" ] && subject=$event/$name
+
+style=$llmcs_opt_notice_style
+action=$operation
+body=
+case $operation in
+  hook-dump|hook-source)
+    ;;
+  log-dump)
+    subject=$output_file
+    body=$pattern
+    ;;
+  *)
+    style=$llmcs_opt_error_style
+    action=error
+    subject=
+    body="unknown hook operation: $operation"
+    ;;
+esac
+
+set -- "$style" "hook_inspect $action"
+[ -n "$subject" ] && set -- "$@" "$llmcs_opt_argument_style" " $subject"
+llmtr_render_header "$@"
+
+if [ -n "$body" ]; then
+  printf "%s\n" "$body" \
+    | llmtr_complete_newline \
+    | llmtr_render_lines
+fi

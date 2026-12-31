@@ -2,26 +2,32 @@
 
 llmtr_parse_options "" "$@"
 
-jq -Rsr '
+{
+  IFS= read -r op
+  IFS= read -r pattern
+} <<EOF
+$(jq -Rsr '
 try (
   fromjson |
     if .operation == "disable" then
-      "disabling " + (.pattern // "" | tostring)
+      "disable"
     else
-      "enabling " + (.pattern // "" | tostring)
-    end
+      "enable"
+    end,
+    (.pattern // "" | tostring)
 ) catch (
-  "error: bad argument"
-)
-' | {
-  IFS= read -r line
-  printf "%s\n" "$line" | llmtr_run_on_color llmtr_color_pattern \
-    '1' "$llmcs_opt_notice_style" '^(enabling|disabling)' '&' \
-    '1' "$llmcs_opt_error_style" '^error:' '&'
+  "error", "bad argument"
+)')
+EOF
 
-  while IFS= read -r line; do
-    printf "%s\n" "$line"
-  done \
-    | llmtr_run_filter_on_color llmtr_filter_color_line "$llmcs_opt_content_style" \
+if [ "$op" = error ]; then
+  llmtr_render_header "$llmcs_opt_error_style" 'tool_manage error'
+  printf "%s\n" "$pattern" \
+    | llmtr_run_filter_on_color llmtr_filter_color_line "$llmcs_opt_error" \
     | llmtr_render_lines
-}
+  exit 0
+fi
+
+set -- "$llmcs_opt_notice_style" 'tool_manage' "$llmcs_opt_argument_style" " $op"
+[ -n "$pattern" ] && set -- "$@" "$llmcs_opt_argument_style" " $pattern"
+llmtr_render_header "$@"

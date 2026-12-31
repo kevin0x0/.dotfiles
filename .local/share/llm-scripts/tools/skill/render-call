@@ -2,12 +2,26 @@
 
 llmtr_parse_options "" "$@"
 
-jq -Rsr '
+{
+  IFS= read -r status
+  IFS= read -r name
+} <<EOF
+$(jq -Rsr '
 try (
-  fromjson | "skill: \(.name | gsub("\n"; " "))"
+  fromjson | "ok", (.name | gsub("\n"; " "))
 ) catch (
-  "error: bad argument"
-)
-' | llmtr_run_on_color llmtr_color_pattern \
-  '1' "$llmcs_opt_notice_style" '^skill:' '&' \
-  '1' "$llmcs_opt_error_style" '^error:' '&'
+  "error", "bad argument"
+)')
+EOF
+
+if [ "$status" = error ]; then
+  llmtr_render_header "$llmcs_opt_error_style" 'skill error'
+  printf "%s\n" "$name" \
+    | llmtr_run_filter_on_color llmtr_filter_color_line "$llmcs_opt_error" \
+    | llmtr_render_lines
+  exit 0
+fi
+
+set -- "$llmcs_opt_notice_style" 'skill'
+[ -n "$name" ] && set -- "$@" "$llmcs_opt_argument_style" " $name"
+llmtr_render_header "$@"

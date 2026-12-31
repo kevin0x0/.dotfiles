@@ -2,28 +2,33 @@
 
 llmtr_parse_options "" "$@"
 
-jq -Rsr '
+{
+  IFS= read -r scope
+  IFS= read -r pattern
+} <<EOF
+$(jq -Rsr '
 try (
   fromjson |
     if .enabled then
-      "listing enabled tools"
+      "enabled", ""
     elif .whole_catalog then
-      "listing all tools matching " + (.pattern // "*" | tostring)
+      "all", (.pattern // "*" | tostring)
     else
-      "listing extra tools matching " + (.pattern // "*" | tostring)
+      "extra", (.pattern // "*" | tostring)
     end
 ) catch (
-  "error: bad argument"
-)
-' | {
-  IFS= read -r line
-  printf "%s\n" "$line" | llmtr_run_on_color llmtr_color_pattern \
-    '1' "$llmcs_opt_notice_style" '^listing (all|extra|enabled) tools( matching)?' '&' \
-    '1' "$llmcs_opt_error_style" '^error:' '&'
+  "error", "bad argument"
+)')
+EOF
 
-  while IFS= read -r line; do
-    printf "%s\n" "$line"
-  done \
-    | llmtr_run_filter_on_color llmtr_filter_color_line "$llmcs_opt_content_style" \
+if [ "$scope" = error ]; then
+  llmtr_render_header "$llmcs_opt_error_style" 'tool_list error'
+  printf "%s\n" "$pattern" \
+    | llmtr_run_filter_on_color llmtr_filter_color_line "$llmcs_opt_error" \
     | llmtr_render_lines
-}
+  exit 0
+fi
+
+set -- "$llmcs_opt_notice_style" 'tool_list' "$llmcs_opt_argument_style" " $scope"
+[ -n "$pattern" ] && set -- "$@" "$llmcs_opt_argument_style" " $pattern"
+llmtr_render_header "$@"

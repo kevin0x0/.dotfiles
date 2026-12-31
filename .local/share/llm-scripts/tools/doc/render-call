@@ -6,27 +6,43 @@ jq -Rsr '
 try (
   fromjson |
     if .operation == "list" then
-      "listing documents for \(.item) \(.category) matching",
-      .pattern // empty,
-      (.patterns // [] | .[])
+      "list",
+      (.item // "" | tostring),
+      (.category // "" | tostring),
+      (.pattern // empty | tostring),
+      (.patterns // [] | .[] | tostring)
     elif .operation == "read" then
-      "reading \(.category) documents",
-      .entry
+      "read",
+      (.entry // "" | tostring)
     else
-      "error: bad argument"
+      "error", "bad argument"
     end
 ) catch (
-  "error: bad argument"
+  "error", "bad argument"
 )
 ' | {
-  IFS= read -r line
-  printf "%s\n" "$line" | llmtr_run_on_color llmtr_color_pattern \
-    '1' "$llmcs_opt_notice_style" '^listing documents for|^reading|documents$|matching$' '&' \
-    '1' "$llmcs_opt_error_style" '^error:' '&'
+  IFS= read -r op
+  IFS= read -r arg1
+  IFS= read -r arg2
 
-  while IFS= read -r line; do
-    printf "%s\n" "$line"
-  done \
-    | llmtr_run_filter_on_color llmtr_filter_color_line "$llmcs_opt_content_style" \
+  if [ "$op" = error ]; then
+    llmtr_render_header "$llmcs_opt_error_style" 'doc error'
+    printf "%s\n" "$arg1" \
+      | llmtr_run_filter_on_color llmtr_filter_color_line "$llmcs_opt_error" \
+      | llmtr_render_lines
+    cat >/dev/null
+    exit 0
+  fi
+
+  set -- "$llmcs_opt_notice_style" 'doc' "$llmcs_opt_argument_style" " $op"
+  if [ "$op" = list ]; then
+    set -- "$@" "$llmcs_opt_argument_style" " $arg1 $arg2"
+  else
+    set -- "$@" "$llmcs_opt_argument_style" " $arg1"
+  fi
+  llmtr_render_header "$@"
+
+  llmtr_complete_newline \
+    | llmtr_run_filter_on_color llmtr_filter_color_line "$llmcs_opt_content" \
     | llmtr_render_lines
 }

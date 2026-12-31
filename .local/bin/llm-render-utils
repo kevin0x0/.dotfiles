@@ -242,7 +242,7 @@ llmru_default_renderer() {
           llmru_ansi_escape "$(llmru_ansi_role_color "$2")"
           ;;
         *)
-          llmru_ansi_escape "$llmcs_opt_content_style"
+          llmru_ansi_escape "$llmcs_opt_content"
           ;;
       esac
       ;;
@@ -255,7 +255,7 @@ llmru_default_renderer() {
         "$llmcs_opt_accent_style" injected \
         "$(llmru_ansi_role_style "$2")" "$2"
       echo
-      llmru_ansi_escape "$llmcs_opt_notice_style"
+      llmru_ansi_escape "$llmcs_opt_notice"
       ;;
     message-refusal)
       llmru_print_spans_in_style \

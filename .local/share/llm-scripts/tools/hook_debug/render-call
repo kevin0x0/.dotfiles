@@ -4,17 +4,24 @@ llmtr_parse_options "" "$@"
 
 jq -Rsr '
 try (
-  fromjson |
-  "hooks:",
-  (.hooks // [] | map(sub(".*/"; "") | sub(":.*"; "") | sub(">.*"; ""))[])
+  fromjson | "ok",
+    (.hooks // [] | map(sub(".*/"; "") | sub(":.*"; "") | sub(">.*"; ""))[])
 ) catch (
-  "error: bad argument"
+  "error", "bad argument"
 )
 ' | {
-  IFS= read -r line
-  printf "%s\n" "$line" | llmtr_run_on_color llmtr_color_pattern \
-    '1' "$llmcs_opt_notice_style" '^hooks:$' '&' \
-    '1' "$llmcs_opt_error_style" '^error:' '&'
+  IFS= read -r status
 
-  llmtr_complete_newline | llmtr_render_lines
+  if [ "$status" = error ]; then
+    llmtr_render_header "$llmcs_opt_error_style" 'hook_debug error'
+    llmtr_complete_newline \
+      | llmtr_run_filter_on_color llmtr_filter_color_line "$llmcs_opt_error" \
+      | llmtr_render_lines
+    exit 0
+  fi
+
+  llmtr_render_header "$llmcs_opt_notice_style" 'hook_debug'
+  llmtr_complete_newline \
+    | llmtr_run_filter_on_color llmtr_filter_color_line "$llmcs_opt_content" \
+    | llmtr_render_lines
 }

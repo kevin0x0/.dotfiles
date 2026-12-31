@@ -1,7 +1,12 @@
 # vim: ft=sh
 
 llmtr_parse_options "" "$@"
-llmtr_render_header "$llmcs_opt_notice_style" 'view image'
- jq -r -- '.url // .pathname' \
-   | llmtr_run_filter_on_color llmtr_filter_color_line "$llmcs_opt_content_style" \
-   | llmtr_render_lines
+
+value=$(jq -j -- '.url // .pathname')
+case $value in
+  *[[:cntrl:]$'\n']*) value=$(command shell-escape -t '' -- "$value") ;;
+esac
+
+set --
+[ -n "$value" ] && set -- "$llmcs_opt_argument_style" " $value"
+llmtr_render_header "$llmcs_opt_notice_style" 'view_image' "$@"
