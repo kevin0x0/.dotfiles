@@ -7,4 +7,4 @@ esac
 
 set --
 [ -n "$value" ] && set -- "$llmcs_opt_argument_style" " $value"
-llmtr_render_header "$llmcs_opt_notice_style" 'view_image' "$@"
+llmru_render_header "$llmcs_opt_notice_style" 'view_image' "$@"

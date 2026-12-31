@@ -1,9 +1,9 @@
 # vim: ft=sh
 
-llmtr_render_header "$llmcs_opt_notice_style" 'apply_patch'
+llmru_render_header "$llmcs_opt_notice_style" 'apply_patch'
 
 should_reset_line() {
-  llmtr_ltrim_ansi_color line "$llmtr_line"
+  llmru_ltrim_ansi_color line "$llmru_line"
   case $line in
     "*** "*)
       return 0
@@ -12,11 +12,11 @@ should_reset_line() {
   return 1
 }
 
-llmtr_mark_common_cntrl_chars \
-  | llmtr_complete_newline \
-  | llmtr_run_on_color llmtr_color_pattern \
+llmru_mark_common_cntrl_chars \
+  | llmru_complete_newline \
+  | llmru_run_on_color llmru_color_pattern \
     '0' "$llmcs_opt_success" '^\+.*$' '&' \
     '0' "$llmcs_opt_error" '^-.*$' '&' \
     '0' '1' '^@@.*$' '&' \
     '0' '1' '^\*\*\* .*$' '&' \
-  | llmtr_render_lines should_reset_line
+  | llmru_render_lines should_reset_line

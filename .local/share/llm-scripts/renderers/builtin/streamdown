@@ -1,14 +1,14 @@
 # vim: ft=sh
 llmrx_builtin_streamdown_renderer() {
-  case $llmru_event in
+  case $llmrd_event in
     message-*)
-      llmru_ansi_escape "$(llmru_ansi_role_color "$llmru_argument");1"
-      [ "$llmru_event" = message-injected ] && printf "injected "
-      printf "%s\n" "$llmru_argument"
+      llmru_ansi_escape "$(llmru_ansi_role_color "$llmrd_argument");1"
+      [ "$llmrd_event" = message-injected ] && printf "injected "
+      printf "%s\n" "$llmrd_argument"
       ;;
     reasoning|reasoning-summary)
       llmru_ansi_escape "35;3;2;1"
-      printf "reasoning\n" "$llmru_argument"
+      printf "reasoning\n" "$llmrd_argument"
       ;;
   esac
   llmru_ansi_escape "0"
@@ -21,8 +21,8 @@ llmrx_builtin_streamdown_renderer() {
   fi
 }
 
-llmru_render_cmd_message_text=llmrx_builtin_streamdown_renderer
-llmru_render_cmd_message_injected=llmrx_builtin_streamdown_renderer
-llmru_render_cmd_message_refusal=llmrx_builtin_streamdown_renderer
-llmru_render_cmd_reasoning=llmrx_builtin_streamdown_renderer
-llmru_render_cmd_reasoning_summary=llmrx_builtin_streamdown_renderer
+llmrd_render_cmd_message_text=llmrx_builtin_streamdown_renderer
+llmrd_render_cmd_message_injected=llmrx_builtin_streamdown_renderer
+llmrd_render_cmd_message_refusal=llmrx_builtin_streamdown_renderer
+llmrd_render_cmd_reasoning=llmrx_builtin_streamdown_renderer
+llmrd_render_cmd_reasoning_summary=llmrx_builtin_streamdown_renderer

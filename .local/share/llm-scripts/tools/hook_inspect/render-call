@@ -57,10 +57,10 @@ esac
 
 set -- "$style" "hook_inspect $action"
 [ -n "$subject" ] && set -- "$@" "$llmcs_opt_argument_style" " $subject"
-llmtr_render_header "$@"
+llmru_render_header "$@"
 
 if [ -n "$body" ]; then
   printf "%s\n" "$body" \
-    | llmtr_complete_newline \
-    | llmtr_render_lines
+    | llmru_complete_newline \
+    | llmru_render_lines
 fi

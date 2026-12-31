@@ -85,15 +85,15 @@ jq -r --arg line_prefix "$line_prefix" -- "$program" | {
     rejected) style=$llmcs_opt_warning_style ;;
   esac
 
-  llmtr_render_header "$style" "shell $status"
-  llmtr_mark_common_cntrl_chars | {
+  llmru_render_header "$style" "shell $status"
+  llmru_mark_common_cntrl_chars | {
     if [ "$status" != done ]; then
-      llmtr_mark_missing_newline | llmtr_render_lines
+      llmru_mark_missing_newline | llmru_render_lines
     else
       while IFS= read -r kind; do
         printf "%s\n" "$kind" \
-          | llmtr_run_filter_on_color llmtr_filter_color_line "$llmcs_opt_notice;1" \
-          | (llmtr_output_amount=1; llmtr_render_lines '' '▾ ' '' "$llmcs_opt_accent_alt;1")
+          | llmru_run_filter_on_color llmru_filter_color_line "$llmcs_opt_notice;1" \
+          | (llmru_opt_output_amount=1; llmru_render_lines '' '▾ ' '' "$llmcs_opt_accent_alt;1")
 
         while IFS= read -r line && IFS= read -r nl; do
           printf "%s" "$line"
@@ -102,7 +102,7 @@ jq -r --arg line_prefix "$line_prefix" -- "$program" | {
           end)    break ;;
           endnl)  echo; break ;;
         esac
-      done | llmtr_mark_missing_newline | llmtr_render_lines
+      done | llmru_mark_missing_newline | llmru_render_lines
       done
     fi
   }

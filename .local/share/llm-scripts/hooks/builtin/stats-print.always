@@ -18,10 +18,10 @@ user_visible_log() {
 }
 
 color() {
-  [ -n "$llm_chat_color_ansi" ] && printf "\033[%sm" "$1"
+  [ -n "$llm_chat_opt_color_enabled" ] && printf "\033[%sm" "$1"
   shift
   printf "%s" "$@"
-  [ -n "$llm_chat_color_ansi" ] && printf "\033[0m"
+  [ -n "$llm_chat_opt_color_enabled" ] && printf "\033[0m"
 }
 
 percent() {

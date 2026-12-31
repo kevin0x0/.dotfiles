@@ -1,6 +1,6 @@
 # vim: ft=sh
 
-llmtr_render_header "$llmcs_opt_notice_style" 'web_search'
+llmru_render_header "$llmcs_opt_notice_style" 'web_search'
 
 jq_program='
 .action |
@@ -22,15 +22,15 @@ color_end=$'\033[0m'
 color() {
   trim_prefix=
   color=
-  case $llmtr_line in
+  case $llmru_line in
     "searched "*)   trim_prefix="searched "; color=$query_color ;;
     "opened "*)     trim_prefix="opened "; color=$url_color ;;
     "found "*)      trim_prefix="found "; color=$pattern_color ;;
     "  in page "*)  trim_prefix="  in page"; color=$url_color ;;
     *)              return ;;
   esac
-  llmtr_line=${llmtr_line#"$trim_prefix"}
-  llmtr_line="$keyword_color$trim_prefix$color_end $color$llmtr_line$color_end"
+  llmru_line=${llmru_line#"$trim_prefix"}
+  llmru_line="$keyword_color$trim_prefix$color_end $color$llmru_line$color_end"
 }
 
-jq -r -- "$jq_program" | llmtr_run_filter_on_color color | llmtr_render_lines
+jq -r -- "$jq_program" | llmru_run_filter_on_color color | llmru_render_lines

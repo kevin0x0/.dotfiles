@@ -24,10 +24,10 @@ try (
   IFS= read -r arg2
 
   if [ "$op" = error ]; then
-    llmtr_render_header "$llmcs_opt_error_style" 'doc error'
+    llmru_render_header "$llmcs_opt_error_style" 'doc error'
     printf "%s\n" "$arg1" \
-      | llmtr_run_filter_on_color llmtr_filter_color_line "$llmcs_opt_error" \
-      | llmtr_render_lines
+      | llmru_run_filter_on_color llmru_filter_color_line "$llmcs_opt_error" \
+      | llmru_render_lines
     cat >/dev/null
     exit 0
   fi
@@ -38,9 +38,9 @@ try (
   else
     set -- "$@" "$llmcs_opt_argument_style" " $arg1"
   fi
-  llmtr_render_header "$@"
+  llmru_render_header "$@"
 
-  llmtr_complete_newline \
-    | llmtr_run_filter_on_color llmtr_filter_color_line "$llmcs_opt_content" \
-    | llmtr_render_lines
+  llmru_complete_newline \
+    | llmru_run_filter_on_color llmru_filter_color_line "$llmcs_opt_content" \
+    | llmru_render_lines
 }

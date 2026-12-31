@@ -83,6 +83,7 @@ llmcu_opt_fromfd=
 llmld_load \
   llm-log \
   llm-config-utils \
+  llm-renderer-dispatch-utils \
   llm-render-utils \
   llm-chat-common \
   llm-chat-input \
@@ -289,23 +290,19 @@ llm_chat_command_warning() {
   llm_chat_command_log warning "$@"
 }
 
-llm_chat_update_color_ansi() {
-  llm_chat_color_ansi=
+llm_chat_update_render_utils_options() {
+  llmru_opt_color_enabled=
   case $opt_color in
     auto)
-      [ -t 1 ] && llm_chat_color_ansi=1 || llm_chat_color_ansi=
+      [ -t 1 ] && llmru_opt_color_enabled=1 || llmru_opt_color_enabled=
       ;;
     always)
-      llm_chat_color_ansi=1
+      llmru_opt_color_enabled=1
       ;;
     never)
-      llm_chat_color_ansi=
+      llmru_opt_color_enabled=
       ;;
   esac
-}
-
-llm_chat_update_render_utils_options() {
-  llmru_opt_color_ansi=$llm_chat_color_ansi
 }
 
 llm_chat_update_tool_call_options() {
@@ -351,6 +348,7 @@ llm_chat_update_exposed_options() {
   llm_chat_opt_state_dir=$opt_state_dir
   llm_chat_opt_no_tty=$opt_no_tty
   llm_chat_opt_chat_title=$opt_chat_title
+  llm_chat_opt_color_enabled=$llmru_opt_color_enabled
 
   # expose provider/model related options
   llm_chat_opt_responses_base_url=$opt_responses_base_url
@@ -366,7 +364,6 @@ llm_chat_update_exposed_options() {
 }
 
 llm_chat_update_vars() {
-  llm_chat_update_color_ansi
   llm_chat_update_render_utils_options
   llm_chat_update_tool_call_options
   llm_chat_update_log_options
@@ -684,7 +681,7 @@ llm_chat_call_api() (
   [ -n "$opt_mock_api" ] && set -- "$@" -M "$opt_mock_api"
   [ -s "$llm_chat_tool_list" ] && set -- "$@" -T "$llm_chat_tool_list"
 
-  llmru_dispatch_render_event "$llm_chat_render_event_fifo" <"$llm_chat_response_event_output_fifo" &
+  llmrd_dispatch_render_event "$llm_chat_render_event_fifo" <"$llm_chat_response_event_output_fifo" &
   # Expand $! to make sure the asynchronous process remain known to
   # current shell execution environment. According to POSIX:
   # 2.9.3.1 Asynchronous AND-OR Lists
@@ -725,7 +722,7 @@ llm_chat_call_tool() {
   (
     tee "$llm_chat_tool_output" <"$llm_chat_transfer_fifo" \
       | llm-render-events \
-      | llmru_dispatch_render_event "$llm_chat_render_event_fifo" &
+      | llmrd_dispatch_render_event "$llm_chat_render_event_fifo" &
     pids=$!
 
     llmtc_call "$@" >"$llm_chat_transfer_fifo" <"$llm_chat_pending_items"
@@ -755,7 +752,7 @@ llm_chat_call_tool() {
 
 llm_chat_add_message() {
   llm-make-message -r "$llm_chat_input_message_role" -p <"$llm_chat_input_content" \
-    | tee -a "$llm_chat_pending_items" | llm-render-events | llmru_dispatch_render_event "$llm_chat_render_event_fifo"
+    | tee -a "$llm_chat_pending_items" | llm-render-events | llmrd_dispatch_render_event "$llm_chat_render_event_fifo"
 }
 
 llm_chat_add_injected_message() {
@@ -764,7 +761,7 @@ llm_chat_add_injected_message() {
     : >"$llm_chat_input_content"
   fi
   llm-make-message-injected -r "${2:-user}" -- "$1" \
-    | tee -a "$llm_chat_pending_items" | llm-render-events | llmru_dispatch_render_event "$llm_chat_render_event_fifo"
+    | tee -a "$llm_chat_pending_items" | llm-render-events | llmrd_dispatch_render_event "$llm_chat_render_event_fifo"
 }
 
 llm_chat_auto_inject() {
@@ -783,7 +780,7 @@ llm_chat_auto_inject() {
   cat -- "$@" \
     | tee -a "$llm_chat_pending_items" \
     | llm-render-events \
-    | llmru_dispatch_render_event "$llm_chat_render_event_fifo"
+    | llmrd_dispatch_render_event "$llm_chat_render_event_fifo"
   rm -rf -- "$@"
 }
 
@@ -1087,7 +1084,7 @@ llm_chat_set_session_vars() {
   llmcc_set_public_files_var "$opt_state_dir"
   llmtc_init "$opt_state_dir/tool-call-state" 1
   llmct_init "$llm_chat_task_dir" "$opt_state_dir"
-  llmru_init "$opt_state_dir/render-state" "$opt_state_dir"
+  llmrd_init "$opt_state_dir/render-state" "$opt_state_dir"
   # Symbols exposed to hooks
   llm_chat_volatile_fileids=$llmcc_volatile_fileids
   llm_chat_persistent_fileids=$llmcc_persistent_fileids
@@ -1115,7 +1112,7 @@ llm_chat_show_conversation() {
       *)    llmcv_user_conversation ;;
     esac | llm-chat-conversation-slice "$@"
   ) | llm-render-events \
-    | llmru_dispatch_render_event "$llm_chat_render_event_fifo"
+    | llmrd_dispatch_render_event "$llm_chat_render_event_fifo"
 }
 
 llm_chat_cleanup() {

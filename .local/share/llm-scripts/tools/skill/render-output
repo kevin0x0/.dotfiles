@@ -14,9 +14,9 @@ end
   case $status in
     error) style=$llmcs_opt_error_style; color=$llmcs_opt_error ;;
   esac
-  llmtr_render_header "$style" "skill $status"
+  llmru_render_header "$style" "skill $status"
 
-  llmtr_complete_newline \
-    | llmtr_run_filter_on_color llmtr_filter_color_line "$color" \
-    | llmtr_render_lines
+  llmru_complete_newline \
+    | llmru_run_filter_on_color llmru_filter_color_line "$color" \
+    | llmru_render_lines
 }

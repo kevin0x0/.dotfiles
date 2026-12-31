@@ -11,15 +11,15 @@ try (
   IFS= read -r status
 
   if [ "$status" = error ]; then
-    llmtr_render_header "$llmcs_opt_error_style" 'hook_debug error'
-    llmtr_complete_newline \
-      | llmtr_run_filter_on_color llmtr_filter_color_line "$llmcs_opt_error" \
-      | llmtr_render_lines
+    llmru_render_header "$llmcs_opt_error_style" 'hook_debug error'
+    llmru_complete_newline \
+      | llmru_run_filter_on_color llmru_filter_color_line "$llmcs_opt_error" \
+      | llmru_render_lines
     exit 0
   fi
 
-  llmtr_render_header "$llmcs_opt_notice_style" 'hook_debug'
-  llmtr_complete_newline \
-    | llmtr_run_filter_on_color llmtr_filter_color_line "$llmcs_opt_content" \
-    | llmtr_render_lines
+  llmru_render_header "$llmcs_opt_notice_style" 'hook_debug'
+  llmru_complete_newline \
+    | llmru_run_filter_on_color llmru_filter_color_line "$llmcs_opt_content" \
+    | llmru_render_lines
 }

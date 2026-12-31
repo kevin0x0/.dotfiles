@@ -1,6 +1,6 @@
 # vim: ft=sh
 
-llmtr_render_header "$llmcs_opt_success_style" 'read done'
+llmru_render_header "$llmcs_opt_success_style" 'read done'
 
 jq -r '
   .[] | select(.type == "input_text") | .text |
@@ -26,5 +26,5 @@ jq -r '
   else
     split("\n")[0]
   end
-' | llmtr_complete_newline \
-  | llmtr_render_lines
+' | llmru_complete_newline \
+  | llmru_render_lines

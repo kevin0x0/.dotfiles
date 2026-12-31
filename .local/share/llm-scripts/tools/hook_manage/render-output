@@ -30,9 +30,9 @@ end' | {
     IFS= read -r subject
     set -- "$@" "$llmcs_opt_argument_style" " $subject"
   fi
-  llmtr_render_header "$@"
+  llmru_render_header "$@"
 
-  llmtr_complete_newline \
-    | llmtr_run_filter_on_color llmtr_filter_color_line "$color" \
-    | llmtr_render_lines
+  llmru_complete_newline \
+    | llmru_run_filter_on_color llmru_filter_color_line "$color" \
+    | llmru_render_lines
 }

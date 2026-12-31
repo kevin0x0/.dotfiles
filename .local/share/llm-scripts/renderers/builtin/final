@@ -1,13 +1,13 @@
 # vim: ft=sh
 
 llmrx_builtin_final_renderer() {
-  [ "$llmru_argument" = assistant ] || return 0
-  llmru_get_renderer_statedir my_statedir builtin-final || return
+  [ "$llmrd_argument" = assistant ] || return 0
+  llmrd_get_renderer_statedir my_statedir builtin-final || return
   cat >"$my_statedir/final-message"
 }
 
 llmrx_builtin_final_end() {
-  llmru_get_renderer_statedir my_statedir builtin-final || return
+  llmrd_get_renderer_statedir my_statedir builtin-final || return
   if [ -f "$my_statedir/final-message" ]; then
     cat -- "$my_statedir/final-message"
     echo
@@ -18,7 +18,7 @@ llmrx_builtin_final_end() {
 
 llmcu_source_configfile @renderers/builtin/null
 
-llmru_render_cmd_message_text=llmrx_builtin_final_renderer
-llmru_render_cmd_message_refusal=llmrx_builtin_final_renderer
+llmrd_render_cmd_message_text=llmrx_builtin_final_renderer
+llmrd_render_cmd_message_refusal=llmrx_builtin_final_renderer
 
-llmru_render_end=llmrx_builtin_final_end
+llmrd_render_end=llmrx_builtin_final_end

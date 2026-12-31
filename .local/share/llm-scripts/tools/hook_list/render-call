@@ -24,4 +24,4 @@ pattern=$(decode "$pattern")
 
 set -- "$llmcs_opt_notice_style" "hook_list list" "$llmcs_opt_argument_style" " $what"
 [ -n "$pattern" ] && set -- "$@" "$llmcs_opt_argument_style" " $pattern"
-llmtr_render_header "$@"
+llmru_render_header "$@"

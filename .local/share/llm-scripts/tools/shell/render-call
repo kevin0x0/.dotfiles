@@ -14,15 +14,15 @@ jq -Rsr -- "$program" | {
   IFS= read -r background
   set -- "$llmcs_opt_notice_style" "shell"
   [ -n "$background" ] && set -- "$@" "$llmcs_opt_warning_style" " background"
-  llmtr_render_header "$@"
+  llmru_render_header "$@"
 
   {
     IFS= read -r intent
     printf "# %s\n" "$intent" \
-      | llmtr_run_filter_on_color llmtr_filter_color_line "$llmcs_opt_warning"
+      | llmru_run_filter_on_color llmru_filter_color_line "$llmcs_opt_warning"
 
     highlight_format=
-    if [ -n "$llmtr_color_enabled" ]; then
+    if [ -n "$llmru_opt_color_enabled" ]; then
       case $(command termcolors) in
         16777216) highlight_format=truecolor ;;
         *)        highlight_format=ansi ;;
@@ -35,6 +35,6 @@ jq -Rsr -- "$program" | {
       set -- cat -u
     fi
 
-    llmtr_run_on_color "$@"
-  } | llmtr_render_lines
+    llmru_run_on_color "$@"
+  } | llmru_render_lines
 }

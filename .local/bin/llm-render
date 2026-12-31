@@ -1,10 +1,9 @@
 #!/bin/sh
 
 . llm-load
-llmld_load llm-config-utils llm-render-utils
+llmld_load llm-config-utils llm-renderer-dispatch-utils llm-render-utils
 
 opt_color=auto
-llmru_opt_color_ansi=
 llmcu_opt_fromfile=
 
 llm_scriptname=llm-render
@@ -18,7 +17,7 @@ while getopts "f:o:O:c:" opt; do
     [oO])
       option_prefix=opt_
       [ "$opt" = O ] && option_prefix=
-      llmcu_evaluate_option "$option_prefix$OPTARG"
+      llmcu_evaluate_option "$OPTARG" "$option_prefix"
       ;;
     c)
       llmcu_source_configfile "$OPTARG"
@@ -31,19 +30,19 @@ done
 
 case $opt_color in
   auto)
-    llmru_opt_color_ansi=
-    [ -t 1 ] && llmru_opt_color_ansi=1
+    llmru_opt_color_enabled=
+    [ -t 1 ] && llmru_opt_color_enabled=1
     ;;
   never)
-    llmru_opt_color_ansi=
+    llmru_opt_color_enabled=
     ;;
   always)
-    llmru_opt_color_ansi=1
+    llmru_opt_color_enabled=1
     ;;
 esac
 
 tmpdir=$(command tmpfile -d) || exit
 trap 'rm -rf -- "$tmpdir"' EXIT
 mkfifo "$tmpdir/fifo" || exit
-llmru_init "$tmpdir/render-state"
-llmru_dispatch_render_event "$tmpdir/fifo"
+llmrd_init "$tmpdir/render-state"
+llmrd_dispatch_render_event "$tmpdir/fifo"

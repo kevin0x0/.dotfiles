@@ -76,12 +76,12 @@ esac
 
 set -- "$style" "hook_manage $action"
 [ -n "$subject" ] && set -- "$@" "$llmcs_opt_argument_style" " $subject"
-llmtr_render_header "$@"
+llmru_render_header "$@"
 
 case $content_kind in
   script)
     highlight_format=
-    if [ -n "$llmtr_color_enabled" ]; then
+    if [ -n "$llmru_opt_color_enabled" ]; then
       case $(command termcolors) in
         16777216) highlight_format=truecolor ;;
         *)        highlight_format=ansi ;;
@@ -93,15 +93,15 @@ case $content_kind in
       set -- cat -u
     fi
     printf "%s\n" "$body" \
-      | llmtr_complete_newline \
-      | llmtr_run_on_color "$@" \
-      | llmtr_render_lines
+      | llmru_complete_newline \
+      | llmru_run_on_color "$@" \
+      | llmru_render_lines
     ;;
   plain)
     if [ -n "$body" ]; then
       printf "%s\n" "$body" \
-        | llmtr_complete_newline \
-        | llmtr_render_lines
+        | llmru_complete_newline \
+        | llmru_render_lines
     fi
     ;;
 esac

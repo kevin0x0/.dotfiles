@@ -29,7 +29,7 @@ jq -r '
       ;;
   esac
 
-  llmtr_render_header "$style" "subagent $status_text"
-  llmtr_run_filter_on_color llmtr_filter_color_line "$color" \
-  | llmtr_render_lines
+  llmru_render_header "$style" "subagent $status_text"
+  llmru_run_filter_on_color llmru_filter_color_line "$color" \
+  | llmru_render_lines
 }

@@ -343,7 +343,7 @@ EOF
   ) | {
     if [ -n "$opt_summarizer_show_summary" ]; then
       llm_chat_notice compaction "compaction result"
-      llmru_dispatch_render_event "$llm_chat_render_event_fifo"
+      llmrd_dispatch_render_event "$llm_chat_render_event_fifo"
     else
       cat >/dev/null
     fi

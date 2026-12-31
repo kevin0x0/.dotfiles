@@ -1,19 +1,26 @@
 # vim: ft=sh
 
-llmld_load llm-tool-render-utils llm-config-utils llm-colorscheme
+llmld_load llm-colorscheme
 
-llmru_statedir=
-llmru_renderer_statedir=
-llmru_chat_session_state_dir=
-
-llmru_opt_color_ansi=
-llmru_opt_tool_output_lines=20
-
+llmru_opt_color_enabled=
+llmru_opt_output_amount=20
 llmru_opt_print_spans_sep=' '
 llmru_opt_print_spans_fmt="%s"
 
+# END OF OPTION
+
+llmru_print_option_name() (
+  llmld_load llm-config-utils
+  llmcu_find_in_path path llm-render-utils || exit
+
+  sed -n '/^# END OF OPTION$/q; s/^.*\(llmru_opt_[[:alnum:]_]*\).*$/\1/p' \
+    <"$path"
+
+  llmcs_print_option_name
+)
+
 llmru_ansi_escape() {
-  [ -n "$llmru_opt_color_ansi" ] && printf "\033[%sm" "$1"
+  [ -n "$llmru_opt_color_enabled" ] && printf "\033[%sm" "$1"
 }
 
 llmru_ansi_role_color() {
@@ -77,244 +84,242 @@ llmru_print_spans_in_style() {
   done
 }
 
-llmru_locate_tool_renderer() {
-  llmcu_locate_config_item "$1" "tools/$2/render-$3" || eval " $1="
+llmru_run_on_color() {
+  if [ -n "$llmru_opt_color_enabled" ]; then
+    "$@"
+  else
+    cat -u
+  fi
 }
 
-llmru_init() {
-  llmru_statedir=$1
-  llmru_renderer_statedir=$llmru_statedir/renderer-tmp
-  llmru_chat_session_state_dir=$2
-}
+llmru_run_filter() {
+  while IFS= read -r llmru_line; do
+    if "$@"; then
+      printf "%s\n" "$llmru_line"
+    fi
+  done
 
-llmru_get_renderer_statedir() {
-  [ -e "$llmru_renderer_statedir/$2" ] \
-    || mkdir -p -- "$llmru_renderer_statedir/$2" \
-    || return
-  command eval " $1="'$llmru_renderer_statedir/$2' || return
-}
-
-llmru_default_renderer_fallback_header() {
-  llmru_print_spans_in_style "$llmcs_opt_muted;1" "$1"
-}
-
-llmru_default_renderer_file_image() {
-  llmru_kind=
-  case $1 in
-    message-image)  llmru_kind="image" ;;
-    message-file)   llmru_kind="file" ;;
-  esac
-  llmru_print_spans_in_style \
-    "$(llmru_ansi_role_style "$2")" "$2" \
-    "$llmcs_opt_accent_style" "$llmru_kind"
-
-  printf " "
-  llmru_ansi_escape "$llmcs_opt_argument_style"
-
-  llmru_data=$(cat)
-  if ! jq -ejn --argjson data "$llmru_data" '$data | .file_url // .image_url // .file_data // empty'; then
-    llmru_file_id=$(jq -ejn --argjson data "$llmru_data" '$data.file_id'; echo x)
-    llmru_file_id=${llmru_file_id%x}
-    if [ -n "$llmru_chat_session_state_dir" ]; then
-      set -- "$llm_chat_persistent_fileids" "$llm_chat_volatile_fileids"
-      jq -j --arg id "$llmru_file_id" -- \
-        'select(.id == $id).filename' "$@"
-    else
-      printf "%s" "$llmru_file_id"
+  if [ -n "$llmru_line" ]; then
+    if "$@"; then
+      printf "%s" "$llmru_line"
     fi
   fi
-  llmru_ansi_escape "0"
-  printf "\n"
+
 }
 
-llmru_default_renderer_call_tool_renderer() (
-  llmtr_init_tool_renderer_env \
-    "$1" \
-    "$llmru_chat_session_state_dir" \
-    "$llmru_opt_color_ansi" \
-    "$llmru_opt_tool_output_lines"
-
-  . -- "$1"
-)
-
-llmru_default_renderer_tool_preparing() {
-  llmru_locate_tool_renderer llmru_renderer_path "$1" prepare
-  if [ -f "$llmru_renderer_path" ]; then
-    jq -j '.arguments // .input // @json' \
-      | llmru_default_renderer_call_tool_renderer "$llmru_renderer_path"
-  fi
-  cat >/dev/null
-}
-
-llmru_default_renderer_tool_call() {
-  llmru_locate_tool_renderer llmru_renderer_path "$1" call
-  if [ -f "$llmru_renderer_path" ]; then
-    jq -j '.arguments // .input // @json' \
-      | llmru_default_renderer_call_tool_renderer "$llmru_renderer_path"
+llmru_run_filter_on_color() {
+  if [ -n "$llmru_opt_color_enabled" ]; then
+    llmru_run_filter "$@"
   else
-    llmru_default_renderer_fallback_header "calling $1"
-    echo
+    cat -u
   fi
-  cat >/dev/null
 }
 
-llmru_default_renderer_tool_output() {
-  llmru_locate_tool_renderer llmru_renderer_path "$1" output
-  if [ -f "$llmru_renderer_path" ]; then
-    jq -c --arg is_builtin "$2" '
-      (
-        .__llm_scripts | if type != "object" then {} end
-      ) as $meta |
-      if $is_builtin != "is_builtin" then
-        .output |
-        if type == "string" then
-          [{type:"input_text",text:.}]
-        end
-      end |
-      if $meta.info_for_rendering != null then
-        if $meta.with_actual_output then
-          {
-            actual:.,
-            info:$meta.info_for_rendering
+llmru_filter_color_line() {
+  llmru_line=$'\033['${1}m$llmru_line$'\033[0m'
+}
+
+llmru_color_pattern() {
+  llmru_count=$#
+  llmru_eres=
+  llmru_repls=
+  llmru_base_colors=
+  while [ "$llmru_count" -ge 4 ]; do
+    llmru_count=$((llmru_count - 4))
+    llmru_repls=$llmru_repls$'\033[0m\033['${2}m$4$'\033[0m\033['${1}m$'\n'
+    llmru_eres=$llmru_eres$3$'\n'
+    llmru_base_colors=$llmru_base_colors$1$'\n'
+    shift 4
+  done
+  llmru_eres=$(printf "%s" "$llmru_eres" | sed 's/\\/\\\\/g; s/$/\\n/;' | tr -d '\n')
+  llmru_repls=$(printf "%s" "$llmru_repls" | sed 's/\\/\\\\/g; s/$/\\n/;' | tr -d '\n')
+  llmru_base_colors=$(printf "%s" "$llmru_base_colors" | sed 's/$/\\n/;' | tr -d '\n')
+  # The trailing echo guarantees the last record is newline-terminated so
+  # awk always sees it; a missing final newline in the input is then
+  # recovered from the record count: an extra empty record means the input
+  # ended with a newline (the last line is flushed by renderline("\n")),
+  # while a final record rendered in END with an empty terminator means
+  # it did not.
+  { cat -u; echo; } | awk \
+    -v colorsnl="$llmru_base_colors" \
+    -v eresnl="$llmru_eres" \
+    -v replsnl="$llmru_repls" '
+        function renderline(newline) {
+          for (i = 1; i <= n; ++i) {
+            if (gsub(eres[i], repls[i], pending_line) != 0) {
+              printf "%s%s", "\033[" colors[i] "m" pending_line "\033[0m", newline
+              return
+            }
           }
-        else
-          $meta.info_for_rendering
-        end
-      end' \
-      | llmru_default_renderer_call_tool_renderer "$llmru_renderer_path"
-  else
-    llmru_default_renderer_fallback_header "called $1"
-    echo
+          printf "%s%s", pending_line, newline
+        }
+        BEGIN {
+          n = split(colorsnl, colors, "\n") - 1
+          split(eresnl, eres, "\n")
+          split(replsnl, repls, "\n")
+          pending_line = ""
+          pending = 0
+        }
+        {
+          if (pending)
+            renderline("\n")
+          pending_line = $0
+          pending = 1
+        }
+        END {
+          if (pending_line != "")
+            renderline("")
+        }'
+}
+
+llmru_ltrim_ansi_color() {
+  llmru_ltrim_line=$2
+  while :; do
+    case $llmru_ltrim_line in
+      $'\033'*m*)
+        llmru_ltrim_line=${llmru_ltrim_line#*m}
+        ;;
+      *)
+        command eval " $1"='$llmru_ltrim_line'
+        return
+        ;;
+    esac
+  done
+}
+
+llmru_mark_missing_newline() {
+  while IFS= read -r llmru_line; do
+    printf "%s\n" "$llmru_line"
+  done
+
+  if [ -n "$llmru_line" ]; then
+    set -- "${1:-<missing newline>}" "${2:-$llmcs_opt_mark_style}"
+    if [ -n "$llmru_opt_color_enabled" ]; then
+      printf "%s\033[%sm%s\033[0m\n" "$llmru_line" "$2" "$1"
+    else
+      printf "%s\n" "$llmru_line$1"
+    fi
   fi
-  cat >/dev/null
 }
 
-llmru_default_renderer_fallback() {
-  case $1 in
-    *_call)
-      llmru_default_renderer_tool_call "_builtin_${1%_call}" is_builtin
-      ;;
-    *_call_output)
-      llmru_default_renderer_tool_output "_builtin_${1%_call_output}" is_builtin
-      ;;
-    *)
-      llmru_default_renderer_fallback_header "$1"
-      echo
-      ;;
-  esac
-  cat >/dev/null
-  llmru_ansi_escape "0"
-}
+# The characters marked by llmru_mark_common_cntrl_chars, in the same
+# order as their marks inside the function. ESC must come first: the
+# colored wrappers of the marks themselves contain ESC bytes, and the
+# ESC pass must therefore run before they are introduced.
+llmru_cntrl_chars=$'\033\b\v\f\r\036\177'
 
-llmru_default_renderer() {
-  case "$1" in
-    preparing-call)
-      llmru_default_renderer_tool_preparing "$2"
-      return
-      ;;
-    preparing-builtin)
-      llmru_default_renderer_tool_preparing "_builtin_$2" is_builtin
-      return
-      ;;
-    tool-call)
-      llmru_default_renderer_tool_call "$2"
-      return
-      ;;
-    tool-output)
-      llmru_default_renderer_tool_output "$2"
-      return
-      ;;
-    fallback)
-      llmru_default_renderer_fallback "$2"
-      return
-      ;;
-    nop)
-      cat -u >/dev/null
-      return
-      ;;
-    message-text)
-      llmru_print_spans_in_style "$(llmru_ansi_role_style "$2")" "$2"
-      echo
-      case $2 in
-        developer|system)
-          llmru_ansi_escape "$(llmru_ansi_role_color "$2")"
-          ;;
-        *)
-          llmru_ansi_escape "$llmcs_opt_content"
-          ;;
-      esac
-      ;;
-    message-image|message-file)
-      llmru_default_renderer_file_image "$1" "$2"
-      return
-      ;;
-    message-injected)
-      llmru_print_spans_in_style \
-        "$llmcs_opt_accent_style" injected \
-        "$(llmru_ansi_role_style "$2")" "$2"
-      echo
-      llmru_ansi_escape "$llmcs_opt_notice"
-      ;;
-    message-refusal)
-      llmru_print_spans_in_style \
-        "$(llmru_ansi_role_style "$2")" "$2" \
-        "$llmcs_opt_error_style" refusal
-      echo
-      llmru_ansi_escape "$llmcs_opt_error"
-      ;;
-    reasoning|reasoning-summary)
-      llmru_print_spans_in_style \
-        "$(llmru_ansi_role_style assistant);$llmcs_opt_muted;3" \
-        "$1"
-      echo
-      llmru_ansi_escape "$llmcs_opt_muted;3"
-      ;;
+llmru_mark_common_cntrl_chars() {
+  llmru_cntrl_color=$1
+  case $llmru_cntrl_color in
+    ''|*[!0-9\;]*) llmru_cntrl_color="$llmcs_opt_mark_style" ;;
   esac
 
-  cat -u
-  llmru_ansi_escape "0"
-  printf "\n"
+  # NUL makes the input non-textual (POSIX text utilities behave
+  # unpredictably on it), so it is replaced up front with RS (0x1e).
+  # The sentinel is internal: it is rendered as the \0 mark below and
+  # never appears as itself in the output. The marks of the other
+  # control characters are escape sequences, one per line.
+  llmru_cntrl_marks=$(printf '%s ' '\e' '\b' '\v' '\f' '\r' '\0' '\177' \
+    | sed 's/\\/\\\\/g')
+  { tr '\0' '\036'; echo; } | awk \
+    -v colored="$llmru_opt_color_enabled" \
+    -v color="$llmru_cntrl_color" \
+    -v chars="$llmru_cntrl_chars" \
+    -v marks="$llmru_cntrl_marks" '
+      function renderline(newline) {
+        for (i = 1; i <= n; ++i)
+          gsub(substr(chars, i, 1), repl[i], pending_line)
+        printf "%s%s", pending_line, newline
+      }
+      BEGIN {
+        n = length(chars)
+        split(marks, mark, " ")
+        for (i = 1; i <= n; ++i)
+          repl[i] = (colored != "" ? "\033[" color "m" mark[i] "\033[0m" : mark[i])
+        pending_line = ""
+        pending = 0
+      }
+      {
+        if (pending)
+          renderline("\n")
+        pending_line = $0
+        pending = 1
+      }
+      END {
+        if (pending_line != "")
+          renderline("")
+      }'
 }
 
-llmru_dispatch_render_event() (
-  trap '' INT
-  trap ':' PIPE
+llmru_complete_newline() {
+  while IFS= read -r llmru_line || [ -n "$llmru_line" ]; do
+    printf "%s\n" "$llmru_line"
+  done
+}
 
-  command eval llmru_render_cmd='$llmru_render_begin'
-  [ -n "$llmru_render_cmd" ] && command eval " $llmru_render_cmd" </dev/null
+llmru_render_lines() {
+  llmru_shoud_reset=$1
+  llmru_line_prefix="${2:-┃ }"
+  llmru_line_has_more_prefix="${3:-› }"
+  llmru_line_color_prefix="${4:-$llmcs_opt_accent}"
+  llmru_line_color_has_more="${5:-$llmcs_opt_warning}"
 
-  exec 3>&1
-  exec >/dev/null
-  renderer_id=
-  while read -r llmru_event llmru_argument && read -r value; do
-    if [ "$llmru_event $llmru_argument" != "$renderer_id" ]; then
-      exec >&-
-      while ! wait; do
-        continue
-      done
-
-      (
-        trap '' TTOU
-        exec >&3
-        exec <"$1"
-        command eval llmru_render_cmd='$llmru_render_cmd_'$(printf "%s" "$llmru_event" | tr -- '-' '_')
-        llmru_render_cmd=${llmru_render_cmd:-'llmru_default_renderer "$llmru_event" "$llmru_argument"'}
-        jq --unbuffered -j '.' | command eval " $llmru_render_cmd"
-      )&
-      exec >"$1"
-      renderer_id="$llmru_event $llmru_argument"
+  llmru_line_begin=
+  if [ -n "$llmru_opt_color_enabled" ]; then
+    if [ -n "$llmru_line_color_prefix" ]; then
+      llmru_line_begin=$'\033['${llmru_line_color_prefix}m$llmru_line_prefix$'\033[0m'
+    else
+      llmru_line_begin=$llmru_line_prefix
     fi
 
-    printf "%s\n" "$value"
+    llmru_has_more_color_enabled=
+    if [ -n "$llmru_line_color_has_more" ]; then
+      llmru_has_more_color_enabled=1
+    fi
+  else
+    llmru_line_begin=$llmru_line_prefix
+  fi
+
+  llmru_print_stats() {
+    [ -n "$llmru_has_more_color_enabled" ] && printf "\033[%sm" "$llmru_line_color_has_more"
+    printf "%s%s\n" "$llmru_line_has_more_prefix" \
+      "($llmru_line_count lines in total, $((llmru_line_count - llmru_opt_output_amount)) lines not shown)"
+    [ -n "$llmru_has_more_color_enabled" ] && printf "\033[0m"
+  }
+
+  llmru_line_count=0
+  llmru_process_line() {
+    if [ -n "$llmru_shoud_reset" ] && "$llmru_shoud_reset"; then
+      if [ "$llmru_line_count" -gt "${llmru_opt_output_amount:-$llmru_line_count}" ]; then
+        llmru_print_stats
+      fi
+      llmru_line_count=0
+    fi
+
+    llmru_line_count=$((llmru_line_count + 1))
+    if [ "$llmru_line_count" -gt "${llmru_opt_output_amount:-$llmru_line_count}" ]; then
+      return 1
+    fi
+    llmru_line=$llmru_line_begin$llmru_line
+  }
+
+  llmru_run_filter llmru_process_line
+
+  if [ "$llmru_line_count" -gt "${llmru_opt_output_amount:-$llmru_line_count}" ]; then
+    llmru_print_stats
+  fi
+}
+
+llmru_render_header() {
+  while [ "$#" -ne 0 ]; do
+    llmru_header_color_end=
+    llmru_header_color_begin=
+    if [ -n "$llmru_opt_color_enabled" ]; then
+      llmru_header_color_begin=$'\033['${1:-$llmcs_opt_notice_style}m
+      llmru_header_color_end=$'\033[0m'
+    fi
+    printf "%s" "$llmru_header_color_begin$2$llmru_header_color_end"
+    shift 2
   done
-
-  exec >&-
-  while ! wait; do
-    continue
-  done
-
-  command eval llmru_render_cmd='$llmru_render_end'
-  [ -n "$llmru_render_cmd" ] && command eval " $llmru_render_cmd" </dev/null >&3
-
-  exit 0
-)
+  echo
+}

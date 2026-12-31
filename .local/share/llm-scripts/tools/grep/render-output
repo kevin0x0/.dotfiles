@@ -1,6 +1,6 @@
 # vim: ft=sh
 
-llmtr_render_header "$llmcs_opt_success_style" 'grep done'
+llmru_render_header "$llmcs_opt_success_style" 'grep done'
 
 jq -r '
   .[] | select(.type == "input_text") | .text |
@@ -9,4 +9,4 @@ jq -r '
   else
     split("\n")[0] | rtrimstr(":")
   end
-' | llmtr_render_lines
+' | llmru_render_lines

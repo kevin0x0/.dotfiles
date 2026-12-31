@@ -1,4 +1,4 @@
 # vim: ft=sh
 
-llmtr_render_header "$llmcs_opt_notice_style" 'apply_patch'
-llmtr_render_lines
+llmru_render_header "$llmcs_opt_notice_style" 'apply_patch'
+llmru_render_lines

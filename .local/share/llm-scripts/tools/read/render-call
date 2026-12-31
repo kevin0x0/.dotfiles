@@ -19,4 +19,4 @@ case $path in
     ;;
 esac
 
-llmtr_render_header "$llmcs_opt_notice_style" 'read ' "$llmcs_opt_argument_style" "$shown: $offset-$((offset + limit - 1))"
+llmru_render_header "$llmcs_opt_notice_style" 'read ' "$llmcs_opt_argument_style" "$shown: $offset-$((offset + limit - 1))"

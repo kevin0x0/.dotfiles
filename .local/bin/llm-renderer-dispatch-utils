@@ -1,0 +1,251 @@
+# vim: ft=sh
+
+llmld_load \
+  llm-render-utils \
+  llm-tool-render-utils \
+  llm-config-utils \
+  llm-colorscheme
+
+llmrd_statedir=
+llmrd_renderer_statedir=
+llmrd_chat_session_state_dir=
+
+llmrd_init() {
+  llmrd_statedir=$1
+  llmrd_renderer_statedir=$llmrd_statedir/renderer-tmp
+  llmrd_chat_session_state_dir=$2
+}
+
+llmrd_get_renderer_statedir() {
+  [ -e "$llmrd_renderer_statedir/$2" ] \
+    || mkdir -p -- "$llmrd_renderer_statedir/$2" \
+    || return
+  command eval " $1="'$llmrd_renderer_statedir/$2' || return
+}
+
+llmrd_default_renderer_fallback_header() {
+  llmru_print_spans_in_style "$llmcs_opt_muted;1" "$1"
+}
+
+llmrd_default_renderer_file_image() {
+  llmrd_kind=
+  case $1 in
+    message-image)  llmrd_kind="image" ;;
+    message-file)   llmrd_kind="file" ;;
+  esac
+  llmru_print_spans_in_style \
+    "$(llmru_ansi_role_style "$2")" "$2" \
+    "$llmcs_opt_accent_style" "$llmrd_kind"
+
+  printf " "
+  llmru_ansi_escape "$llmcs_opt_argument_style"
+
+  llmrd_data=$(cat)
+  if ! jq -ejn --argjson data "$llmrd_data" '$data | .file_url // .image_url // .file_data // empty'; then
+    llmrd_file_id=$(jq -ejn --argjson data "$llmrd_data" '$data.file_id'; echo x)
+    llmrd_file_id=${llmrd_file_id%x}
+    if [ -n "$llmrd_chat_session_state_dir" ]; then
+      set -- "$llm_chat_persistent_fileids" "$llm_chat_volatile_fileids"
+      jq -j --arg id "$llmrd_file_id" -- \
+        'select(.id == $id).filename' "$@"
+    else
+      printf "%s" "$llmrd_file_id"
+    fi
+  fi
+  llmru_ansi_escape "0"
+  printf "\n"
+}
+
+llmrd_locate_tool_renderer() {
+  llmcu_locate_config_item "$1" "tools/$2/render-$3" || eval " $1="
+}
+
+llmrd_call_tool_renderer() (
+  llmtr_init_tool_renderer_env \
+    "${1%/*}" \
+    "$llmrd_chat_session_state_dir"
+
+  . -- "$1"
+)
+
+llmrd_default_renderer_tool_preparing() {
+  llmrd_locate_tool_renderer llmrd_renderer_path "$1" prepare
+  if [ -f "$llmrd_renderer_path" ]; then
+    jq -j '.arguments // .input // @json' \
+      | llmrd_call_tool_renderer "$llmrd_renderer_path"
+  fi
+  cat >/dev/null
+}
+
+llmrd_default_renderer_tool_call() {
+  llmrd_locate_tool_renderer llmrd_renderer_path "$1" call
+  if [ -f "$llmrd_renderer_path" ]; then
+    jq -j '.arguments // .input // @json' \
+      | llmrd_call_tool_renderer "$llmrd_renderer_path"
+  else
+    llmrd_default_renderer_fallback_header "calling $1"
+    echo
+  fi
+  cat >/dev/null
+}
+
+llmrd_default_renderer_tool_output() {
+  llmrd_locate_tool_renderer llmrd_renderer_path "$1" output
+  if [ -f "$llmrd_renderer_path" ]; then
+    jq -c --arg is_builtin "$2" '
+      (
+        .__llm_scripts | if type != "object" then {} end
+      ) as $meta |
+      if $is_builtin != "is_builtin" then
+        .output |
+        if type == "string" then
+          [{type:"input_text",text:.}]
+        end
+      end |
+      if $meta.info_for_rendering != null then
+        if $meta.with_actual_output then
+          {
+            actual:.,
+            info:$meta.info_for_rendering
+          }
+        else
+          $meta.info_for_rendering
+        end
+      end' \
+      | llmrd_call_tool_renderer "$llmrd_renderer_path"
+  else
+    llmrd_default_renderer_fallback_header "called $1"
+    echo
+  fi
+  cat >/dev/null
+}
+
+llmrd_default_renderer_fallback() {
+  case $1 in
+    *_call)
+      llmrd_default_renderer_tool_call "_builtin_${1%_call}" is_builtin
+      ;;
+    *_call_output)
+      llmrd_default_renderer_tool_output "_builtin_${1%_call_output}" is_builtin
+      ;;
+    *)
+      llmrd_default_renderer_fallback_header "$1"
+      echo
+      ;;
+  esac
+  cat >/dev/null
+  llmru_ansi_escape "0"
+}
+
+llmrd_default_renderer() {
+  case "$1" in
+    preparing-call)
+      llmrd_default_renderer_tool_preparing "$2"
+      return
+      ;;
+    preparing-builtin)
+      llmrd_default_renderer_tool_preparing "_builtin_$2" is_builtin
+      return
+      ;;
+    tool-call)
+      llmrd_default_renderer_tool_call "$2"
+      return
+      ;;
+    tool-output)
+      llmrd_default_renderer_tool_output "$2"
+      return
+      ;;
+    fallback)
+      llmrd_default_renderer_fallback "$2"
+      return
+      ;;
+    nop)
+      cat -u >/dev/null
+      return
+      ;;
+    message-text)
+      llmru_print_spans_in_style "$(llmru_ansi_role_style "$2")" "$2"
+      echo
+      case $2 in
+        developer|system)
+          llmru_ansi_escape "$(llmru_ansi_role_color "$2")"
+          ;;
+        *)
+          llmru_ansi_escape "$llmcs_opt_content"
+          ;;
+      esac
+      ;;
+    message-image|message-file)
+      llmrd_default_renderer_file_image "$1" "$2"
+      return
+      ;;
+    message-injected)
+      llmru_print_spans_in_style \
+        "$llmcs_opt_accent_style" injected \
+        "$(llmru_ansi_role_style "$2")" "$2"
+      echo
+      llmru_ansi_escape "$llmcs_opt_notice"
+      ;;
+    message-refusal)
+      llmru_print_spans_in_style \
+        "$(llmru_ansi_role_style "$2")" "$2" \
+        "$llmcs_opt_error_style" refusal
+      echo
+      llmru_ansi_escape "$llmcs_opt_error"
+      ;;
+    reasoning|reasoning-summary)
+      llmru_print_spans_in_style \
+        "$(llmru_ansi_role_style assistant);$llmcs_opt_muted;3" \
+        "$1"
+      echo
+      llmru_ansi_escape "$llmcs_opt_muted;3"
+      ;;
+  esac
+
+  cat -u
+  llmru_ansi_escape "0"
+  printf "\n"
+}
+
+llmrd_dispatch_render_event() (
+  trap '' INT
+  trap ':' PIPE
+
+  command eval llmrd_render_cmd='$llmrd_render_begin'
+  [ -n "$llmrd_render_cmd" ] && command eval " $llmrd_render_cmd" </dev/null
+
+  exec 3>&1
+  exec >/dev/null
+  renderer_id=
+  while read -r llmrd_event llmrd_argument && read -r value; do
+    if [ "$llmrd_event $llmrd_argument" != "$renderer_id" ]; then
+      exec >&-
+      while ! wait; do
+        continue
+      done
+
+      (
+        trap '' TTOU
+        exec >&3
+        exec <"$1"
+        command eval llmrd_render_cmd='$llmrd_render_cmd_'$(printf "%s" "$llmrd_event" | tr -- '-' '_')
+        llmrd_render_cmd=${llmrd_render_cmd:-'llmrd_default_renderer "$llmrd_event" "$llmrd_argument"'}
+        jq --unbuffered -j '.' | command eval " $llmrd_render_cmd"
+      )&
+      exec >"$1"
+      renderer_id="$llmrd_event $llmrd_argument"
+    fi
+
+    printf "%s\n" "$value"
+  done
+
+  exec >&-
+  while ! wait; do
+    continue
+  done
+
+  command eval llmrd_render_cmd='$llmrd_render_end'
+  [ -n "$llmrd_render_cmd" ] && command eval " $llmrd_render_cmd" </dev/null >&3
+
+  exit 0
+)
