@@ -3,8 +3,11 @@
 opt_reasoning=high
 opt_stream=1
 
-llmcu_source_configfile @instances/default 2>/dev/null \
-  || llmcu_source_configfile @instances/example 2>/dev/null
+if llmcu_locate_config_item '' instances/default; then
+  llmcu_source_configfile @instances/default
+else
+  llmcu_source_configfile @instances/example
+fi
 
 opt_command_before_repl=$opt_command_before_repl'
 if [ -z "$opt_session" ] || [ ! -e "$opt_session" ]; then
