@@ -222,7 +222,7 @@ if [ -z "$opt_repl_reader" ] && [ -z "$opt_repl_reader_ignore" ]; then
       }
       llmcu_match_config_item "commands/*" print_cmdname >"$opt_state_dir/tmp.completions"
     fi
-    rlwrap -C llm-chat -H "$historyfile" -b "$break_chars" -f "$builtin_completion" -f "$opt_state_dir/tmp.completions" -ca -S "$llm_chat_cmdline_prompt" -- sh -c '\''IFS= read -r line && printf "%s" "$line"'\'
+    rlwrap -n -C llm-chat -H "$historyfile" -b "$break_chars" -f "$builtin_completion" -f "$opt_state_dir/tmp.completions" -ca -S "$llm_chat_cmdline_prompt" -- sh -c '\''IFS= read -r line && printf "%s" "$line"'\'
   fi
 fi
 
