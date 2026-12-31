@@ -178,7 +178,7 @@ render_header() {
     case $header in
       turn)
         my_ordinal_turn=$(ordinal "$turn")
-        text="the $(color "$llmcs_opt_argument_style" "$my_ordinal_turn") turn"
+        text="the $(color "$llmcs_opt_argument_style;1" "$my_ordinal_turn") turn"
         length=$((${#my_ordinal_turn} + 9))
         ;;
       status)
@@ -421,7 +421,7 @@ render_kvpair() {
       model)
         value_text=$model
         value_length=${#value_text}
-        value_text=$(color "$llmcs_opt_argument_style" "$value_text")
+        value_text=$(color "$llmcs_opt_argument_style;1" "$value_text")
         ;;
       *)
         validate_specifier "$kvpair" || continue
