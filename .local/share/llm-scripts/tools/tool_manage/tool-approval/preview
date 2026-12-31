@@ -23,7 +23,7 @@ try (
       ;;
     *)
         llmru_render_header "$llmcs_opt_warning_style" 'tool_manage' \
-          "$llmcs_opt_argument_style" " ${line%%:*}"
+          "$llmcs_opt_argument_style" "${line%%:*}"
         pattern=${line#*:}
         llm-expand-toolspec -- "$pattern" | llmru_render_lines
       ;;

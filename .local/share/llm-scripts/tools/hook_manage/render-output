@@ -28,7 +28,7 @@ end' | {
   set -- "$style" "hook_manage $status"
   if [ "$status" != installed ]; then
     IFS= read -r subject
-    set -- "$@" "$llmcs_opt_argument_style" " $subject"
+    set -- "$@" "$llmcs_opt_argument_style" "$subject"
   fi
   llmru_render_header "$@"
 

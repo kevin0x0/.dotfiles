@@ -26,6 +26,6 @@ if [ "$op" = error ]; then
   exit 0
 fi
 
-set -- "$llmcs_opt_notice_style" 'tool_manage' "$llmcs_opt_argument_style" " $op"
-[ -n "$pattern" ] && set -- "$@" "$llmcs_opt_argument_style" " $pattern"
+set -- "$llmcs_opt_notice_style" 'tool_manage' "$llmcs_opt_argument_style" "$op"
+[ -n "$pattern" ] && set -- "$@" "$llmcs_opt_argument_style" "$pattern"
 llmru_render_header "$@"

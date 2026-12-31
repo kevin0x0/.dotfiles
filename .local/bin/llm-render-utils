@@ -311,15 +311,6 @@ llmru_render_lines() {
 }
 
 llmru_render_header() {
-  while [ "$#" -ne 0 ]; do
-    llmru_header_color_end=
-    llmru_header_color_begin=
-    if [ -n "$llmru_opt_color_enabled" ]; then
-      llmru_header_color_begin=$'\033['${1:-$llmcs_opt_notice_style}m
-      llmru_header_color_end=$'\033[0m'
-    fi
-    printf "%s" "$llmru_header_color_begin$2$llmru_header_color_end"
-    shift 2
-  done
+  llmru_print_spans_in_style "$@"
   echo
 }

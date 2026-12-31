@@ -13,8 +13,8 @@ $(llm-jq -r '
   "dummy"')
 EOF
 
-set -- "$llmcs_opt_warning_style" 'subagent' "$llmcs_opt_argument_style" " $agent"
-[ -n "$model" ] && set -- "$@" "$llmcs_opt_argument_style" " $model"
+set -- "$llmcs_opt_warning_style" 'subagent' "$llmcs_opt_argument_style" "$agent"
+[ -n "$model" ] && set -- "$@" "$llmcs_opt_argument_style" "$model"
 llmru_render_header "$@"
 
 printf "%s\n" "$description" \

@@ -22,7 +22,7 @@ while [ "$count" -ne 0 ]; do
   esac
 done
 
-llmru_render_header "$llmcs_opt_notice_style" 'glob ' "$llmcs_opt_argument_style" "$1"
+llmru_render_header "$llmcs_opt_notice_style" 'glob' "$llmcs_opt_argument_style" "$1"
 shift
 
 printf "%s\n" "$@" \

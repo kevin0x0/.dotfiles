@@ -32,11 +32,13 @@ try (
     exit 0
   fi
 
-  set -- "$llmcs_opt_notice_style" 'doc' "$llmcs_opt_argument_style" " $op"
+  set -- "$llmcs_opt_notice_style" 'doc' "$llmcs_opt_argument_style" "$op"
   if [ "$op" = list ]; then
-    set -- "$@" "$llmcs_opt_argument_style" " $arg1 $arg2"
+    set -- "$@" \
+      "$llmcs_opt_argument_style" "$arg1" \
+      "$llmcs_opt_argument_style" "$arg2"
   else
-    set -- "$@" "$llmcs_opt_argument_style" " $arg1"
+    set -- "$@" "$llmcs_opt_argument_style" "$arg1"
   fi
   llmru_render_header "$@"
 

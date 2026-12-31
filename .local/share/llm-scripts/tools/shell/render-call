@@ -13,7 +13,7 @@ try (
 jq -Rsr -- "$program" | {
   IFS= read -r background
   set -- "$llmcs_opt_notice_style" "shell"
-  [ -n "$background" ] && set -- "$@" "$llmcs_opt_warning_style" " background"
+  [ -n "$background" ] && set -- "$@" "$llmcs_opt_warning_style" "background"
   llmru_render_header "$@"
 
   {

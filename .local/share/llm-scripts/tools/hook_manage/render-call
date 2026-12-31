@@ -75,7 +75,7 @@ case $operation in
 esac
 
 set -- "$style" "hook_manage $action"
-[ -n "$subject" ] && set -- "$@" "$llmcs_opt_argument_style" " $subject"
+[ -n "$subject" ] && set -- "$@" "$llmcs_opt_argument_style" "$subject"
 llmru_render_header "$@"
 
 case $content_kind in
