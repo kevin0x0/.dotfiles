@@ -2,12 +2,15 @@
 
 llmld_load llm-tool-render-utils llm-config-utils llm-colorscheme
 
-llmru_opt_color_ansi=
-llmru_opt_tool_output_lines=20
-
 llmru_statedir=
 llmru_renderer_statedir=
 llmru_chat_session_state_dir=
+
+llmru_opt_color_ansi=
+llmru_opt_tool_output_lines=20
+
+llmru_opt_print_spans_sep=' '
+llmru_opt_print_spans_fmt="%s"
 
 llmru_init() {
   llmru_statedir=$1
@@ -24,12 +27,6 @@ llmru_get_renderer_statedir() {
 
 llmru_ansi_escape() {
   [ -n "$llmru_opt_color_ansi" ] && printf "\033[%sm" "$1"
-}
-
-llmru_default_renderer_fallback_header() {
-  llmru_ansi_escape "$llmcs_opt_muted_style;1"
-  printf "%s" "$1"
-  llmru_ansi_escape "0;$llmcs_opt_muted_style"
 }
 
 llmru_ansi_role_color() {
@@ -76,26 +73,39 @@ llmru_ansi_role_style() {
   printf "%s" "$llmru_ansi_style"
 }
 
-llmru_print_with_style() {
+llmru_print_in_style() {
   llmru_ansi_escape "0;$1"
   shift
   printf "$@"
   llmru_ansi_escape "0"
 }
 
-llmru_default_renderer_role_header() {
-  llmru_print_with_style "$(llmru_ansi_role_style "$1")" "%s" "${2:-$1}"
+llmru_print_spans_in_style() {
+  llmru_current_span_sep=
+  while [ "$#" -gt 0 ]; do
+    printf "%s" "$llmru_current_span_sep"
+    llmru_print_in_style "$1" "$llmru_opt_print_spans_fmt" "$2"
+    llmru_current_span_sep=$llmru_opt_print_spans_sep
+    shift 2
+  done
+}
+
+llmru_default_renderer_fallback_header() {
+  llmru_print_spans_in_style "$llmcs_opt_muted_style;1" "$1"
 }
 
 llmru_default_renderer_file_image() {
-  llmru_default_renderer_role_header "$2"
-  printf " "
-  llmru_ansi_escape "$llmcs_opt_accent_style"
+  llmru_kind=
   case $1 in
-    message-image)  printf "image: " ;;
-    message-file)   printf "file: " ;;
+    message-image)  llmru_kind="image" ;;
+    message-file)   llmru_kind="file" ;;
   esac
-  llmru_ansi_escape "0;$llmcs_opt_accent"
+  llmru_print_spans_in_style \
+    "$(llmru_ansi_role_style "$2")" "$2" \
+    "$llmcs_opt_accent_style" "$llmru_kind"
+
+  printf " "
+  llmru_ansi_escape "$llmcs_opt_argument_style"
 
   llmru_data=$(cat)
   if ! jq -ejn --argjson data "$llmru_data" '$data | .file_url // .image_url // .file_data // empty'; then
@@ -225,7 +235,7 @@ llmru_default_renderer() {
       return
       ;;
     message-text)
-      llmru_default_renderer_role_header "$2"
+      llmru_print_spans_in_style "$(llmru_ansi_role_style "$2")" "$2"
       echo
       case $2 in
         developer|system)
@@ -241,21 +251,23 @@ llmru_default_renderer() {
       return
       ;;
     message-injected)
-      llmru_print_with_style "$llmcs_opt_accent_style" injected
-      printf " "
-      llmru_default_renderer_role_header "$2"
+      llmru_print_spans_in_style \
+        "$llmcs_opt_accent_style" injected \
+        "$(llmru_ansi_role_style "$2")" "$2"
       echo
       llmru_ansi_escape "$llmcs_opt_notice_style"
       ;;
     message-refusal)
-      llmru_print_with_style "$llmcs_opt_error_style" "%s refusal" "$2"
+      llmru_print_spans_in_style \
+        "$(llmru_ansi_role_style "$2")" "$2" \
+        "$llmcs_opt_error_style" refusal
       echo
       llmru_ansi_escape "$llmcs_opt_error"
       ;;
     reasoning|reasoning-summary)
-      llmru_print_with_style \
+      llmru_print_spans_in_style \
         "$(llmru_ansi_role_style assistant);$llmcs_opt_muted_style;3" \
-        "%s" "$1"
+        "$1"
       echo
       llmru_ansi_escape "$llmcs_opt_muted_style;3"
       ;;
