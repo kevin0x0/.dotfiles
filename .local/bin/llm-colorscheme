@@ -1,5 +1,18 @@
 # vim: ft=sh
 
+# Naming convention for the option variables defined below:
+#   <name>       an SGR sequence that changes the foreground only (a
+#                foreground color, or a foreground style such as bold, dim
+#                or italic). Such values are safe to use in composition
+#                with other attributes, e.g. "0;$name" or "$name;1".
+#   <name>_style an arbitrary SGR sequence; it may also change the
+#                background or combine several attributes. Only use such
+#                values where the complete sequence is emitted as-is.
+#
+# Color variables and their style counterparts are a pair per semantic: the
+# plain foreground value is used where colors are composed with attributes,
+# while the style value is used where the whole sequence is emitted.
+
 llmcs_opt_role_user=33
 llmcs_opt_role_assistant=35
 llmcs_opt_role_developer=31
@@ -32,8 +45,12 @@ llmcs_opt_error_style='1;31'
 llmcs_opt_warning_style='1;33'
 llmcs_opt_notice_style='1;36'
 
+llmcs_opt_muted=2
+llmcs_opt_progress=1
+
 llmcs_opt_muted_style='2'
 llmcs_opt_progress_style='1'
+
 llmcs_opt_mark_style='41;30'
 
 # END OF OPTION

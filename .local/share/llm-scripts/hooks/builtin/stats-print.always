@@ -186,7 +186,7 @@ render_header() {
           failure)      status_color=$llmcs_opt_error_style ;;
           interrupted)  status_color=$llmcs_opt_warning_style ;;
           success)      status_color=$llmcs_opt_success_style ;;
-          *)            status_color="$llmcs_opt_muted_style;1" ;;
+          *)            status_color="$llmcs_opt_muted;1" ;;
         esac
         text=$(color "$status_color" "$llm_chat_last_status")
         length=${#llm_chat_last_status}

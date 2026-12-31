@@ -91,7 +91,7 @@ llmru_print_spans_in_style() {
 }
 
 llmru_default_renderer_fallback_header() {
-  llmru_print_spans_in_style "$llmcs_opt_muted_style;1" "$1"
+  llmru_print_spans_in_style "$llmcs_opt_muted;1" "$1"
 }
 
 llmru_default_renderer_file_image() {
@@ -266,10 +266,10 @@ llmru_default_renderer() {
       ;;
     reasoning|reasoning-summary)
       llmru_print_spans_in_style \
-        "$(llmru_ansi_role_style assistant);$llmcs_opt_muted_style;3" \
+        "$(llmru_ansi_role_style assistant);$llmcs_opt_muted;3" \
         "$1"
       echo
-      llmru_ansi_escape "$llmcs_opt_muted_style;3"
+      llmru_ansi_escape "$llmcs_opt_muted;3"
       ;;
   esac
 
