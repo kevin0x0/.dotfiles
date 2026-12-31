@@ -29,14 +29,16 @@ root=$tmpdir/root
 bindir=$root/usr/local/bin
 libdir=$root/usr/local/lib
 datadir=$root/usr/local/share
+bashcompdir=$root/usr/local/share/bash-completion/completions
 
-mkdir -p -- "$libdir" "$datadir" "$bindir"
+mkdir -p -- "$libdir" "$datadir" "$bindir" "$bashcompdir"
 
 cp -rf -- "$HOME/.local/lib/llm-scripts" "$libdir/"
 cp -rf -- "$HOME/.local/bin/"llm-* "$bindir/"
 rm -rf -- "$bindir/llm-make-package"
 
 cp -rf -- "${XDG_DATA_HOME:-$HOME/.local/share}/llm-scripts" "$datadir"
+cp -rf -- "${XDG_DATA_HOME:-$HOME/.local/share}/bash-completion/completions"/llm-* "$bashcompdir"
 
 cat <<EOF >"$dep_closure"
 i18n
