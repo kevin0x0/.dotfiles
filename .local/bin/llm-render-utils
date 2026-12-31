@@ -77,9 +77,20 @@ llmru_ansi_role_style() {
   printf "%s" "$llmru_ansi_style"
 }
 
+llmru_print_with_style() {
+  llmru_ansi_escape "0;$1"
+  shift
+  printf "$@"
+  llmru_ansi_escape "0"
+}
+
+llmru_default_renderer_role_header() {
+  llmru_print_with_style "$(llmru_ansi_role_style "$1")" "%s" "${2:-$1}"
+}
+
 llmru_default_renderer_file_image() {
-  llmru_ansi_escape "$(llmru_ansi_role_style "$2")"
-  printf "%s " "$2"
+  llmru_default_renderer_role_header "$2"
+  printf " "
   llmru_ansi_escape "$llmcs_opt_accent_style"
   case $1 in
     message-image)  printf "image: " ;;
@@ -215,41 +226,37 @@ llmru_default_renderer() {
       return
       ;;
     message-text)
-      llmru_ansi_escape "$(llmru_ansi_role_style "$2")"
-      printf "%s" "$2"
+      llmru_default_renderer_role_header "$2"
+      echo
       case $2 in
         developer|system)
-          llmru_ansi_escape "0;$(llmru_ansi_role_color "$2")"
+          llmru_ansi_escape "$(llmru_ansi_role_color "$2")"
           ;;
         *)
-          llmru_ansi_escape "0;$llmcs_opt_content_style"
+          llmru_ansi_escape "$llmcs_opt_content_style"
           ;;
       esac
-      echo
       ;;
     message-image|message-file)
       llmru_default_renderer_file_image "$1" "$2"
       return
       ;;
     message-injected)
-      llmru_ansi_escape "$llmcs_opt_accent_style"
-      printf "injected "
-      llmru_ansi_escape "$(llmru_ansi_role_style "$2")"
-      printf "%s" "$2"
-      llmru_ansi_escape "0"
+      llmru_print_with_style "$llmcs_opt_accent_style" injected
+      printf " "
+      llmru_default_renderer_role_header "$2"
       echo
       llmru_ansi_escape "$llmcs_opt_notice_style"
       ;;
     message-refusal)
-      llmru_ansi_escape "$llmcs_opt_error_style"
-      printf "%s refusal" "$2"
-      llmru_ansi_escape "0;$llmcs_opt_error"
+      llmru_print_with_style "$llmcs_opt_error_style" "%s refusal" "$2"
       echo
+      llmru_ansi_escape "$llmcs_opt_error"
       ;;
     reasoning|reasoning-summary)
-      llmru_ansi_escape "$(llmru_ansi_role_style assistant);$llmcs_opt_muted_style;3"
-      printf "%s" "$1"
-      llmru_ansi_escape "0"
+      llmru_print_with_style \
+        "$(llmru_ansi_role_style assistant);$llmcs_opt_muted_style;3" \
+        "%s" "$1"
       echo
       llmru_ansi_escape "$llmcs_opt_muted_style;3"
       ;;
