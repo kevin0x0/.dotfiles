@@ -15,12 +15,12 @@ llmcs_opt_role_unknown_style='1;30'
 llmcs_opt_accent=36
 llmcs_opt_accent_alt=34
 llmcs_opt_argument=33
-llmcs_opt_content=33
+llmcs_opt_content=39
 
 llmcs_opt_accent_style='1;36'
 llmcs_opt_accent_alt_style='1;34'
-llmcs_opt_argument_style='1;33'
-llmcs_opt_content_style='33'
+llmcs_opt_argument_style='33'
+llmcs_opt_content_style='39'
 
 llmcs_opt_success=32
 llmcs_opt_error=31
