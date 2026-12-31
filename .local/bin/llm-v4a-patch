@@ -1,26 +1,28 @@
-#!/bin/sh
-
-. llm-load
-llmld_load llm-chat-common
-llmcc_set_public_files_var "$2"
-llmcc_tool_source_config "apply_patch"
+# vim: ft=sh
 
 initial_line_number=$1
-no_tty=$3
-title=$4
+no_tty=$2
+title=$3
 
-set --
-[ -n "$opt_allowed_dir" ] && set -- "$@" "$opt_allowed_dir"
-[ -z "$opt_exclude_cwd" ] && set -- "$@" "./"
-[ -z "$opt_exclude_tmp" ] && set -- "$@" "/tmp"
-if [ -n "$opt_allowed_dir_list" ]; then
-  if ! command eval 'set -- "$@" '"$opt_allowed_dir_list" >/dev/null 2>&1; then
-    printf "user configuration error: invalid value for \$opt_allowed_dir_list: %s\n" "$opt_allowed_dir_list"
-    exit 1
+set -- --
+
+opt_base_dir=
+opt_reject=
+if [ -n "$llmtc_chat_session_available" ]; then
+  llmcc_tool_source_config apply_patch
+  config=
+  if llmcc_tool_locate_config config apply_patch.path; then
+    while read -r line; do
+      if ! command eval "path=$line" >/dev/null 2>&1; then
+        printf "user configuration error: can not eval path: %s\n" "$line"
+        exit 1
+      fi
+      set -- "$@" "$path"
+    done <"$config"
+  else
+    set -- "$@" . /tmp
   fi
 fi
-set -- -- "$@"
-
 [ -n "$opt_base_dir" ] && set -- -d "$opt_base_dir" "$@"
 [ -n "$opt_reject" ] && set -- -r "$@"
 

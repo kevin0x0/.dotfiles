@@ -161,13 +161,23 @@ llmcc_hook_get_runtime_config() {
   eval " $1="'$llmcu_runtime_configdir/config/hooks/$2'
 }
 
+llmcc_tool_locate_config() {
+  llmcu_locate_config_item "$1" "config/tools/$2"
+}
+
 llmcc_tool_source_config() {
-  llmcu_locate_config_item llmcc_f "config/tools/$1"
+  llmcc_f=
+  llmcc_tool_locate_config llmcc_f "$1"
   llmcc_source_config "$llmcc_f"
 }
 
+llmcc_hook_locate_config() {
+  llmcu_locate_config_item "$1" "config/hooks/$2"
+}
+
 llmcc_hook_source_config() {
-  llmcu_locate_config_item llmcc_f "config/hooks/$1"
+  llmcc_f=
+  llmcc_hook_locate_config llmcc_f "$1"
   llmcc_source_config "$llmcc_f"
 }
 

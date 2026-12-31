@@ -1,7 +1,3 @@
 # vim: ft=sh
 
-jq -j '.output // ""' \
-  | llm-v4a-render-result "$@" -- \
-      "$llmcs_opt_notice_style" \
-      "$llmcs_opt_warning" \
-      "$llmcs_opt_accent"
+jq -j '.output // ""' | . llm-v4a-render-result

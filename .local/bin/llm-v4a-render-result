@@ -1,14 +1,6 @@
-#!/bin/sh
-
-. llm-load
-llmld_load llm-tool-render-utils
+# vim: ft=sh
 
 llmtr_parse_options "" "$@"
-shift "$((OPTIND - 1))"
-llmcs_opt_notice_style=${1:-$llmcs_opt_notice_style}
-llmcs_opt_warning=${2:-$llmcs_opt_warning}
-llmcs_opt_accent=${3:-$llmcs_opt_accent}
 
 llmtr_render_header "$llmcs_opt_notice_style" 'apply_patch'
-llmtr_render_lines '' '' '' \
-  "$llmcs_opt_accent" "$llmcs_opt_warning"
+llmtr_render_lines
