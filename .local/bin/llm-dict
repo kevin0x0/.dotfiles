@@ -2,5 +2,5 @@
 
 . llm-load
 llmld_load llm-config-utils
-llmcu_locate_config_item prompt_template prompts/dict.template || exit
+llmcu_locate_config_item prompt_template prompts/builtin/dict.template || exit
 exec llm-lang-task -p "$prompt_template" "$@"

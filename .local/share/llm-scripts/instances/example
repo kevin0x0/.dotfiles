@@ -27,7 +27,7 @@ if [ "$llm_scriptname" = llm-chat ]; then
   opt_prompt='You are a helpful assistant.'
   # If opt_prompt_file is set instead, the file's content is used as the
   # prompt.
-  # llmcu_locate_config_item opt_prompt_file prompts/generic
+  # llmcu_locate_config_item opt_prompt_file prompts/builtin/generic
 
   # Specify the tools of the default tool set: a space-separated list of
   # glob patterns.
@@ -48,5 +48,5 @@ if [ "$llm_scriptname" = llm-chat ]; then
   #
   # 3. Enable deferred loading by default:
   #    opt_extra_tools='manage_*'
-  #    llmcu_source_configfile @snippets/defer-loading
+  #    llmcu_source_configfile @snippets/builtin/defer-loading
 fi

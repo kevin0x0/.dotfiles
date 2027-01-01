@@ -262,7 +262,7 @@ llmcv_default_make_summarizer_input() {
 
   summarizer_prompt=$opt_summarizer_prompt
   if [ -z "$summarizer_prompt" ]; then
-    if ! llmcu_locate_config_item summarizer_prompt prompts/default-summarizer; then
+    if ! llmcu_locate_config_item summarizer_prompt prompts/builtin/default-summarizer; then
       llm_chat_error default-make-summarizer-input \
         "summarizer prompt not provided and the default prompt is not available"
       return 1
