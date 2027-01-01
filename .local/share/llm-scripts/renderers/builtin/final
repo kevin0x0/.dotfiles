@@ -18,7 +18,7 @@ llmrx_builtin_final_end() {
 
 llmcu_source_configfile @renderers/builtin/null
 
-llmrd_render_cmd_message_text=llmrx_builtin_final_renderer
-llmrd_render_cmd_message_refusal=llmrx_builtin_final_renderer
+opt_llmrd_render_cmd_message_text=llmrx_builtin_final_renderer
+opt_llmrd_render_cmd_message_refusal=llmrx_builtin_final_renderer
 
-llmrd_render_end=llmrx_builtin_final_end
+opt_llmrd_render_end=llmrx_builtin_final_end

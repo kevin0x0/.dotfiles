@@ -10,6 +10,24 @@ llmrd_statedir=
 llmrd_renderer_statedir=
 llmrd_chat_session_state_dir=
 
+
+opt_llmrd_render_cmd_message_text=
+opt_llmrd_render_cmd_message_injected=
+opt_llmrd_render_cmd_message_refusal=
+opt_llmrd_render_cmd_message_image=
+opt_llmrd_render_cmd_message_file=
+opt_llmrd_render_cmd_reasoning=
+opt_llmrd_render_cmd_reasoning_summary=
+opt_llmrd_render_cmd_fallback=
+opt_llmrd_render_cmd_preparing_call=
+opt_llmrd_render_cmd_preparing_builtin=
+opt_llmrd_render_cmd_tool_call=
+opt_llmrd_render_cmd_tool_output=
+opt_llmrd_render_cmd_nop=
+
+opt_llmrd_render_begin=
+opt_llmrd_render_end=
+
 llmrd_init() {
   llmrd_statedir=$1
   llmrd_renderer_statedir=$llmrd_statedir/renderer-tmp
@@ -211,7 +229,7 @@ llmrd_dispatch_render_event() (
   trap '' INT
   trap ':' PIPE
 
-  command eval llmrd_render_cmd='$llmrd_render_begin'
+  command eval llmrd_render_cmd='$opt_llmrd_render_begin'
   [ -n "$llmrd_render_cmd" ] && command eval " $llmrd_render_cmd" </dev/null
 
   exec 3>&1
@@ -228,7 +246,7 @@ llmrd_dispatch_render_event() (
         trap '' TTOU
         exec >&3
         exec <"$1"
-        command eval llmrd_render_cmd='$llmrd_render_cmd_'$(printf "%s" "$llmrd_event" | tr -- '-' '_')
+        command eval llmrd_render_cmd='$opt_llmrd_render_cmd_'$(printf "%s" "$llmrd_event" | tr -- '-' '_')
         llmrd_render_cmd=${llmrd_render_cmd:-'llmrd_default_renderer "$llmrd_event" "$llmrd_argument"'}
         jq --unbuffered -j '.' | command eval " $llmrd_render_cmd"
       )&
@@ -244,7 +262,7 @@ llmrd_dispatch_render_event() (
     continue
   done
 
-  command eval llmrd_render_cmd='$llmrd_render_end'
+  command eval llmrd_render_cmd='$opt_llmrd_render_end'
   [ -n "$llmrd_render_cmd" ] && command eval " $llmrd_render_cmd" </dev/null >&3
 
   exit 0

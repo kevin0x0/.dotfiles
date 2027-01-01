@@ -53,6 +53,7 @@ complete_o() {
     "$(find_in_path llm-chat-conversation)" \
     "$(find_in_path llm-config-utils)" \
     "$(find_in_path llm-colorscheme)" \
+    "$(find_in_path llm-renderer-dispatch-utils)" \
     "$(find_in_path llm-render-utils)" \
     "$(find_in_path llm-tool-utils)" \
     "$(find_in_path llm-tool-call-utils)" \
