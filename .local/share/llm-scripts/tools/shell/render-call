@@ -12,17 +12,17 @@ try (
 '
 jq -Rsr -- "$program" | {
   IFS= read -r background
-  set -- "$llmcs_opt_notice_style" "shell"
-  [ -n "$background" ] && set -- "$@" "$llmcs_opt_warning_style" "background"
+  set -- "$opt_llmcs_notice_style" "shell"
+  [ -n "$background" ] && set -- "$@" "$opt_llmcs_warning_style" "background"
   llmru_render_header "$@"
 
   {
     IFS= read -r intent
     printf "# %s\n" "$intent" \
-      | llmru_run_filter_on_color llmru_filter_color_line "$llmcs_opt_warning"
+      | llmru_run_filter_on_color llmru_filter_color_line "$opt_llmcs_warning"
 
     highlight_format=
-    if [ -n "$llmru_opt_color_enabled" ]; then
+    if [ -n "$opt_llmru_color_enabled" ]; then
       case $(command termcolors) in
         16777216) highlight_format=truecolor ;;
         *)        highlight_format=ansi ;;

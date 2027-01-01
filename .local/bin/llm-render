@@ -4,7 +4,7 @@
 llmld_load llm-config-utils llm-renderer-dispatch-utils llm-render-utils
 
 opt_color=auto
-llmcu_opt_fromfile=
+opt_llmcu_fromfile=
 
 llm_scriptname=llm-render
 [ -f "$llmcu_configdir/llm-render" ] && . -- "$llmcu_configdir/llm-render"
@@ -12,12 +12,13 @@ llm_scriptname=llm-render
 while getopts "f:o:O:c:" opt; do
   case $opt in
     f)
-      llmcu_opt_fromfile=1
+      opt_llmcu_fromfile=1
       ;;
-    [oO])
-      option_prefix=opt_
-      [ "$opt" = O ] && option_prefix=
-      llmcu_evaluate_option "$OPTARG" "$option_prefix"
+    o)
+      llmcu_evaluate_option "$OPTARG"
+      ;;
+    O)
+      llmcu_evaluate_option "$OPTARG" 1
       ;;
     c)
       llmcu_source_configfile "$OPTARG"
@@ -30,14 +31,14 @@ done
 
 case $opt_color in
   auto)
-    llmru_opt_color_enabled=
-    [ -t 1 ] && llmru_opt_color_enabled=1
+    opt_llmru_color_enabled=
+    [ -t 1 ] && opt_llmru_color_enabled=1
     ;;
   never)
-    llmru_opt_color_enabled=
+    opt_llmru_color_enabled=
     ;;
   always)
-    llmru_opt_color_enabled=1
+    opt_llmru_color_enabled=1
     ;;
 esac
 

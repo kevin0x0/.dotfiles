@@ -30,13 +30,13 @@ while getopts "I:i:fFNu:a:sr:m:t:T:A:M:o:" opt; do
       llmcu_getarg opt_input "$OPTARG"
       ;;
     f)
-      llmcu_set_boolean_option llmcu_opt_fromfile
+      llmcu_set_boolean_option opt_llmcu_fromfile
       ;;
     F)
-      llmcu_set_boolean_option llmcu_opt_fromfd
+      llmcu_set_boolean_option opt_llmcu_fromfd
       ;;
     N)
-      llmcu_set_boolean_option llmcu_opt_trim_newline
+      llmcu_set_boolean_option opt_llmcu_trim_newline
       ;;
     u)
       llmcu_getarg opt_responses_base_url "$OPTARG"
@@ -68,7 +68,7 @@ while getopts "I:i:fFNu:a:sr:m:t:T:A:M:o:" opt; do
       llmcu_getarg opt_mock "$OPTARG"
       ;;
     o)
-      llmcu_evaluate_option "opt_$OPTARG" || exit
+      llmcu_evaluate_option "$OPTARG" || exit
       ;;
     \?)
       exit 2

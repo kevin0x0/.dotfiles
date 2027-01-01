@@ -3,7 +3,7 @@
 llmld_load llm-tool-render-utils llm-render-utils
 
 llmtu_output_json=
-llmtu_opt_auto_approval=
+opt_llmtu_auto_approval=
 
 llmtu_error() {
   if [ -n "$llmtu_output_json" ]; then
@@ -54,14 +54,14 @@ llmtu_approval() {
     llmtu_script_path=$1; shift
     printf "%s;" '. llm-load; llmld_load llm-tool-render-utils'
 
-    llmru_opt_color_enabled=$1
-    llmru_opt_output_amount=$2
+    opt_llmru_color_enabled=$1
+    opt_llmru_output_amount=$2
     llmtr_dump_env "$llmtc_tooldir" "$llm_chat_opt_state_dir"
 
     command shell-escape -- . -- "$llmtu_script_path"
   )
 
-  case " $llmtu_opt_auto_approval " in
+  case " $opt_llmtu_auto_approval " in
     *" $llmtc_toolname "*)
       llmtu_on_approval
       ;;

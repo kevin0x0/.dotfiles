@@ -62,16 +62,16 @@ while getopts "$llm_file_manager_options" opt; do
       llmcu_getarg opt_purpose "$OPTARG"
       ;;
     f)
-      llmcu_set_boolean_option llmcu_opt_fromfile
+      llmcu_set_boolean_option opt_llmcu_fromfile
       ;;
     C)
       # do nothing
       ;;
     F)
-      llmcu_set_boolean_option llmcu_opt_fromfd
+      llmcu_set_boolean_option opt_llmcu_fromfd
       ;;
     N)
-      llmcu_set_boolean_option llmcu_opt_trim_newline
+      llmcu_set_boolean_option opt_llmcu_trim_newline
       ;;
     a)
       llmcu_set_boolean_option opt_all

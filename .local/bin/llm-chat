@@ -31,7 +31,7 @@ opt_extra_tools_parameters=''
 opt_show_conversation_on_startup=-1
 opt_color=auto
 opt_no_tty=
-opt_repl_prompt_template='$(llmru_ansi_escape "$llmcs_opt_accent;1")llm> $(llmru_ansi_escape "0")'
+opt_repl_prompt_template='$(llmru_ansi_escape "$opt_llmcs_accent;1")llm> $(llmru_ansi_escape "0")'
 opt_repl_reader=
 opt_repl_read_wrapper=
 opt_repl_reader_ignore=
@@ -75,8 +75,8 @@ opt_mock_api=
 opt_mock_tool=
 opt_mock_file=
 
-llmcu_opt_fromfile=
-llmcu_opt_fromfd=
+opt_llmcu_fromfile=
+opt_llmcu_fromfd=
 
 . llm-load
 
@@ -121,22 +121,23 @@ set -- "$@"
 
 while getopts "$llm_chat_options" opt; do
   case $opt in
-    [oO])
-      option_prefix=opt_
-      [ "$opt" = O ] && option_prefix=
-      llmcu_evaluate_option "$OPTARG" "$option_prefix"
+    o)
+      llmcu_evaluate_option "$OPTARG"
+      ;;
+    O)
+      llmcu_evaluate_option "$OPTARG" 1
       ;;
     n)
-      llmcu_set_boolean_option llmcu_opt_inverse_boolean_option
+      llmcu_set_boolean_option opt_llmcu_inverse_boolean_option
       ;;
     N)
-      llmcu_set_boolean_option llmcu_opt_trim_newline
+      llmcu_set_boolean_option opt_llmcu_trim_newline
       ;;
     f)
-      llmcu_set_boolean_option llmcu_opt_fromfile
+      llmcu_set_boolean_option opt_llmcu_fromfile
       ;;
     F)
-      llmcu_set_boolean_option llmcu_opt_fromfd
+      llmcu_set_boolean_option opt_llmcu_fromfd
       ;;
     s)
       llmcu_set_boolean_option opt_stream
@@ -291,26 +292,26 @@ llm_chat_command_warning() {
 }
 
 llm_chat_update_render_utils_options() {
-  llmru_opt_color_enabled=
+  opt_llmru_color_enabled=
   case $opt_color in
     auto)
-      [ -t 1 ] && llmru_opt_color_enabled=1 || llmru_opt_color_enabled=
+      [ -t 1 ] && opt_llmru_color_enabled=1 || opt_llmru_color_enabled=
       ;;
     always)
-      llmru_opt_color_enabled=1
+      opt_llmru_color_enabled=1
       ;;
     never)
-      llmru_opt_color_enabled=
+      opt_llmru_color_enabled=
       ;;
   esac
 }
 
 llm_chat_update_tool_call_options() {
-  llmtc_opt_mock=$opt_mock_tool
+  opt_llmtc_mock=$opt_mock_tool
 }
 
 llm_chat_update_log_options() {
-  llmlg_opt_color=$opt_color
+  opt_llmlg_color=$opt_color
 }
 
 llm_chat_update_compaction_threshold() {
@@ -348,7 +349,7 @@ llm_chat_update_exposed_options() {
   llm_chat_opt_state_dir=$opt_state_dir
   llm_chat_opt_no_tty=$opt_no_tty
   llm_chat_opt_chat_title=$opt_chat_title
-  llm_chat_opt_color_enabled=$llmru_opt_color_enabled
+  llm_chat_opt_color_enabled=$opt_llmru_color_enabled
 
   # expose provider/model related options
   llm_chat_opt_responses_base_url=$opt_responses_base_url

@@ -1,3 +1,3 @@
 # vim: ft=sh
 
-llmru_render_header "$llmcs_opt_progress_style" "searching web"
+llmru_render_header "$opt_llmcs_progress_style" "searching web"

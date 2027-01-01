@@ -24,25 +24,25 @@ try (
   IFS= read -r arg2
 
   if [ "$op" = error ]; then
-    llmru_render_header "$llmcs_opt_error_style" 'doc error'
+    llmru_render_header "$opt_llmcs_error_style" 'doc error'
     printf "%s\n" "$arg1" \
-      | llmru_run_filter_on_color llmru_filter_color_line "$llmcs_opt_error" \
+      | llmru_run_filter_on_color llmru_filter_color_line "$opt_llmcs_error" \
       | llmru_render_lines
     cat >/dev/null
     exit 0
   fi
 
-  set -- "$llmcs_opt_notice_style" 'doc' "$llmcs_opt_argument_style" "$op"
+  set -- "$opt_llmcs_notice_style" 'doc' "$opt_llmcs_argument_style" "$op"
   if [ "$op" = list ]; then
     set -- "$@" \
-      "$llmcs_opt_argument_style" "$arg1" \
-      "$llmcs_opt_argument_style" "$arg2"
+      "$opt_llmcs_argument_style" "$arg1" \
+      "$opt_llmcs_argument_style" "$arg2"
   else
-    set -- "$@" "$llmcs_opt_argument_style" "$arg1"
+    set -- "$@" "$opt_llmcs_argument_style" "$arg1"
   fi
   llmru_render_header "$@"
 
   llmru_complete_newline \
-    | llmru_run_filter_on_color llmru_filter_color_line "$llmcs_opt_content" \
+    | llmru_run_filter_on_color llmru_filter_color_line "$opt_llmcs_content" \
     | llmru_render_lines
 }

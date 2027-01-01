@@ -24,7 +24,7 @@ llmrd_get_renderer_statedir() {
 }
 
 llmrd_default_renderer_fallback_header() {
-  llmru_print_spans_in_style "$llmcs_opt_muted;1" "$1"
+  llmru_print_spans_in_style "$opt_llmcs_muted;1" "$1"
 }
 
 llmrd_default_renderer_file_image() {
@@ -35,10 +35,10 @@ llmrd_default_renderer_file_image() {
   esac
   llmru_print_spans_in_style \
     "$(llmru_ansi_role_style "$2")" "$2" \
-    "$llmcs_opt_accent_style" "$llmrd_kind"
+    "$opt_llmcs_accent_style" "$llmrd_kind"
 
   printf " "
-  llmru_ansi_escape "$llmcs_opt_argument_style"
+  llmru_ansi_escape "$opt_llmcs_argument_style"
 
   llmrd_data=$(cat)
   if ! jq -ejn --argjson data "$llmrd_data" '$data | .file_url // .image_url // .file_data // empty'; then
@@ -171,7 +171,7 @@ llmrd_default_renderer() {
           llmru_ansi_escape "$(llmru_ansi_role_color "$2")"
           ;;
         *)
-          llmru_ansi_escape "$llmcs_opt_content"
+          llmru_ansi_escape "$opt_llmcs_content"
           ;;
       esac
       ;;
@@ -181,24 +181,24 @@ llmrd_default_renderer() {
       ;;
     message-injected)
       llmru_print_spans_in_style \
-        "$llmcs_opt_accent_style" injected \
+        "$opt_llmcs_accent_style" injected \
         "$(llmru_ansi_role_style "$2")" "$2"
       echo
-      llmru_ansi_escape "$llmcs_opt_notice"
+      llmru_ansi_escape "$opt_llmcs_notice"
       ;;
     message-refusal)
       llmru_print_spans_in_style \
         "$(llmru_ansi_role_style "$2")" "$2" \
-        "$llmcs_opt_error_style" refusal
+        "$opt_llmcs_error_style" refusal
       echo
-      llmru_ansi_escape "$llmcs_opt_error"
+      llmru_ansi_escape "$opt_llmcs_error"
       ;;
     reasoning|reasoning-summary)
       llmru_print_spans_in_style \
-        "$(llmru_ansi_role_style assistant);$llmcs_opt_muted;3" \
+        "$(llmru_ansi_role_style assistant);$opt_llmcs_muted;3" \
         "$1"
       echo
-      llmru_ansi_escape "$llmcs_opt_muted;3"
+      llmru_ansi_escape "$opt_llmcs_muted;3"
       ;;
   esac
 

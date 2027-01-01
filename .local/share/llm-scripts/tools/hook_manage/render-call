@@ -45,7 +45,7 @@ files=$(decode "$files")
 subject=$event
 [ -n "$name" ] && subject=$event/$name
 
-style=$llmcs_opt_success_style
+style=$opt_llmcs_success_style
 action=$operation
 body=
 content_kind=
@@ -59,7 +59,7 @@ case $operation in
     esac
     ;;
   remove)
-    style=$llmcs_opt_warning_style
+    style=$opt_llmcs_warning_style
     ;;
   install)
     subject=
@@ -67,7 +67,7 @@ case $operation in
     content_kind=plain
     ;;
   *)
-    style=$llmcs_opt_error_style
+    style=$opt_llmcs_error_style
     action=error
     subject=
     body="unknown hook operation: $operation"
@@ -75,13 +75,13 @@ case $operation in
 esac
 
 set -- "$style" "hook_manage $action"
-[ -n "$subject" ] && set -- "$@" "$llmcs_opt_argument_style" "$subject"
+[ -n "$subject" ] && set -- "$@" "$opt_llmcs_argument_style" "$subject"
 llmru_render_header "$@"
 
 case $content_kind in
   script)
     highlight_format=
-    if [ -n "$llmru_opt_color_enabled" ]; then
+    if [ -n "$opt_llmru_color_enabled" ]; then
       case $(command termcolors) in
         16777216) highlight_format=truecolor ;;
         *)        highlight_format=ansi ;;

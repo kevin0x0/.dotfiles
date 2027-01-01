@@ -1,3 +1,3 @@
 # vim: ft=sh
 
-llmru_render_header "$llmcs_opt_progress_style" "writing orchestration to debug hook"
+llmru_render_header "$opt_llmcs_progress_style" "writing orchestration to debug hook"

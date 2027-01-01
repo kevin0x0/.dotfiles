@@ -79,10 +79,10 @@ program='
 
 jq -r --arg line_prefix "$line_prefix" -- "$program" | {
   IFS= read -r status
-  style=$llmcs_opt_success_style
+  style=$opt_llmcs_success_style
   case $status in
-    error) style=$llmcs_opt_error_style ;;
-    rejected) style=$llmcs_opt_warning_style ;;
+    error) style=$opt_llmcs_error_style ;;
+    rejected) style=$opt_llmcs_warning_style ;;
   esac
 
   llmru_render_header "$style" "shell $status"
@@ -92,8 +92,8 @@ jq -r --arg line_prefix "$line_prefix" -- "$program" | {
     else
       while IFS= read -r kind; do
         printf "%s\n" "$kind" \
-          | llmru_run_filter_on_color llmru_filter_color_line "$llmcs_opt_notice;1" \
-          | (llmru_opt_output_amount=1; llmru_render_lines '' '▾ ' '' "$llmcs_opt_accent_alt;1")
+          | llmru_run_filter_on_color llmru_filter_color_line "$opt_llmcs_notice;1" \
+          | (opt_llmru_output_amount=1; llmru_render_lines '' '▾ ' '' "$opt_llmcs_accent_alt;1")
 
         while IFS= read -r line && IFS= read -r nl; do
           printf "%s" "$line"

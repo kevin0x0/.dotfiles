@@ -13,18 +13,18 @@ jq -r '
   end
 ' | {
   read -r status
-  style=$llmcs_opt_success_style
-  color=$llmcs_opt_success
+  style=$opt_llmcs_success_style
+  color=$opt_llmcs_success
   status_text=done
   case $status in
     error)
-      style=$llmcs_opt_error_style
-      color=$llmcs_opt_error
+      style=$opt_llmcs_error_style
+      color=$opt_llmcs_error
       status_text=error
       ;;
     rejected)
-      style=$llmcs_opt_warning_style
-      color=$llmcs_opt_warning
+      style=$opt_llmcs_warning_style
+      color=$opt_llmcs_warning
       status_text=rejected
       ;;
   esac

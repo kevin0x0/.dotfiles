@@ -2,10 +2,10 @@
 
 llmld_load llm-log
 
-llmcu_opt_fromfile=
-llmcu_opt_fromfd=
-llmcu_opt_trim_newline=
-llmcu_opt_inverse_boolean_option=
+opt_llmcu_fromfile=
+opt_llmcu_fromfd=
+opt_llmcu_trim_newline=
+opt_llmcu_inverse_boolean_option=
 
 llmcu_error() {
   llmlg_error "llmcu/$1" "$2"
@@ -81,19 +81,19 @@ llmcu_find_in_path() {
 }
 
 llmcu_getarg() {
-  if [ -n "$llmcu_opt_fromfd" ]; then
+  if [ -n "$opt_llmcu_fromfd" ]; then
     llmcu_arg=$(cat <&"$2"; echo x)
     llmcu_arg=${llmcu_arg%x}
-    llmcu_opt_fromfd=
-  elif [ -n "$llmcu_opt_fromfile" ]; then
+    opt_llmcu_fromfd=
+  elif [ -n "$opt_llmcu_fromfile" ]; then
     llmcu_arg=$(cat -- "$2"; echo x)
     llmcu_arg=${llmcu_arg%x}
-    llmcu_opt_fromfile=
+    opt_llmcu_fromfile=
   else
     llmcu_arg=$2
   fi
-  [ -n "$llmcu_opt_trim_newline" ] && llmcu_arg=${llmcu_arg%$'\n'}
-  llmcu_opt_trim_newline=
+  [ -n "$opt_llmcu_trim_newline" ] && llmcu_arg=${llmcu_arg%$'\n'}
+  opt_llmcu_trim_newline=
   case $1 in
     *+) set -- "${1%+}"; eval "llmcu_arg=\$$1"'$llmcu_arg' ;;
     *@)
@@ -108,9 +108,9 @@ llmcu_getarg() {
 }
 
 llmcu_set_boolean_option() {
-  if [ -n "$llmcu_opt_inverse_boolean_option" ]; then
+  if [ -n "$opt_llmcu_inverse_boolean_option" ]; then
     eval "$1="
-    llmcu_opt_inverse_boolean_option=
+    opt_llmcu_inverse_boolean_option=
   else
     eval "$1=1"
   fi
@@ -261,18 +261,26 @@ llmcu_source_configfile_with_args() {
 }
 
 llmcu_evaluate_option_name() {
-  llmcu_raw_optname=$2
-  llmcu_raw_optname_last_comp=${llmcu_raw_optname##*.}
-  llmcu_raw_optname_other_comp=${llmcu_raw_optname%"$llmcu_raw_optname_last_comp"}
-  llmcu_raw_optname_last_comp=$3$llmcu_raw_optname_last_comp
-  llmcu_raw_optname=$llmcu_raw_optname_other_comp$llmcu_raw_optname_last_comp
+  case $2 in
+    llm*.*)
+      llmcu_raw_optname=${2%%.*}
+      llmcu_raw_optname=${llmcu_raw_optname}_${2#*.}
+      ;;
+    *)
+      llmcu_raw_optname=$2
+      ;;
+  esac
   llmcu_optname=
   while [ -n "$llmcu_raw_optname" ]; do
     llmcu_part=${llmcu_raw_optname%%[-.]*}
     llmcu_raw_optname=${llmcu_raw_optname#"$llmcu_part"}
     case $llmcu_raw_optname in
-      [-.]*)
+      -*)
         llmcu_optname=$llmcu_optname${llmcu_part}_
+        llmcu_raw_optname=${llmcu_raw_optname#?}
+        ;;
+      .*)
+        llmcu_optname=$llmcu_optname${llmcu_part}__
         llmcu_raw_optname=${llmcu_raw_optname#?}
         ;;
       '')
@@ -281,11 +289,15 @@ llmcu_evaluate_option_name() {
     esac
   done
 
-  eval " $1="'$llmcu_optname'
+  eval " $1="'opt_$llmcu_optname'
 }
 
 llmcu_evaluate_option() {
-  llmcu_evaluate_option_name llmcu_optname "${1%%=*}" "$2"
+  if [ -n "$2" ]; then
+    llmcu_optname=${1%%=*}
+  else
+    llmcu_evaluate_option_name llmcu_optname "${1%%=*}"
+  fi
   case $1 in
     *=*)
       ;;

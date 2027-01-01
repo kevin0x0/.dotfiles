@@ -1,6 +1,6 @@
 # vim: ft=sh
 
-llmru_render_header "$llmcs_opt_notice_style" 'apply_patch'
+llmru_render_header "$opt_llmcs_notice_style" 'apply_patch'
 
 should_reset_line() {
   llmru_ltrim_ansi_color line "$llmru_line"
@@ -15,8 +15,8 @@ should_reset_line() {
 llmru_mark_common_cntrl_chars \
   | llmru_complete_newline \
   | llmru_run_on_color llmru_color_pattern \
-    '0' "$llmcs_opt_success" '^\+.*$' '&' \
-    '0' "$llmcs_opt_error" '^-.*$' '&' \
+    '0' "$opt_llmcs_success" '^\+.*$' '&' \
+    '0' "$opt_llmcs_error" '^-.*$' '&' \
     '0' '1' '^@@.*$' '&' \
     '0' '1' '^\*\*\* .*$' '&' \
   | llmru_render_lines should_reset_line

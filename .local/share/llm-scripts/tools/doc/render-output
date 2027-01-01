@@ -17,10 +17,10 @@ else
 end
 ' | {
   IFS= read -r status
-  style=$llmcs_opt_success_style
-  color=$llmcs_opt_content
+  style=$opt_llmcs_success_style
+  color=$opt_llmcs_content
   case $status in
-    error) style=$llmcs_opt_error_style; color=$llmcs_opt_error ;;
+    error) style=$opt_llmcs_error_style; color=$opt_llmcs_error ;;
   esac
   llmru_render_header "$style" "doc $status"
 

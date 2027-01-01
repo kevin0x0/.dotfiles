@@ -117,9 +117,9 @@ render_context() {
   _context_ratio=$(percent "$llm_chat_last_total_tokens" "$opt_model_context_size")
   _context_ratio_length=${#_context_ratio}
 
-  _color_fg=$llmcs_opt_success
+  _color_fg=$opt_llmcs_success
   if [ "$_context_ratio" != "?" ] && [ "${_context_ratio%%.*}" -gt 60 ]; then
-    _color_fg=$llmcs_opt_warning
+    _color_fg=$opt_llmcs_warning
   fi
 
   _colored_context_ratio=$(color "$_color_fg" "$_context_ratio")
@@ -178,15 +178,15 @@ render_header() {
     case $header in
       turn)
         my_ordinal_turn=$(ordinal "$turn")
-        text="the $(color "$llmcs_opt_argument;1" "$my_ordinal_turn") turn"
+        text="the $(color "$opt_llmcs_argument;1" "$my_ordinal_turn") turn"
         length=$((${#my_ordinal_turn} + 9))
         ;;
       status)
         case $llm_chat_last_status in
-          failure)      status_color=$llmcs_opt_error ;;
-          interrupted)  status_color=$llmcs_opt_warning ;;
-          success)      status_color=$llmcs_opt_success ;;
-          *)            status_color="$llmcs_opt_muted;1" ;;
+          failure)      status_color=$opt_llmcs_error ;;
+          interrupted)  status_color=$opt_llmcs_warning ;;
+          success)      status_color=$opt_llmcs_success ;;
+          *)            status_color="$opt_llmcs_muted;1" ;;
         esac
         text=$(color "$status_color" "$llm_chat_last_status")
         length=${#llm_chat_last_status}
@@ -279,7 +279,7 @@ render_column() {
   turn_row_header_text_length=${7:-${#turn_row_header_text}}
   acc_row_header_text=$8
   acc_row_header_text_length=${9:-${#acc_row_header_text}}
-  header_row_color=${10:-$llmcs_opt_notice}
+  header_row_color=${10:-$opt_llmcs_notice}
   shift 10
 
   row_header_text_length=$acc_row_header_text_length
@@ -393,7 +393,7 @@ render_kvpair() {
   column_sep=$8
   column_sep_length=${9:-${#column_sep}}
   max_column=${10}
-  key_color=${11:-$llmcs_opt_notice}
+  key_color=${11:-$opt_llmcs_notice}
   shift 11
 
   valid_width=$((width - left_padding - right_padding))
@@ -421,7 +421,7 @@ render_kvpair() {
       model)
         value_text=$model
         value_length=${#value_text}
-        value_text=$(color "$llmcs_opt_argument;1" "$value_text")
+        value_text=$(color "$opt_llmcs_argument;1" "$value_text")
         ;;
       *)
         validate_specifier "$kvpair" || continue
@@ -759,7 +759,7 @@ parse_header_callback() {
   na_rpadding=${na_rpadding:-0}
   [ -z "${na_sep+1}" ] && na_sep=' ● '
   na_sep_length=${na_sep_length:-${#na_sep}}
-  [ -z "${na_text+1}" ] && { na_text=$(color "$llmcs_opt_notice" "◈ statistics"); na_text_length=12; }
+  [ -z "${na_text+1}" ] && { na_text=$(color "$opt_llmcs_notice" "◈ statistics"); na_text_length=12; }
   na_text_length=${na_text_length:-${#na_text}}
 
   result=$(render_header "$na_lpadding" "$na_rpadding" "$width" "$na_sep" "$na_sep_length" "$na_text" "$na_text_length" "$@"; echo x)
@@ -778,13 +778,13 @@ parse_column_callback() {
   na_sep_length=${na_sep_length:-${#na_sep}}
 
   if [ -z "${na_turn_row_header_text+1}" ]; then
-    na_turn_row_header_text="▸ $(color "$llmcs_opt_notice" "turn ")"
+    na_turn_row_header_text="▸ $(color "$opt_llmcs_notice" "turn ")"
     na_turn_row_header_text_length=7
   fi
   na_turn_row_header_text_length=${na_turn_row_header_text_length:-${#na_turn_row_header_text}}
 
   if [ -z "${na_acc_row_header_text+1}" ]; then
-    na_acc_row_header_text="▸ $(color "$llmcs_opt_notice" "acc  ")"
+    na_acc_row_header_text="▸ $(color "$opt_llmcs_notice" "acc  ")"
     na_acc_row_header_text_length=7
   fi
   na_acc_row_header_text_length=${na_acc_row_header_text_length:-${#na_acc_row_header_text}}
@@ -808,7 +808,7 @@ parse_kvpair_callback() {
   [ -z "${na_kvsep+1}" ] && na_kvsep=
   na_kvsep_length=${na_kvsep_length:-${#na_kvsep}}
 
-  [ -z "${na_column_sep+1}" ] && { na_column_sep=$(color "$llmcs_opt_notice" " ┃ "); na_column_sep_length=3; }
+  [ -z "${na_column_sep+1}" ] && { na_column_sep=$(color "$opt_llmcs_notice" " ┃ "); na_column_sep_length=3; }
   na_column_sep_length=${na_column_sep_length:-${#na_column_sep}}
 
   [ "${na_max_column:-1}" -eq 0 ] && {
@@ -834,7 +834,7 @@ parse_line() {
 
   na_lpadding=${na_lpadding:-0}
   na_rpadding=${na_rpadding:-0}
-  na_line_color=${na_line_color:-${2:-$llmcs_opt_accent}}
+  na_line_color=${na_line_color:-${2:-$opt_llmcs_accent}}
   na_char=${na_char:-${3:-'━'}}
 
   width=$1
@@ -914,11 +914,11 @@ parse_textline() {
 }
 
 parse_bar() {
-  parse_line "$@" "$llmcs_opt_accent" "━"
+  parse_line "$@" "$opt_llmcs_accent" "━"
 }
 
 parse_sep() {
-  parse_line "$@" "$llmcs_opt_muted" "─"
+  parse_line "$@" "$opt_llmcs_muted" "─"
 }
 
 concat_block() {
@@ -950,7 +950,7 @@ parse_hsplit() {
   if [ -z "${na_sep+1}" ]; then
     na_sep='║'
     na_sep_length=${#na_sep}
-    na_sep=$(color "$llmcs_opt_notice" "$na_sep")
+    na_sep=$(color "$opt_llmcs_notice" "$na_sep")
   fi
 
   total_width=$1

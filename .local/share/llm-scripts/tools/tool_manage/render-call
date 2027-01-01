@@ -19,13 +19,13 @@ try (
 EOF
 
 if [ "$op" = error ]; then
-  llmru_render_header "$llmcs_opt_error_style" 'tool_manage error'
+  llmru_render_header "$opt_llmcs_error_style" 'tool_manage error'
   printf "%s\n" "$pattern" \
-    | llmru_run_filter_on_color llmru_filter_color_line "$llmcs_opt_error" \
+    | llmru_run_filter_on_color llmru_filter_color_line "$opt_llmcs_error" \
     | llmru_render_lines
   exit 0
 fi
 
-set -- "$llmcs_opt_notice_style" 'tool_manage' "$llmcs_opt_argument_style" "$op"
-[ -n "$pattern" ] && set -- "$@" "$llmcs_opt_argument_style" "$pattern"
+set -- "$opt_llmcs_notice_style" 'tool_manage' "$opt_llmcs_argument_style" "$op"
+[ -n "$pattern" ] && set -- "$@" "$opt_llmcs_argument_style" "$pattern"
 llmru_render_header "$@"

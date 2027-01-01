@@ -1,6 +1,6 @@
 # vim: ft=sh
 
-llmru_render_header "$llmcs_opt_success_style" 'glob done'
+llmru_render_header "$opt_llmcs_success_style" 'glob done'
 
 jq -r '
   .[] | select(.type == "input_text") | .text |

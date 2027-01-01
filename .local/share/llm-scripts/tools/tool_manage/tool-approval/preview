@@ -15,15 +15,15 @@ try (
   IFS= read -r line;
   case $line in
     "error:"*)
-        llmru_render_header "$llmcs_opt_error_style" 'tool_manage error'
+        llmru_render_header "$opt_llmcs_error_style" 'tool_manage error'
         printf "%s\n" "$line" \
-          | llmru_run_filter_on_color llmru_filter_color_line "$llmcs_opt_error" \
+          | llmru_run_filter_on_color llmru_filter_color_line "$opt_llmcs_error" \
           | llmru_render_lines
         exit 0
       ;;
     *)
-        llmru_render_header "$llmcs_opt_warning_style" 'tool_manage' \
-          "$llmcs_opt_argument_style" "${line%%:*}"
+        llmru_render_header "$opt_llmcs_warning_style" 'tool_manage' \
+          "$opt_llmcs_argument_style" "${line%%:*}"
         pattern=${line#*:}
         llm-expand-toolspec -- "$pattern" | llmru_render_lines
       ;;

@@ -8,7 +8,7 @@ opt_interrupt=
 while getopts "M:INo:O:S:" opt; do
   case $opt in
     M)
-      llmtc_opt_mock=$OPTARG
+      opt_llmtc_mock=$OPTARG
       ;;
     I)
       opt_interrupt=1
@@ -16,9 +16,11 @@ while getopts "M:INo:O:S:" opt; do
     N)
       opt_trim_newline=1
       ;;
-    [oO])
-      [ "$opt" = O ] && option_prefix= || option_prefix=opt_
-      llmcu_evaluate_option "$option_prefix$OPTARG"
+    o)
+      llmcu_evaluate_option "$OPTARG"
+      ;;
+    O)
+      llmcu_evaluate_option "$OPTARG" 1
       ;;
     S)
       case $OPTARG in

@@ -2,10 +2,10 @@
 
 llmld_load llm-colorscheme
 
-llmru_opt_color_enabled=
-llmru_opt_output_amount=20
-llmru_opt_print_spans_sep=' '
-llmru_opt_print_spans_fmt="%s"
+opt_llmru_color_enabled=
+opt_llmru_output_amount=20
+opt_llmru_print_spans_sep=' '
+opt_llmru_print_spans_fmt="%s"
 
 # END OF OPTION
 
@@ -13,33 +13,33 @@ llmru_print_option_name() (
   llmld_load llm-config-utils
   llmcu_find_in_path path llm-render-utils || exit
 
-  sed -n '/^# END OF OPTION$/q; s/^.*\(llmru_opt_[[:alnum:]_]*\).*$/\1/p' \
+  sed -n '/^# END OF OPTION$/q; s/^.*\(opt_llmru_[[:alnum:]_]*\).*$/\1/p' \
     <"$path"
 
   llmcs_print_option_name
 )
 
 llmru_ansi_escape() {
-  [ -n "$llmru_opt_color_enabled" ] && printf "\033[%sm" "$1"
+  [ -n "$opt_llmru_color_enabled" ] && printf "\033[%sm" "$1"
 }
 
 llmru_ansi_role_color() {
   llmru_ansi_color=
   case $1 in
     user)
-      llmru_ansi_color=$llmcs_opt_role_user
+      llmru_ansi_color=$opt_llmcs_role_user
       ;;
     assistant)
-      llmru_ansi_color=$llmcs_opt_role_assistant
+      llmru_ansi_color=$opt_llmcs_role_assistant
       ;;
     developer)
-      llmru_ansi_color=$llmcs_opt_role_developer
+      llmru_ansi_color=$opt_llmcs_role_developer
       ;;
     system)
-      llmru_ansi_color=$llmcs_opt_role_system
+      llmru_ansi_color=$opt_llmcs_role_system
       ;;
     *)
-      llmru_ansi_color=$llmcs_opt_role_unknown
+      llmru_ansi_color=$opt_llmcs_role_unknown
       ;;
   esac
   printf "%s" "$llmru_ansi_color"
@@ -49,19 +49,19 @@ llmru_ansi_role_style() {
   llmru_ansi_style=
   case $1 in
     user)
-      llmru_ansi_style=$llmcs_opt_role_user_style
+      llmru_ansi_style=$opt_llmcs_role_user_style
       ;;
     assistant)
-      llmru_ansi_style=$llmcs_opt_role_assistant_style
+      llmru_ansi_style=$opt_llmcs_role_assistant_style
       ;;
     developer)
-      llmru_ansi_style=$llmcs_opt_role_developer_style
+      llmru_ansi_style=$opt_llmcs_role_developer_style
       ;;
     system)
-      llmru_ansi_style=$llmcs_opt_role_system_style
+      llmru_ansi_style=$opt_llmcs_role_system_style
       ;;
     *)
-      llmru_ansi_style=$llmcs_opt_role_unknown_style
+      llmru_ansi_style=$opt_llmcs_role_unknown_style
       ;;
   esac
   printf "%s" "$llmru_ansi_style"
@@ -78,14 +78,14 @@ llmru_print_spans_in_style() {
   llmru_current_span_sep=
   while [ "$#" -gt 0 ]; do
     printf "%s" "$llmru_current_span_sep"
-    llmru_print_in_style "$1" "$llmru_opt_print_spans_fmt" "$2"
-    llmru_current_span_sep=$llmru_opt_print_spans_sep
+    llmru_print_in_style "$1" "$opt_llmru_print_spans_fmt" "$2"
+    llmru_current_span_sep=$opt_llmru_print_spans_sep
     shift 2
   done
 }
 
 llmru_run_on_color() {
-  if [ -n "$llmru_opt_color_enabled" ]; then
+  if [ -n "$opt_llmru_color_enabled" ]; then
     "$@"
   else
     cat -u
@@ -108,7 +108,7 @@ llmru_run_filter() {
 }
 
 llmru_run_filter_on_color() {
-  if [ -n "$llmru_opt_color_enabled" ]; then
+  if [ -n "$opt_llmru_color_enabled" ]; then
     llmru_run_filter "$@"
   else
     cat -u
@@ -193,8 +193,8 @@ llmru_mark_missing_newline() {
   done
 
   if [ -n "$llmru_line" ]; then
-    set -- "${1:-<missing newline>}" "${2:-$llmcs_opt_mark_style}"
-    if [ -n "$llmru_opt_color_enabled" ]; then
+    set -- "${1:-<missing newline>}" "${2:-$opt_llmcs_mark_style}"
+    if [ -n "$opt_llmru_color_enabled" ]; then
       printf "%s\033[%sm%s\033[0m\n" "$llmru_line" "$2" "$1"
     else
       printf "%s\n" "$llmru_line$1"
@@ -211,7 +211,7 @@ llmru_cntrl_chars=$'\033\b\v\f\r\036\177'
 llmru_mark_common_cntrl_chars() {
   llmru_cntrl_color=$1
   case $llmru_cntrl_color in
-    ''|*[!0-9\;]*) llmru_cntrl_color="$llmcs_opt_mark_style" ;;
+    ''|*[!0-9\;]*) llmru_cntrl_color="$opt_llmcs_mark_style" ;;
   esac
 
   # NUL makes the input non-textual (POSIX text utilities behave
@@ -222,7 +222,7 @@ llmru_mark_common_cntrl_chars() {
   llmru_cntrl_marks=$(printf '%s ' '\e' '\b' '\v' '\f' '\r' '\0' '\177' \
     | sed 's/\\/\\\\/g')
   { tr '\0' '\036'; echo; } | awk \
-    -v colored="$llmru_opt_color_enabled" \
+    -v colored="$opt_llmru_color_enabled" \
     -v color="$llmru_cntrl_color" \
     -v chars="$llmru_cntrl_chars" \
     -v marks="$llmru_cntrl_marks" '
@@ -261,11 +261,11 @@ llmru_render_lines() {
   llmru_shoud_reset=$1
   llmru_line_prefix="${2:-┃ }"
   llmru_line_has_more_prefix="${3:-› }"
-  llmru_line_color_prefix="${4:-$llmcs_opt_accent}"
-  llmru_line_color_has_more="${5:-$llmcs_opt_warning}"
+  llmru_line_color_prefix="${4:-$opt_llmcs_accent}"
+  llmru_line_color_has_more="${5:-$opt_llmcs_warning}"
 
   llmru_line_begin=
-  if [ -n "$llmru_opt_color_enabled" ]; then
+  if [ -n "$opt_llmru_color_enabled" ]; then
     if [ -n "$llmru_line_color_prefix" ]; then
       llmru_line_begin=$'\033['${llmru_line_color_prefix}m$llmru_line_prefix$'\033[0m'
     else
@@ -283,21 +283,21 @@ llmru_render_lines() {
   llmru_print_stats() {
     [ -n "$llmru_has_more_color_enabled" ] && printf "\033[%sm" "$llmru_line_color_has_more"
     printf "%s%s\n" "$llmru_line_has_more_prefix" \
-      "($llmru_line_count lines in total, $((llmru_line_count - llmru_opt_output_amount)) lines not shown)"
+      "($llmru_line_count lines in total, $((llmru_line_count - opt_llmru_output_amount)) lines not shown)"
     [ -n "$llmru_has_more_color_enabled" ] && printf "\033[0m"
   }
 
   llmru_line_count=0
   llmru_process_line() {
     if [ -n "$llmru_shoud_reset" ] && "$llmru_shoud_reset"; then
-      if [ "$llmru_line_count" -gt "${llmru_opt_output_amount:-$llmru_line_count}" ]; then
+      if [ "$llmru_line_count" -gt "${opt_llmru_output_amount:-$llmru_line_count}" ]; then
         llmru_print_stats
       fi
       llmru_line_count=0
     fi
 
     llmru_line_count=$((llmru_line_count + 1))
-    if [ "$llmru_line_count" -gt "${llmru_opt_output_amount:-$llmru_line_count}" ]; then
+    if [ "$llmru_line_count" -gt "${opt_llmru_output_amount:-$llmru_line_count}" ]; then
       return 1
     fi
     llmru_line=$llmru_line_begin$llmru_line
@@ -305,7 +305,7 @@ llmru_render_lines() {
 
   llmru_run_filter llmru_process_line
 
-  if [ "$llmru_line_count" -gt "${llmru_opt_output_amount:-$llmru_line_count}" ]; then
+  if [ "$llmru_line_count" -gt "${opt_llmru_output_amount:-$llmru_line_count}" ]; then
     llmru_print_stats
   fi
 }

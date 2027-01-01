@@ -22,9 +22,9 @@ while [ "$count" -ne 0 ]; do
   esac
 done
 
-llmru_render_header "$llmcs_opt_notice_style" 'glob' "$llmcs_opt_argument_style" "$1"
+llmru_render_header "$opt_llmcs_notice_style" 'glob' "$opt_llmcs_argument_style" "$1"
 shift
 
 printf "%s\n" "$@" \
-  | llmru_run_filter_on_color llmru_filter_color_line "$llmcs_opt_content" \
+  | llmru_run_filter_on_color llmru_filter_color_line "$opt_llmcs_content" \
   | llmru_render_lines

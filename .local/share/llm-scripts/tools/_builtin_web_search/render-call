@@ -1,6 +1,6 @@
 # vim: ft=sh
 
-llmru_render_header "$llmcs_opt_notice_style" 'web_search'
+llmru_render_header "$opt_llmcs_notice_style" 'web_search'
 
 jq_program='
 .action |
@@ -14,10 +14,10 @@ jq_program='
     empty
   end
 '
-url_color=$'\033['"$llmcs_opt_argument"'m'
-query_color=$'\033['"$llmcs_opt_notice"'m'
-pattern_color=$'\033['"$llmcs_opt_accent_alt"'m'
-keyword_color=$'\033['"$llmcs_opt_accent_alt"'m'
+url_color=$'\033['"$opt_llmcs_argument"'m'
+query_color=$'\033['"$opt_llmcs_notice"'m'
+pattern_color=$'\033['"$opt_llmcs_accent_alt"'m'
+keyword_color=$'\033['"$opt_llmcs_accent_alt"'m'
 color_end=$'\033[0m'
 color() {
   trim_prefix=

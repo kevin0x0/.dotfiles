@@ -2,29 +2,29 @@
 
 llmld_load llm-colorscheme
 
-llmlg_opt_notice_handler=
-llmlg_opt_log_handler=
+opt_llmlg_notice_handler=
+opt_llmlg_log_handler=
 
-llmlg_opt_color=auto
+opt_llmlg_color=auto
 
 llmlg_print_topic() {
-  case $llmlg_opt_color in
+  case $opt_llmlg_color in
     never)    printf "%s" "$1"; return ;;
     auto|'')  [ -t 1 ] || { printf "%s" "$1"; return; } ;;
   esac
 
-  printf "\033[%sm%s\033[0m" "$llmcs_opt_notice_style" "$1"
+  printf "\033[%sm%s\033[0m" "$opt_llmcs_notice_style" "$1"
 }
 
 llmlg_print_level() {
-  case $llmlg_opt_color in
+  case $opt_llmlg_color in
     never)    printf "%s" "${2:-$1}"; return ;;
     auto|'')  [ -t 1 ] || { printf "%s" "${2:-$1}"; return; } ;;
   esac
 
   case $1 in
-    error)    printf "\033[%sm%s\033[0m" "$llmcs_opt_error_style" "${2:-$1}" ;;
-    warning)  printf "\033[%sm%s\033[0m" "$llmcs_opt_warning_style" "${2:-$1}" ;;
+    error)    printf "\033[%sm%s\033[0m" "$opt_llmcs_error_style" "${2:-$1}" ;;
+    warning)  printf "\033[%sm%s\033[0m" "$opt_llmcs_warning_style" "${2:-$1}" ;;
     *)        printf "%s" "${2:-$1}" ;;
   esac
 }
@@ -54,7 +54,7 @@ llmlg_notice() {
   for llmlg_arg; do
     llmlg_msg=$llmlg_msg$llmlg_arg$'\n'
   done
-  command eval " ${llmlg_opt_notice_handler:-llmlg_default_notice_handler}"
+  command eval " ${opt_llmlg_notice_handler:-llmlg_default_notice_handler}"
   unset -v llmlg_topic llmlg_msg llmlg_arg
 }
 
@@ -66,7 +66,7 @@ llmlg_log() {
   for llmlg_arg; do
     llmlg_msg=$llmlg_msg$llmlg_arg$'\n'
   done
-  command eval " ${llmlg_opt_log_handler:-llmlg_default_log_handler}"
+  command eval " ${opt_llmlg_log_handler:-llmlg_default_log_handler}"
   unset -v llmlg_topic llmlg_level llmlg_msg llmlg_arg
 }
 

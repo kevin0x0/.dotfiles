@@ -37,7 +37,7 @@ pattern=$(decode "$pattern")
 subject=$event
 [ -n "$name" ] && subject=$event/$name
 
-style=$llmcs_opt_notice_style
+style=$opt_llmcs_notice_style
 action=$operation
 body=
 case $operation in
@@ -48,7 +48,7 @@ case $operation in
     body=$pattern
     ;;
   *)
-    style=$llmcs_opt_error_style
+    style=$opt_llmcs_error_style
     action=error
     subject=
     body="unknown hook operation: $operation"
@@ -56,7 +56,7 @@ case $operation in
 esac
 
 set -- "$style" "hook_inspect $action"
-[ -n "$subject" ] && set -- "$@" "$llmcs_opt_argument_style" "$subject"
+[ -n "$subject" ] && set -- "$@" "$opt_llmcs_argument_style" "$subject"
 llmru_render_header "$@"
 
 if [ -n "$body" ]; then

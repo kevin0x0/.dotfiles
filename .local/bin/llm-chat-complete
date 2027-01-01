@@ -23,17 +23,19 @@ complete_c() {
 
 normalise_optname() {
   awk '{
-    opt_index = match("_" $0, /_opt_/)
-    ns_part = substr($0, 1, opt_index - 1)
-    gsub(/_/, ".", ns_part)
-    opt_part = substr($0, opt_index + 4)
-    gsub(/_/, "-", opt_part)
-    print ns_part opt_part
+    s = substr($0, 5)
+    if (substr(s, 1, 3) == "llm")
+      sub(/^llm[^_]*_/, "&_", s)
+
+    gsub("__", ".", s)
+    gsub("_", "-", s)
+    print s
   }'
 }
 
 trim() {
-  awk -v opt="$1" 'BEGIN {
+  opt=$1 awk 'BEGIN {
+    opt = ENVIRON["opt"]
     ndot = gsub(/\./, "", opt)
   }
   {
@@ -44,23 +46,27 @@ trim() {
 
 complete_o() {
   llmcu_evaluate_option_name optname "$1"
-  llmcu_evaluate_option_name optname_with_opt "$1" opt_
-  orig_optname=$1
+  origin_optname=$1
 
   set -- \
     "$(find_in_path llm-chat)" \
     "$(find_in_path llm-chat-conversation)" \
+    "$(find_in_path llm-config-utils)" \
     "$(find_in_path llm-colorscheme)" \
     "$(find_in_path llm-render-utils)" \
     "$(find_in_path llm-tool-utils)" \
     "$(find_in_path llm-tool-call-utils)" \
     "$(find_in_path llm-log)"
 
-  awk -- 'match($0, /[[:alnum:]_]*opt_[[:alnum:]_]*/) {print substr($0, RSTART, RLENGTH)}' "$@" \
-    | grep -v '^llm_chat_opt_' \
-    | grep -e "^$optname" -e "^$optname_with_opt" \
+  opt=$optname awk -- '
+    BEGIN { opt = ENVIRON["opt"]; optlen = length(opt) }
+    match(" " $0, / opt_[[:alnum:]_]*/) {
+      s = substr($0, RSTART, RLENGTH - 1)
+      if (substr(s, 1, optlen) == opt)
+        print s
+    }' "$@" \
     | normalise_optname \
-    | trim "$orig_optname" \
+    | trim "$origin_optname" \
     | sed '/^$/d' \
     | sort -u
 }

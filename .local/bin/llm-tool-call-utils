@@ -2,7 +2,7 @@
 
 llmld_load llm-config-utils llm-tool-utils llm-log
 
-llmtc_opt_mock=
+opt_llmtc_mock=
 
 llmtc_error() {
   llmlg_error "llmtc/$1" "$2"
@@ -13,9 +13,9 @@ llmtc_really_call() {
   llmtc_this_call_interrupted=
   llmtc_framework_error=
   : >"$llmtc_tool_output_metainfo"
-  if [ -n "$llmtc_opt_interrupt" ]; then
+  if [ -n "$opt_llmtc_interrupt" ]; then
     llmtc_call_exit=129
-  elif [ -n "$llmtc_opt_mock" ]; then
+  elif [ -n "$opt_llmtc_mock" ]; then
     jq --argjson call_id "$llmtc_call_id" -r -- '
     def chunk: if length != 0 then range(0;length;512) as $n | .[$n:$n+512] end;
       .[$call_id] |
@@ -26,7 +26,7 @@ llmtc_really_call() {
       else
         "output", (.output // {"llm-tool-call-mock-text":"mocked tool output"} | @json | chunk)
       end
-    ' "$llmtc_opt_mock" | (
+    ' "$opt_llmtc_mock" | (
       read -r mode
       mock_tool_call_exitcode=0
       case $mode in
@@ -143,7 +143,7 @@ llmtc_find_and_call() {
   esac
 
   llmtc_execpath=
-  llmcu_locate_config_item llmtc_execpath "tools/$llmtc_toolname/${llmtc_opt_mock:+mock-}call"
+  llmcu_locate_config_item llmtc_execpath "tools/$llmtc_toolname/${opt_llmtc_mock:+mock-}call"
   [ -f "$llmtc_execpath" ] || llmtc_execpath=
 
   while IFS= read -r argpart; do
@@ -208,7 +208,7 @@ llmtc_call() (
   OPTIND=1
   while getopts "I" llmtc_opt; do
     case $llmtc_opt in
-      I)  llmtc_opt_interrupt=1 ;;
+      I)  opt_llmtc_interrupt=1 ;;
       \?) exit 2 ;;
     esac
   done

@@ -1,0 +1,34 @@
+# vim: ft=sh
+
+msg=$(jq -j '
+  if type != "string" then
+  .[] | select(.type == "input_text").text
+  end |
+  if startswith("{") then
+    try (fromjson | "error: \(.error)") catch ("error: unknown")
+  else
+    .
+  end
+' && echo x)
+msg=${msg%x}
+
+style=$opt_llmcs_success_style
+color=$opt_llmcs_success
+status=done
+case $msg in
+  "success: "*)
+    msg=${msg#"success: "}
+    ;;
+  *)
+    style=$opt_llmcs_error_style
+    color=$opt_llmcs_error
+    status=error
+    msg=${msg#"error: "}
+    ;;
+esac
+
+llmru_render_header "$style" "view_image $status"
+
+printf "%s\n" "$msg" \
+  | llmru_run_filter_on_color llmru_filter_color_line "$color" \
+  | llmru_render_lines
