@@ -16,25 +16,24 @@ jq -Rsr -- "$program" | {
   [ -n "$background" ] && set -- "$@" "$opt_llmcs_warning_style" "background"
   llmru_render_header "$@"
 
-  {
-    IFS= read -r intent
-    printf "# %s\n" "$intent" \
-      | llmru_run_filter_on_color llmru_filter_color_line "$opt_llmcs_warning"
+  IFS= read -r intent
+  printf "# %s\n" "$intent" \
+    | llmru_run_filter_on_color llmru_filter_color_line "$opt_llmcs_warning" \
+    | (opt_llmru_output_amount=1; llmru_render_lines '' '◆ ' '' "$opt_llmcs_accent_alt;1")
 
-    highlight_format=
-    if [ -n "$opt_llmru_color_enabled" ]; then
-      case $(command termcolors) in
-        16777216) highlight_format=truecolor ;;
-        *)        highlight_format=ansi ;;
-      esac
-    fi
+  highlight_format=
+  if [ -n "$opt_llmru_color_enabled" ]; then
+    case $(command termcolors) in
+      16777216) highlight_format=truecolor ;;
+      *)        highlight_format=ansi ;;
+    esac
+  fi
 
-    if command -v highlight >/dev/null 2>&1; then
-      set -- highlight -O "$highlight_format" -S sh
-    else
-      set -- cat -u
-    fi
+  if command -v highlight >/dev/null 2>&1; then
+    set -- highlight -O "$highlight_format" -S sh
+  else
+    set -- cat -u
+  fi
 
-    llmru_run_on_color "$@"
-  } | llmru_render_lines
+  llmru_run_on_color "$@" | llmru_render_lines
 }
