@@ -1,7 +1,5 @@
 # vim: ft=sh
 
-line_prefix='| '
-
 {
   read -r llmtu_output_json
 } <<EOF
@@ -11,6 +9,6 @@ EOF
 if [ -n "$llmtu_output_json" ]; then
   jq -Rsc -- '{rejected:.}'
 else
-  printf "rejected:\n"
-  awk -v line_prefix="$line_prefix" '{print line_prefix $0}'
+  printf "rejected: "
+  cat
 fi | llm-make-mcontent -t

@@ -13,27 +13,21 @@ make_output() {
       --argjson exitcode "$exitcode" \
       '{$stdout,$stderr,$exitcode}'
   else
-    missing_newline() {
-      [ -n "$(tail -c 1 <"$1" | tr -c '\n' '[x*]')" ]
-    }
-
-    print_out() {
-      if [ -s "$1" ]; then
-        if missing_newline "$1"; then
-          echo >>"$1"
-          printf "%s (no trailing newline):\n" "$2"
-        else
-          printf "%s:\n" "$2"
-        fi
-        tr -d '\000' <"$1" | \
-          awk -v line_prefix="$line_prefix" '{print line_prefix $0}'
-      fi
-    }
-
-    printf "exitcode: %s\n" "$exitcode"
-    print_out "$stderr" "stderr"
-    print_out "$stdout" "stdout"
+    printf "exitcode: %s" "$exitcode"
+    if [ -n "$(tail -c 1 <"$stdout" | tr -c '\n' '[x*]')" ]; then
+      printf ", no trailing newline"
+      echo >>"$stdout"
+    fi
+    echo
+    cat -- "$stdout"
   fi
+}
+
+really_run_command() {
+  case $1 in
+    approval)   jq -j '.command' | "$interpreter" ;;
+    fake-input) "$interpreter" ;;
+  esac
 }
 
 run_command() {
@@ -41,14 +35,11 @@ run_command() {
   stdout=$3
   stderr=$4
   output_json=$5
-  case $1 in
-    approval)
-      jq -j '.command' | "$interpreter" >"$stdout" 2>"$stderr"
-      ;;
-    fake-input)
-      "$interpreter" >"$stdout" 2>"$stderr"
-      ;;
-  esac
+  if [ -n "$output_json" ]; then
+    really_run_command "$1" >"$stdout" 2>"$stderr"
+  else
+    really_run_command "$1" >"$stdout" 2>&1
+  fi
   exitcode=$?
 
   make_output "$output_json" "$stdout" "$stderr" "$exitcode"

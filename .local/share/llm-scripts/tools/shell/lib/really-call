@@ -1,23 +1,14 @@
 # vim: ft=sh
 
-error() {
-  if [ -n "$llmtu_output_json" ]; then
-    jq -nc --arg error "$1" -- '{$error}'
-  else
-    printf "error:\n%s%s\n" "$line_prefix" "$1"
-  fi | llm-make-mcontent -t
-  exit 0
-}
-
 task_error() {
   llmct_abort_task "$1"
   shift
-  error "$@"
+  llmtu_error "$@"
 }
 
 llmtu_output_json=
 if ! jq -e -- 'type == "object" and (.command | type) == "string" and (.intent | type) == "string"' "$llmtc_tool_input" >/dev/null 2>&1; then
-  error 'bad argument: both "command" and "intent" fields must be provided'
+  llmtu_bad_argument 'both "command" and "intent" fields must be provided'
   exit 0
 fi
 
@@ -25,7 +16,7 @@ fi
   read -r llmtu_output_json \
     && read -r intent \
     && read -r background
-} <<EOF || error "invalid json"
+} <<EOF || llmtu_bad_argument "invalid json"
 $(llm-jq -r '
   include "parse-arguments";
   (.output_json | parse_boolean),
@@ -40,16 +31,16 @@ else
 fi
 
 if [ -z "$background" ]; then
-  stderr=$llmtc_tmpdir/stderr
   stdout=$llmtc_tmpdir/stdout
+  stderr=$llmtc_tmpdir/stderr
   . -- "$llmtc_tooldir/lib/run-command"
   run_command "$1" "$interpreter" "$stdout" "$stderr" "$llmtu_output_json" \
     | llm-make-mcontent -t --
 else
   [ -n "$llmtc_chat_session_available" ] \
-    || error "background shell execution requires a llm-chat session"
+    || llmtu_error "background shell execution requires a llm-chat session"
   llmct_prepare_task "$interpreter command: $intent" \
-    || error "failed to create asynchronous task"
+    || llmtu_error "failed to create asynchronous task"
   task_id=$llmct_task_id
 
   llmct_add_tag "$task_id" tools/shell injection \

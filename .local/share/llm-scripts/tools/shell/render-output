@@ -1,43 +1,29 @@
 # vim: ft=sh
 
-line_prefix='| '
-
 program='
 .[] | select(.type == "input_text") | .text |
   if startswith("{") then
     fromjson
   else
-    split("\n") |
-    if .[0] | startswith("exitcode: ") then
-      .[1:-1] |
-      reduce .[] as $line (
-        {};
-        if $line | startswith($line_prefix) then
-          .[.current] += [$line | ltrimstr($line_prefix)]
-        else
-          .current = $line | .[.current] = []
-        end
-      ) |
-      if .["stderr (no trailing newline):"] then
-        .stderr = (.["stderr (no trailing newline):"] | join("\n"))
-      elif .["stderr:"] then
-        .stderr = (.["stderr:"] | join("\n") + "\n")
-      else
-        .stderr = ""
-      end |
-      if .["stdout (no trailing newline):"] then
-        .stdout = (.["stdout (no trailing newline):"] | join("\n"))
-      elif .["stdout:"] then
-        .stdout = (.["stdout:"] // [] | join("\n") + "\n")
-      else
-        .stdout = ""
-      end
-    elif .[0] == "rejected:" then
-      {rejected:.[1:] | map(ltrimstr($line_prefix)) | join("\n")}
-    elif .[0] == "error:" then
-      {error:.[1:] | map(ltrimstr($line_prefix)) | join("\n")}
-    elif .[0] | startswith("task_id: ") then
-      {task_id:(.[0] | .[index(": ") + 2:])}
+    if startswith("exitcode: ") then
+      split("\n") |
+      (.[0] | ltrimstr("exitcode: ") | rtrimstr(", no trailing newline")) as $exitcode |
+      (.[0] | endswith(", no trailing newline")) as $no_trail_newline |
+      {
+        $exitcode,
+        output: (
+          .[1:] | join("\n") |
+          if $no_trail_newline then
+            rtrimstr("\n")
+          end
+        )
+      }
+    elif startswith("rejected: ") then
+      {rejected: ltrimstr("rejected: ")}
+    elif startswith("error: ") then
+      {error: ltrimstr("error: ")}
+    elif startswith("task_id: ") then
+      {task_id: ltrimstr("task_id: ")}
     else
       {}
     end
@@ -53,11 +39,11 @@ program='
       "background",
       (.task_id | split("\n") | join(" ")),
       "endnl"
-    elif has("stdout") or has("stderr") then
+    elif has("stdout") or has("stderr") or has("output") then
       "done",
       (
         . as $value |
-        "stdout", "stderr" | . as $field | $value[.] |
+        "output", "stdout", "stderr" | . as $field | $value[.] |
         select((. // "") != "") |
         $field,
         (
@@ -77,7 +63,7 @@ program='
   )
 '
 
-jq -r --arg line_prefix "$line_prefix" -- "$program" | {
+jq -r -- "$program" | {
   IFS= read -r status
   style=$opt_llmcs_success_style
   case $status in

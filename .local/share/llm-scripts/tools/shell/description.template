@@ -20,34 +20,25 @@ true to return a JSON object instead.
 # Text format
 
 The first line names the outcome; it is one of `exitcode: <int>`,
-`error:`, or `rejected:`.
+`exitcode: <int>, no trailing newline`, `error:`, or `rejected:`.
 
 On success (the script ran, regardless of its exit status):
 
     exitcode: <int>
-    stderr:
-    | <line>
-    stdout:
-    | <line>
+    <output>
 
-- When both streams are non-empty, the `stderr` section precedes the
-  `stdout` section.
-- Each content line is prefixed with `| ` (a pipe followed by a space).
-- An empty stream is omitted entirely, including its header.
-- When a stream's output does not end with a newline, its header is
-  `<name> (no trailing newline):` instead of `<name>:`.
-- NUL bytes are removed from the output, matching how a terminal
-  displays them.
+- The output is the interleaved stdout and stderr of the script, in
+  write order.
+- When the output does not end with a newline, the first line is
+  `exitcode: <int>, no trailing newline` instead.
 
 On failure (the script could not run):
 
-    error:
-    | <message>
+    error: <message>
 
 On rejection:
 
-    rejected:
-    | <reason>
+    rejected: <reason>
 
 # JSON format
 
