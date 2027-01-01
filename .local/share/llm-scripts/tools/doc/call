@@ -44,8 +44,8 @@ if [ -z "$category" ]; then
   llmtu_bad_argument "'category' is missing"
 fi
 
-[ -n "$llmtc_chat_session_available" ] || llm_chat_opt_state_dir=
-set -- -d "$llm_chat_opt_state_dir" "$op" -- "$category"
+[ -n "$llmtc_chat_session_available" ] || opt_state_dir=
+set -- -d "$opt_state_dir" "$op" -- "$category"
 case $op in
   list)
     set -- "$@" "$item"

@@ -3,8 +3,8 @@
 output=$llmtc_tmpdir/output
 jq -jf -- "$llmtc_tooldir/lib/assemble.jq" <"$llmtc_tool_input" \
   | {
-      no_tty=${llmtc_chat_session_available:+$llm_chat_opt_no_tty}
-      title=${llmtc_chat_session_available:+$llm_chat_opt_chat_title}
+      no_tty=${llmtc_chat_session_available:+$opt_no_tty}
+      title=${llmtc_chat_session_available:+$opt_chat_title}
       set -- -1 "$no_tty" "$title"
       . llm-v4a-patch
     } >"$output"

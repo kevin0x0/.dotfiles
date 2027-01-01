@@ -19,8 +19,8 @@ EOF
 
 llmtu_eval_string pattern
 
-[ -n "$llmtc_chat_session_available" ] || llm_chat_opt_state_dir=
-set -- -jP -d "$llm_chat_opt_state_dir" list "$what"
+[ -n "$llmtc_chat_session_available" ] || opt_state_dir=
+set -- -jP -d "$opt_state_dir" list "$what"
 
 case $what in
   hooks|shared-state|refs)

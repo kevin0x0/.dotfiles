@@ -27,7 +27,7 @@ fi
 outfile=$llmtc_tmpdir/stdout
 errfile=$llmtc_tmpdir/stderr
 
-statedir=${llmtc_chat_session_available:+$llm_chat_opt_state_dir}
+statedir=${llmtc_chat_session_available:+$opt_state_dir}
 set -- -jd "$statedir" "$op" -- "$pattern"
 llm-chat-manage-tool "$@" >"$outfile" 2>"$errfile"
 exitcode=$?

@@ -11,17 +11,11 @@ if [ -z "$acc_input" ]; then
   return 0
 fi
 
-user_visible_log() {
-  llmcc_hook_log "$@"
-  printf "%s " "$@"
-  echo
-}
-
 color() {
-  [ -n "$llm_chat_opt_color_enabled" ] && printf "\033[%sm" "$1"
+  [ -n "$opt_llmru_color_enabled" ] && printf "\033[%sm" "$1"
   shift
   printf "%s" "$@"
-  [ -n "$llm_chat_opt_color_enabled" ] && printf "\033[0m"
+  [ -n "$opt_llmru_color_enabled" ] && printf "\033[0m"
 }
 
 percent() {
@@ -105,7 +99,7 @@ progress_bar() {
 validate_specifier() {
   case $1 in
     *[![:alnum:]_]*|[[:digit:]]*)
-      user_visible_log ERROR "invalid specifier: $1"
+      llmcc_hook_log ERROR "invalid specifier: $1"
       return 1
       ;;
   esac
@@ -194,7 +188,7 @@ render_header() {
       *)
         command eval "cmd=\$stats_render_header_$header"
         if [ -z "$cmd" ]; then
-          user_visible_log WARN "commands for rendering header $header is empty"
+          llmcc_hook_log WARN "commands for rendering header $header is empty"
           continue
         fi
         command eval " $cmd" || continue
@@ -329,7 +323,7 @@ render_column() {
         validate_specifier "$column" || continue
         command eval "cmd=\$stats_render_column_$column"
         if [ -z "$cmd" ]; then
-          user_visible_log WARN "commands for rendering column $column is empty"
+          llmcc_hook_log WARN "commands for rendering column $column is empty"
           continue
         fi
         command eval " $cmd" || continue
@@ -427,7 +421,7 @@ render_kvpair() {
         validate_specifier "$kvpair" || continue
         command eval "cmd=\$stats_render_kvpair_$kvpair"
         if [ -z "$cmd" ]; then
-          user_visible_log WARN "commands for rendering kvpair $kvpair is empty"
+          llmcc_hook_log WARN "commands for rendering kvpair $kvpair is empty"
           continue
         fi
         command eval " $cmd" || continue
@@ -537,7 +531,7 @@ lexical_error() {
   line=${prefix##*$'\n'}
   lines=$(printf "%s\n" "$prefix" | wc -l)
   errmsg="${1:-lexical error} at line $lines, column ${#line}: $(printf "%s\n" "$layout_source" | tail -n +"$lines" | head -n 1)"
-  user_visible_log ERROR "$errmsg"
+  llmcc_hook_log ERROR "$errmsg"
   exit 1
 }
 
@@ -546,7 +540,7 @@ error() {
   line=${prefix##*$'\n'}
   lines=$(printf "%s\n" "$prefix" | wc -l)
   errmsg="$1 at line $lines: $(printf "%s\n" "$layout_source" | tail -n +"$lines" | head -n 1)"
-  user_visible_log ERROR "$errmsg"
+  llmcc_hook_log ERROR "$errmsg"
   exit 1
 }
 
@@ -812,7 +806,7 @@ parse_kvpair_callback() {
   na_column_sep_length=${na_column_sep_length:-${#na_column_sep}}
 
   [ "${na_max_column:-1}" -eq 0 ] && {
-    user_visible_log WARN "max_column can not be zero, ignored"
+    llmcc_hook_log WARN "max_column can not be zero, ignored"
     na_max_column=
   }
 
@@ -873,7 +867,7 @@ parse_textline() {
         length=
         if command eval cmd="\$stats_render_textline_$curr_token_attr"; then
           if [ -z "$cmd" ]; then
-            user_visible_log WARN "commands for rendering textline $curr_token_attr is empty"
+            llmcc_hook_log WARN "commands for rendering textline $curr_token_attr is empty"
             continue
           fi
           if command eval " $cmd"; then
@@ -1144,12 +1138,12 @@ parse_toplevel() {
 stats_opt_width=${stats_opt_width:-80}
 case $stats_opt_width in
   *[!0123456789]*)
-    user_visible_log ERROR "stats_opt_width ($stats_opt_width) is not an integer"
+    llmcc_hook_log ERROR "stats_opt_width ($stats_opt_width) is not an integer"
     return
     ;;
 esac
 if [ "$stats_opt_width" -lt 40 ]; then
-  user_visible_log ERROR "stats_opt_width ($stats_opt_width) too small"
+  llmcc_hook_log ERROR "stats_opt_width ($stats_opt_width) too small"
   return
 fi
 

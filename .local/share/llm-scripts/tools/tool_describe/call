@@ -13,7 +13,7 @@ $(llm-jq -r '
   (.pattern | parse_simple_string), null')
 EOF
 
-statedir=${llmtc_chat_session_available:+$llm_chat_opt_state_dir}
+statedir=${llmtc_chat_session_available:+$opt_state_dir}
 set -- -jd "$statedir" describe
 [ "$pattern" ] && set -- "$@" -- "$pattern"
 

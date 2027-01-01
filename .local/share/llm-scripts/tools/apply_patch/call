@@ -1,7 +1,7 @@
 # vim: ft=sh
 
-no_tty=${llmtc_chat_session_available:+$llm_chat_opt_no_tty}
-title=${llmtc_chat_session_available:+$llm_chat_opt_chat_title}
+no_tty=${llmtc_chat_session_available:+$opt_no_tty}
+title=${llmtc_chat_session_available:+$opt_chat_title}
 set -- -1 "$no_tty" "$title"
 . llm-v4a-patch | llm-make-mcontent -t
 exit 0

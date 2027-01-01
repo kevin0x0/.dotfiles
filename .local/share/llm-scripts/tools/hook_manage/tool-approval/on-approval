@@ -33,8 +33,8 @@ case $op in
     ;;
 esac
 
-[ -n "$llmtc_chat_session_available" ] || llm_chat_opt_state_dir=
-set -- -jP -d "$llm_chat_opt_state_dir" "$op"
+[ -n "$llmtc_chat_session_available" ] || opt_state_dir=
+set -- -jP -d "$opt_state_dir" "$op"
 
 case $op in
   create)

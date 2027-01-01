@@ -28,7 +28,7 @@ if [ -n "$enabled" ] && [ -n "$pattern" ]; then
   llmtu_error "bad argument: pattern can not be used with enabled"
 fi
 
-statedir=${llmtc_chat_session_available:+$llm_chat_opt_state_dir}
+statedir=${llmtc_chat_session_available:+$opt_state_dir}
 set -- -jd "$statedir" list -i "$start_index" -c "$count"
 [ -n "$with_summary" ] && set -- "$@" -s
 if [ -n "$enabled" ]; then

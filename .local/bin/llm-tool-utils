@@ -25,9 +25,9 @@ llmtu_eval_string() {
 
 llmtu_approval() {
   if [ -z "$llmtc_chat_session_available" ]; then
-    llm_chat_opt_state_dir=
-    llm_chat_opt_no_tty=
-    llm_chat_opt_chat_title=
+    opt_state_dir=
+    opt_no_tty=
+    opt_chat_title=
   fi
 
   llmtu_on_approval() {
@@ -56,7 +56,7 @@ llmtu_approval() {
 
     opt_llmru_color_enabled=$1
     opt_llmru_output_amount=$2
-    llmtr_dump_env "$llmtc_tooldir" "$llm_chat_opt_state_dir"
+    llmtr_dump_env "$llmtc_tooldir" "$opt_state_dir"
 
     command shell-escape -- . -- "$llmtu_script_path"
   )
@@ -92,8 +92,8 @@ llmtu_approval() {
   [ -f "$llmtc_tooldir/tool-approval/on-fake-input" ] && llmtu_fake_input=1
 
   command tty-approval \
-    "-${llmtu_fake_input:+F}${llm_chat_opt_no_tty:+t}R" \
-    -S "$llm_chat_opt_chat_title" \
+    "-${llmtu_fake_input:+F}${opt_no_tty:+t}R" \
+    -S "$opt_chat_title" \
     -p "$llmtu_preview_command" \
     -P "$llmtu_colored_preview_command" \
     -s "$llmtu_summary_command" \

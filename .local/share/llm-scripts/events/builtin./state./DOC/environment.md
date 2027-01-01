@@ -49,7 +49,7 @@ entry.
   value (do not rely on it there); on enter events it is the state
   being entered (equal to llm_chat_state), not the upcoming next
   state.
-- llm_chat_opt_color_enabled: whether the session renders its output in
+- opt_llmru_color_enabled: whether the session renders its output in
   color: "1" when enabled, empty when not. Hooks run in a subshell,
   so changing it does not affect the session.
 - llm_chat_last_total_tokens: an estimate of the number of tokens in

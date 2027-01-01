@@ -125,7 +125,7 @@ set -- \
   "@text-from-file $(command shell-escape -- "$tmpdir/input")" \
   @go @break
 
-llmct_run_task_with_secret "$llm_chat_opt_authorization" "$task_id" \
+llmct_run_task_with_secret "$opt_authorization" "$task_id" \
   sh -c " $(command shell-escape -- llm-chat "$@")"' >"$llmct_tmpdir/output" 2>"$llmct_tmpdir/stderr"' \
   || task_error "$task_id" "failed to run asynchronous subagent"
 

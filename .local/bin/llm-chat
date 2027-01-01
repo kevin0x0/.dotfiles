@@ -345,31 +345,11 @@ llm_chat_update_compaction_threshold() {
   esac
 }
 
-llm_chat_update_exposed_options() {
-  llm_chat_opt_state_dir=$opt_state_dir
-  llm_chat_opt_no_tty=$opt_no_tty
-  llm_chat_opt_chat_title=$opt_chat_title
-  llm_chat_opt_color_enabled=$opt_llmru_color_enabled
-
-  # expose provider/model related options
-  llm_chat_opt_responses_base_url=$opt_responses_base_url
-  llm_chat_opt_files_base_url=$opt_files_base_url
-  llm_chat_opt_cache_key=$opt_cache_key
-  llm_chat_opt_files_default_purpose=$opt_files_default_purpose
-  llm_chat_opt_model=$opt_model
-  llm_chat_opt_model_context_size=$opt_model_context_size
-  llm_chat_opt_instruction_role=$opt_instruction_role
-  llm_chat_opt_extra_tools_defer_loading_mode=$opt_extra_tools_defer_loading_mode
-
-  llm_chat_opt_authorization=$opt_authorization
-}
-
 llm_chat_update_vars() {
   llm_chat_update_render_utils_options
   llm_chat_update_tool_call_options
   llm_chat_update_log_options
   llm_chat_update_compaction_threshold
-  llm_chat_update_exposed_options
 }
 
 llm_chat_check_required_options() {
@@ -891,8 +871,7 @@ llm_chat_build_env_and_run_hook() {
   llm_chat_model=$opt_model
 
   (
-    unset -v opt_authorization
-    unset -v llm_chat_opt_authorization
+    unset -v opt_authorization opt_api_key
     llmcv_unset_secret
     trap - INT
     . -- "$1"
@@ -1091,8 +1070,6 @@ llm_chat_set_session_vars() {
   llm_chat_persistent_fileids=$llmcc_persistent_fileids
   llm_chat_default_tool_set=$llmcc_default_tool_name_list
   llm_chat_extra_tool_set=$llmcc_extra_tool_name_list
-
-  llm_chat_update_exposed_options
 }
 
 # Must be called in environment where SIGINT is ignored
