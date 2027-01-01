@@ -603,7 +603,7 @@ $opt_authorization
 EOF
     jq -sr --arg cachekey "$opt_cache_key" --arg purpose "$opt_files_default_purpose" --arg fburl "$opt_files_base_url" -- \
       'map(.filename | @sh) | range(0;length;10) as $n |
-       "llm-file-manager -C "" -u " + ($fburl | @sh) + " -K " + ($cachekey | @sh) + " -p " + ($purpose | @sh) + " -FNA 0 -Ulm -- "
+       "llm-file-manager -C \"\" -u " + ($fburl | @sh) + " -K " + ($cachekey | @sh) + " -p " + ($purpose | @sh) + " -FNA 0 -Ulm -- "
        + (.[$n:$n+10] | join(" ")) + " <<EOF\n$opt_authorization\nEOF"' "$changed"
   } | sh >"$new" \
     || exit
