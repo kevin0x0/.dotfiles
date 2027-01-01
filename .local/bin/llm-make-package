@@ -1,6 +1,18 @@
 #!/bin/sh
 
+. llm-load
+llmld_load llm-config-utils
+
 set -e
+
+opt_colorscheme=
+while getopts "c:" opt; do
+  case $opt in
+    c) opt_colorscheme=$OPTARG ;;
+    \?) exit 2 ;;
+  esac
+done
+shift "$((OPTIND - 1))"
 
 output_file=$1
 if [ -z "$output_file" ]; then
@@ -39,6 +51,26 @@ rm -rf -- "$bindir/llm-make-package"
 
 cp -rf -- "${XDG_DATA_HOME:-$HOME/.local/share}/llm-scripts" "$datadir"
 cp -rf -- "${XDG_DATA_HOME:-$HOME/.local/share}/bash-completion/completions"/llm-* "$bashcompdir"
+
+if [ -n "$opt_colorscheme" ]; then
+  copy_colorscheme() {
+    target="$datadir/llm-scripts/${llmcu_config_item#"$llmcu_dir"}"
+    [ -e "$target" ] && return 1
+
+    target=${target%"${target##*[!/]}"}
+    mkdir -p -- "${target%/*}" || exit
+    cp -rf -- "$llmcu_config_item" "$target" || exit
+
+    return 1
+  }
+  pats="$opt_colorscheme "
+  while [ -n "$pats" ]; do
+    pats=${pats#"${pats%%[![:space:]]*}"}
+    pat=${pats%%[[:space:]]*}
+    pats=${pats#*[[:space:]]}
+    llmcu_match_config_item "colorschemes/$pat" copy_colorscheme || true
+  done
+fi
 
 cat <<EOF >"$dep_closure"
 i18n
