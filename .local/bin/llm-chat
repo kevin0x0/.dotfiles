@@ -980,7 +980,7 @@ llm_chat_state_init() {
 
   llm-expand-toolspec -D "$llmcu_runtime_configdir" \
     -- "$opt_default_tools" >"$llm_chat_default_tool_set"
-  if [ -n "$opt_extra_tools_defer_loading" ]; then
+  if [ -n "$opt_extra_tools" ]; then
     llmcc_operate_extra_tool -m add -- "$opt_extra_tools"
   fi
   llm_chat_gen_tool_list
