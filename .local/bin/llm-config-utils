@@ -80,6 +80,20 @@ llmcu_find_in_path() {
   return 1
 }
 
+llmcu_unset_options_from_env() {
+  while read -r llmcu_env_name; do
+    [ -n "$llmcu_env_name" ] || continue
+    unset -v "$llmcu_env_name"
+  done
+} <<EOF
+$(awk 'BEGIN {
+  for (env in ENVIRON) {
+    if (match(env, /^opt_[ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz[:digit:]_]+/))
+      print env
+  }
+}' </dev/null)
+EOF
+
 llmcu_getarg() {
   if [ -n "$opt_llmcu_fromfd" ]; then
     llmcu_arg=$(cat <&"$2"; echo x)
