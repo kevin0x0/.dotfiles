@@ -1,6 +1,7 @@
 # vim: ft=sh
 
 opt_reasoning=max
+opt_stream=1
 opt_prompt=
 opt_prompt_command=
 llmcu_locate_config_item opt_prompt_file prompts/tools/subagent/explore
