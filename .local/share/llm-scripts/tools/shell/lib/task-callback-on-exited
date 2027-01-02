@@ -1,9 +1,9 @@
 # vim: ft=sh
 
+msg_prefix="The background shell ($llmct_task_id) finished"
 description=$(llmct_get_description "$llmct_task_id")
-msg="The background shell ($llmct_task_id, $description) finished"
-{
-  printf "%s\n" '```system-notification' "$msg"
-  cat -- "$llmct_tmpdir/output"
-  printf "%s\n" '```'
-} | llmcc_add_auto_injected_message "$msg"
+
+cat -- "$llmct_tmpdir/output" \
+  | llmcc_add_auto_injected_background_result \
+    "$msg_prefix: $description" \
+    "$msg_prefix"$'\n'"  → $description"

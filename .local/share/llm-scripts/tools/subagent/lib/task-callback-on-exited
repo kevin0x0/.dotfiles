@@ -1,9 +1,5 @@
 # vim: ft=sh
 
-session_id=$(cat -- "$llmct_tmpdir/subagentdir/session-id")
-description=$(llmct_get_description "$llmct_task_id")
-msg="The subagent ($session_id, $description) finished"
-
 if [ ! -s "$llmct_tmpdir/output" ]; then
   {
     printf "Some error(s) occurred:\n"
@@ -16,12 +12,14 @@ if [ ! -s "$llmct_tmpdir/output" ]; then
   } >"$llmct_tmpdir/output"
 fi
 
-{
-  printf "%s\n" \
-    '```system-notification' \
-    "$msg"
-  cat -- "$llmct_tmpdir/output"
-  printf "%s\n" '```'
-} | llmcc_add_auto_injected_message "$msg"
+session_id=$(cat -- "$llmct_tmpdir/subagentdir/session-id")
+
+msg_prefix="The subagent ($session_id) finished"
+description=$(llmct_get_description "$llmct_task_id")
+
+cat -- "$llmct_tmpdir/output" \
+  | llmcc_add_auto_injected_background_result \
+    "$msg_prefix: $description" \
+    "$msg_prefix"$'\n'"  → $description"
 
 rm -rf -- "$llmct_tmpdir/subagentdir/lock"

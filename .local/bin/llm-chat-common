@@ -33,6 +33,34 @@ llmcc_tmpfile() {
   command tmpfile -p "$llmcc_tmpdir" "$@"
 }
 
+llmcc_wrap_system_message() {
+  jq -Rsj --arg kind "$1" --arg description "$2" '
+    . as $msg |
+      reduce (
+        match("<[[:space:]]*/?[[:space:]]*\($kind)(?<x>[[:alnum:]-]*)"; "g") |
+        .captures[0].string
+      ) as $match (
+      {suffix:""};
+      .suffix as $suffix |
+      if $match | startswith($suffix) then
+        if $suffix == "" then
+          .suffix = "--id-\(now | floor)-a"
+        else
+          .suffix += "a"
+        end |
+        .suffix as $suffix |
+        if $match | startswith($suffix) then
+          .suffix = .suffix[:-1] + "b"
+        end
+      end
+    ) |
+    ($kind + .suffix) as $kind |
+    "<\($kind) description=\"\($description | @html)\">\n",
+    $msg,
+    "</\($kind)>\n"
+  '
+}
+
 # can be run concurrently
 llmcc_add_auto_injected_message() (
   trap '' INT
@@ -47,6 +75,15 @@ llmcc_add_auto_injected_message() (
   # Atomic update
   mv -f -- "$tmp_injected_msg" "$real_injected_msg"
 )
+
+llmcc_add_auto_injected_wrapped_message() {
+  llmcc_wrap_system_message "$1" "$2" \
+    | llmcc_add_auto_injected_message "${3:-$2}" user
+}
+
+llmcc_add_auto_injected_background_result() {
+  llmcc_add_auto_injected_wrapped_message background-result "$1" "$2"
+}
 
 llmcc_pending_injection_exists() {
   for llmcc_f in "$llmcc_injection_dir"/*; do
