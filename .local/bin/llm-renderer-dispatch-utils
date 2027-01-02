@@ -225,12 +225,19 @@ llmrd_default_renderer() {
   printf "\n"
 }
 
+llmrd_eval_render_cmd() {
+  case $1 in
+    '|'*) command eval " ${1#'|'}" ;;
+    *)    jq --unbuffered -j '.' | command eval " $1" ;;
+  esac
+}
+
 llmrd_dispatch_render_event() (
   trap '' INT
   trap ':' PIPE
 
-  command eval llmrd_render_cmd='$opt_llmrd_render_begin'
-  [ -n "$llmrd_render_cmd" ] && command eval " $llmrd_render_cmd" </dev/null
+  [ -n "$opt_llmrd_render_begin" ] \
+    && llmrd_eval_render_cmd "$opt_llmrd_render_begin" </dev/null
 
   exec 3>&1
   exec >/dev/null
@@ -248,7 +255,7 @@ llmrd_dispatch_render_event() (
         exec <"$1"
         command eval llmrd_render_cmd='$opt_llmrd_render_cmd_'$(printf "%s" "$llmrd_event" | tr -- '-' '_')
         llmrd_render_cmd=${llmrd_render_cmd:-'llmrd_default_renderer "$llmrd_event" "$llmrd_argument"'}
-        jq --unbuffered -j '.' | command eval " $llmrd_render_cmd"
+        llmrd_eval_render_cmd "$llmrd_render_cmd"
       )&
       exec >"$1"
       renderer_id="$llmrd_event $llmrd_argument"
@@ -262,8 +269,8 @@ llmrd_dispatch_render_event() (
     continue
   done
 
-  command eval llmrd_render_cmd='$opt_llmrd_render_end'
-  [ -n "$llmrd_render_cmd" ] && command eval " $llmrd_render_cmd" </dev/null >&3
+  [ -n "$opt_llmrd_render_end" ] \
+    && llmrd_eval_render_cmd "$opt_llmrd_render_end" </dev/null >&3
 
   exit 0
 )
