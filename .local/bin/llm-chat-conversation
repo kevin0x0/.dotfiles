@@ -4,8 +4,7 @@
 opt_token_estimator=
 
 opt_prompt=
-opt_prompt_file=
-opt_prompt_command=
+opt_prompt_dynamic=
 
 opt_summarizer_model=
 opt_summarizer_authorization=
@@ -34,7 +33,7 @@ $opt_session_save_options
 
 opt_token_estimator
 
-opt_prompt_command
+opt_prompt_dynamic
 
 opt_summarizer_model
 opt_summarizer_responses_base_url
@@ -130,20 +129,53 @@ llmcv_estimate_tokens() {
     || llmcv_estimate_tokens_jq "$@"
 }
 
+llmcv_eval_prompt_spec() {
+  for llmcv_prompt_spec; do
+    case $llmcv_prompt_spec in
+      =*)
+        llmcv_tmp=$llmcv_prompt_spec
+        if ! command eval "llmcv_prompt_spec$llmcv_tmp"; then
+          llm_chat_warning build-system-prompt "failed to expand prompt spec, skipped: $llmcv_tmp"
+          continue
+        fi
+        ;;
+    esac
+
+    case $llmcv_prompt_spec in
+      :*)
+        if ! command eval " ${llmcv_prompt_spec#:}"; then
+          llm_chat_warning build-system-prompt "failed to execute command, skipped: $llmcv_prompt_spec"
+          continue
+        fi
+        ;;
+      [/.@+]*)
+        llmcv_tmp=
+        llmcv_prompt_spec=${llmcv_prompt_spec#+}
+        llmcu_locate_configfile llmcv_tmp "$llmcv_prompt_spec"
+        if [ ! -f "$llmcv_tmp" ] || [ ! -r "$llmcv_tmp" ]; then
+          llm_chat_warning build-system-prompt "file doesn't exist or is not readable, skipped: $llmcv_prompt_spec"
+          continue
+        fi
+        cat -- "$llmcv_tmp"
+        ;;
+      *)
+        printf "%s" "${llmcv_prompt_spec#-}"
+        ;;
+    esac >"$opt_state_dir/tmp.llmcv.build-system-prompt"
+
+    llm-make-message -r "$opt_instruction_role" \
+      -ftE "$opt_state_dir/tmp.llmcv.build-system-prompt"
+  done
+
+  rm -f -- "$opt_state_dir/tmp.llmcv.build-system-prompt"
+}
+
 llmcv_gen_system_prompt_static() {
-  if [ -n "$opt_prompt" ]; then
-    llm-make-message -r "$opt_instruction_role" -tE "$opt_prompt"
-  fi
-  if [ -n "$opt_prompt_file" ]; then
-    llm-make-message -r "$opt_instruction_role" -ftE "$opt_prompt_file"
-  fi
+  llmcu_call_on_splitted "$opt_prompt" $'\n' llmcv_eval_prompt_spec
 } >"$llm_chat_system_prompt_static"
 
 llmcv_gen_system_prompt_dynamic() {
-  if [ -n "$opt_prompt_command" ]; then
-    (eval " $opt_prompt_command") \
-      | llm-make-message -r "$opt_instruction_role" -ftE ''
-  fi
+  llmcu_call_on_splitted "$opt_prompt_dynamic" $'\n' llmcv_eval_prompt_spec
 } >"$llm_chat_system_prompt_dynamic"
 
 llmcv_gen_system_prompt() {

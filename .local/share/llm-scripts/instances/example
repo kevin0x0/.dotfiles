@@ -23,14 +23,28 @@ if [ "$llm_scriptname" = llm-chat ]; then
     "you are using an incomplete example configuration, located at:" \
     "$(llmcu_locate_config_item p instances/example && printf "%s" "$p")"
 
-  # If opt_prompt is set, its value is used as the prompt.
+  # Specify the static prompt: a newline-separated list of prompt
+  # specifications (described below).
   opt_prompt='You are a helpful assistant.'
-  # If opt_prompt_file is set instead, the file's content is used as the
-  # prompt.
-  # llmcu_locate_config_item opt_prompt_file prompts/builtin/generic
 
-  # Specify the tools of the default tool set: a space-separated list of
-  # glob patterns.
+  # Specify the dynamic prompt: a newline-separated list of prompt
+  # specifications (described below).
+  # opt_prompt_dynamic=
+
+  # A prompt specification is one of the following forms:
+  #
+  #   :<command>    the command's output becomes the prompt; the
+  #                 leading ':' is removed
+  #   <file>        the file's content becomes the prompt; a leading
+  #                 '+' is removed, and may be omitted when the path
+  #                 begins with '/', '.' or '@'
+  #   <text>        the text itself becomes the prompt; a leading '-'
+  #                 is removed, and may be omitted when the text does
+  #                 not begin with one of the prefixes above
+  #
+  # A leading '=' expands the rest as a shell expression first, then
+  # interprets the result as a specification again, so for example
+  # '=$opt_model' evaluates to the configured model.
   opt_default_tools='#coding _builtin_web_search'
 
   # Deferred loading of the extra tool set is enabled by sourcing the
