@@ -6,12 +6,20 @@ task_error() {
   llmtu_error "$@"
 }
 
-llmtu_output_json=
 if ! jq -e -- 'type == "object" and (.command | type) == "string" and (.intent | type) == "string"' "$llmtc_tool_input" >/dev/null 2>&1; then
   llmtu_bad_argument 'both "command" and "intent" fields must be provided'
   exit 0
 fi
 
+if [ -n "$opt_llm_tool__shell__interpreter" ]; then
+  interpreter=$opt_llm_tool__shell__interpreter
+elif command -v bash >/dev/null 2>&1; then
+  interpreter=bash
+else
+  interpreter=sh
+fi
+
+llmtu_output_json=
 {
   read -r llmtu_output_json \
     && read -r intent \
@@ -23,12 +31,6 @@ $(llm-jq -r '
   (.intent | parse_simple_string),
   (.background | parse_boolean)' <"$llmtc_tool_input")
 EOF
-
-if command -v bash >/dev/null 2>&1; then
-  interpreter=bash
-else
-  interpreter=sh
-fi
 
 if [ -z "$background" ]; then
   stdout=$llmtc_tmpdir/stdout
