@@ -464,11 +464,10 @@ make_stream_output() {
           # For output item that contains no content array, always emit an
           # event.
           emit_on_advance
-          # If an event associated with an item is emitted, a nop event
-          # should also be emitted to separate item events with the same
-          # header.
-          emit_render_event "nop" "\"\""
         fi
+        # A nop event must be emitted on each item done to separate item events
+        # with the same header.
+        emit_render_event "nop" "\"\""
         current_item_index=$((current_item_index + 1))
         current_content_index=0
         prefix=

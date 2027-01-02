@@ -33,50 +33,52 @@ if (.type // "message") == "message" then
     if $show_injected then
       [{"type":"__llm_scripts_injected","text":.__llm_scripts.injected}]
     else
-      []
+      empty
     end,
     if $show_shadowed then
       .content
     else
-      []
+      empty
     end
   else
     .content
-  end |
-  if type == "string" then
-    {"type":"input_text","text":.}
-  else
-    .[]
-  end |
-  if .type == "input_text" then
-    ["message-text " + $role, .text]
-  elif .type == "output_text" then
-    ["message-text " + $role, .text]
-  elif .type == "input_image" then
-    ["message-image " + $role, @json],
-    ["nop", ""]
-  elif .type == "input_file" then
-    ["message-file " + $role, @json],
-    ["nop", ""]
-  elif .type == "__llm_scripts_injected" then
-    ["message-injected " + $role, .text],
-    ["nop", ""]
-  elif .type == "refusal" then
-    ["message-refusal " + $role, .refusal]
-  else
-    ["fallback unknown-" + .type, @json],
-    ["nop", ""]
-  end
+  end | (
+    if type == "string" then
+      {"type":"input_text","text":.}
+    else
+      .[]
+    end |
+    if .type == "input_text" then
+      ["message-text " + $role, .text]
+    elif .type == "output_text" then
+      ["message-text " + $role, .text]
+    elif .type == "input_image" then
+      ["message-image " + $role, @json],
+      ["nop", ""]
+    elif .type == "input_file" then
+      ["message-file " + $role, @json],
+      ["nop", ""]
+    elif .type == "__llm_scripts_injected" then
+      ["message-injected " + $role, .text]
+    elif .type == "refusal" then
+      ["message-refusal " + $role, .refusal]
+    else
+      ["fallback unknown-" + .type, @json],
+      ["nop", ""]
+    end
+  ), ["nop", ""]
 elif .type == "reasoning" then
-  (.summary // [], .content // []) | .[] |
-  if .type == "reasoning_text" then
-    ["reasoning", .text]
-  elif .type == "summary_text" then
-    ["reasoning-summary", .text]
-  else
-    ["fallback unknown-" + .type, @json],
-    ["nop", ""]
-  end
+  (.summary // [], .content // []) | (
+    .[] |
+    if .type == "reasoning_text" then
+      ["reasoning", .text]
+    elif .type == "summary_text" then
+      ["reasoning-summary", .text]
+    else
+      ["fallback unknown-" + .type, @json],
+      ["nop", ""]
+    end
+  ), ["nop", ""]
 elif .type == "function_call" or .type == "custom_tool_call" then
   ["tool-call " + .name, @json],
   ["nop", ""]
