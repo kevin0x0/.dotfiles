@@ -1013,21 +1013,8 @@ llm_chat_save_session() {
   fi
   saved_as=$1
 
-  set --
-  dump_options=$opt_session_save_options
-  while [ -n "$dump_options" ]; do
-    case $dump_options in
-      [[:space:]]*)
-        dump_options=${dump_options#?}
-        ;;
-      *)
-        dump_option=${dump_options%%[[:space:]]*}
-        dump_options=${dump_options#"$dump_option"}
-        set -- "$@" "$dump_option"
-        ;;
-    esac
-  done
-  llmcu_dump_vars "$@" >"$llm_chat_dumped_session_option"
+  llmcu_split_dump_vars "$opt_session_save_options" \
+    >"$llm_chat_dumped_session_option"
 
   llmcu_dump_vars \
     llm_chat_last_total_tokens \
