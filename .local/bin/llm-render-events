@@ -53,11 +53,9 @@ if (.type // "message") == "message" then
     elif .type == "output_text" then
       ["message-text " + $role, .text]
     elif .type == "input_image" then
-      ["message-image " + $role, @json],
-      ["nop", ""]
+      ["message-image " + $role, @json + "\n"]
     elif .type == "input_file" then
-      ["message-file " + $role, @json],
-      ["nop", ""]
+      ["message-file " + $role, @json + "\n"]
     elif .type == "__llm_scripts_injected" then
       ["message-injected " + $role, .text]
     elif .type == "refusal" then

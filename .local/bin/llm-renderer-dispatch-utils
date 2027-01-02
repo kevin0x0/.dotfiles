@@ -55,23 +55,39 @@ llmrd_default_renderer_file_image() {
     "$(llmru_ansi_role_style "$2")" "$2" \
     "$opt_llmcs_accent_style" "$llmrd_kind"
 
-  printf " "
+  echo
   llmru_ansi_escape "$opt_llmcs_argument_style"
 
-  llmrd_data=$(cat)
-  if ! jq -ejn --argjson data "$llmrd_data" '$data | .file_url // .image_url // .file_data // empty'; then
-    llmrd_file_id=$(jq -ejn --argjson data "$llmrd_data" '$data.file_id'; echo x)
-    llmrd_file_id=${llmrd_file_id%x}
+  {
     if [ -n "$llmrd_chat_session_state_dir" ]; then
-      set -- "$llm_chat_persistent_fileids" "$llm_chat_volatile_fileids"
-      jq -j --arg id "$llmrd_file_id" -- \
-        'select(.id == $id).filename' "$@"
+      jq -sc -- 'map(objects | select(has("id")))' \
+        "$llm_chat_persistent_fileids" "$llm_chat_volatile_fileids"
     else
-      printf "%s" "$llmrd_file_id"
+      printf "[]\n"
     fi
-  fi
+    cat -u
+  } | jq -r -- '
+    (
+      reduce .[] as $file (
+        {};
+        if .[$file.id] | not then .[$file.id] = $file.filename end
+      )
+    ) as $map |
+    inputs |
+    objects |
+    if .filename | type == "string" then
+      .filename
+    elif .file_id | type == "string" then
+      $map[.file_id] // .file_id
+    else
+      .file_url // .image_url // .file_data
+    end |
+    strings | 
+    gsub("\n"; "␊") |
+    gsub("\r"; "␍")
+  '
+
   llmru_ansi_escape "0"
-  printf "\n"
 }
 
 llmrd_locate_tool_renderer() {
