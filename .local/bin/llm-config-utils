@@ -41,22 +41,28 @@ llmcu_dump_vars() {
   done
 }
 
-llmcu_split_dump_vars() {
-  llmcu_count=$#
-  while [ "$llmcu_count" -ne 0 ]; do
-    llmcu_arg=$1; shift
-    llmcu_count=$((llmcu_count - 1))
-
-    llmcu_arg="${llmcu_arg#"${llmcu_arg%%[![:space:]]*}"} "
-
-    while [ -n "$llmcu_arg" ]; do
-      set -- "$@" "${llmcu_arg%%[[:space:]]*}"
-      llmcu_arg=${llmcu_arg#*[[:space:]]}
-      llmcu_arg="${llmcu_arg#"${llmcu_arg%%[![:space:]]*}"}"
-    done
+llmcu_call_on_splitted() {
+  llmcu_pattern=${2:-[:space:]}
+  llmcu_arg=${1#"${1%%[!$llmcu_pattern]*}"}
+  shift 2
+  while [ -n "$llmcu_arg" ]; do
+    llmcu_arg="${llmcu_arg#"${llmcu_arg%%[!$llmcu_pattern]*}"}"
+    llmcu_remaining=${llmcu_arg#*[$llmcu_pattern]}
+    if [ "${#llmcu_arg}" -eq "${#llmcu_remaining}" ]; then
+      set -- "$@" "$llmcu_remaining"
+      break
+    else
+      set -- "$@" "${llmcu_arg%%[$llmcu_pattern]*}"
+      llmcu_arg=$llmcu_remaining
+    fi
   done
+  "$@"
+}
 
-  llmcu_dump_vars "$@"
+llmcu_split_dump_vars() {
+  for llmcu_arg; do
+    llmcu_call_on_splitted "$llmcu_arg" '' llmcu_dump_vars
+  done
 }
 
 llmcu_find_in_path() {
