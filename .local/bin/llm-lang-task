@@ -92,6 +92,6 @@ fi | llm-oneshot \
   -t "" \
   -c @renderers/builtin/assistant-message-only \
   -o prompt= \
-  -o prompt-file= \
-  -o prompt-command="$prompt_command" \
+  -o prompt-dynamic= \
+  -o prompt=":$prompt_command" \
   -- @text-from-file @add

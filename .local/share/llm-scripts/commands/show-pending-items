@@ -1,4 +1,3 @@
 # vim: ft=sh
 
-llm-render-events <"$llm_chat_pending_items" \
-  | llmrd_dispatch_render_event "$llm_chat_render_event_fifo"
+llm_chat_render_conversation <"$llm_chat_pending_items"

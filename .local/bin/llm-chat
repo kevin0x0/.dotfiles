@@ -51,6 +51,8 @@ opt_repl_reader_ignore=
 
 opt_extra_request_args=
 
+opt_injection_rendering=
+
 opt_chat_title=
 
 opt_session=
@@ -583,6 +585,11 @@ llm_chat_dispatch_command() {
   esac
 }
 
+llm_chat_render_conversation() {
+  llm-render-events -i "$opt_injection_rendering" \
+    | llmrd_dispatch_render_event "$llm_chat_render_event_fifo"
+}
+
 llm_chat_update_file_id() (
   changed=$1
   unchanged=$opt_state_dir/tmp.unchanged
@@ -663,7 +670,9 @@ llm_chat_call_api() (
   [ -n "$opt_mock_api" ] && set -- "$@" -M "$opt_mock_api"
   [ -s "$llm_chat_tool_list" ] && set -- "$@" -T "$llm_chat_tool_list"
 
-  llmrd_dispatch_render_event "$llm_chat_render_event_fifo" <"$llm_chat_response_event_output_fifo" &
+  llmrd_dispatch_render_event \
+    "$llm_chat_render_event_fifo" \
+    <"$llm_chat_response_event_output_fifo" &
   # Expand $! to make sure the asynchronous process remain known to
   # current shell execution environment. According to POSIX:
   # 2.9.3.1 Asynchronous AND-OR Lists
@@ -703,8 +712,7 @@ EOF
 llm_chat_call_tool() {
   (
     tee "$llm_chat_tool_output" <"$llm_chat_transfer_fifo" \
-      | llm-render-events \
-      | llmrd_dispatch_render_event "$llm_chat_render_event_fifo" &
+      | llm_chat_render_conversation &
     pids=$!
 
     llmtc_call "$@" >"$llm_chat_transfer_fifo" <"$llm_chat_pending_items"
@@ -734,7 +742,7 @@ llm_chat_call_tool() {
 
 llm_chat_add_message() {
   llm-make-message -r "$llm_chat_input_message_role" -p <"$llm_chat_input_content" \
-    | tee -a "$llm_chat_pending_items" | llm-render-events | llmrd_dispatch_render_event "$llm_chat_render_event_fifo"
+    | tee -a "$llm_chat_pending_items" | llm_chat_render_conversation
 }
 
 llm_chat_add_injected_message() {
@@ -743,7 +751,7 @@ llm_chat_add_injected_message() {
     : >"$llm_chat_input_content"
   fi
   llm-make-message-injected -r "${2:-user}" -- "$1" \
-    | tee -a "$llm_chat_pending_items" | llm-render-events | llmrd_dispatch_render_event "$llm_chat_render_event_fifo"
+    | tee -a "$llm_chat_pending_items" | llm_chat_render_conversation
 }
 
 llm_chat_auto_inject() {
@@ -761,8 +769,7 @@ llm_chat_auto_inject() {
 
   cat -- "$@" \
     | tee -a "$llm_chat_pending_items" \
-    | llm-render-events \
-    | llmrd_dispatch_render_event "$llm_chat_render_event_fifo"
+    | llm_chat_render_conversation
   rm -rf -- "$@"
 }
 
@@ -1077,8 +1084,23 @@ llm_chat_show_conversation() {
       *f*)  cat <"$llm_chat_conversation" ;;
       *)    llmcv_user_conversation ;;
     esac | llm-chat-conversation-slice "$@"
-  ) | llm-render-events \
-    | llmrd_dispatch_render_event "$llm_chat_render_event_fifo"
+  ) | (
+    case $llm_chat_flags in
+      *[is\ ]*)
+        opt_injection_rendering=
+        case $llm_chat_flags in
+          *i*) opt_injection_rendering=i$opt_injection_rendering ;;
+        esac
+        case $llm_chat_flags in
+          *s*) opt_injection_rendering=s$opt_injection_rendering ;;
+        esac
+        case $llm_chat_flags in
+          *' '*) opt_injection_rendering=" $opt_injection_rendering" ;;
+        esac
+        ;;
+    esac
+    llm_chat_render_conversation
+  )
 }
 
 llm_chat_cleanup() {

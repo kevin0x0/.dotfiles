@@ -1,13 +1,45 @@
 #!/bin/sh
 
-[ "$1" = "--" ] && shift
+# 'i' for the injected text, 's' for the shadowed message.
+opt_injection_rendering=
+while getopts "i:" opt; do
+  case $opt in
+    i) opt_injection_rendering=$OPTARG ;;
+    \?) exit 2 ;;
+  esac
+done
+shift "$((OPTIND - 1))"
+
+# Empty option argument defaults to i.
+# Specify ' ' (a space) for rendering neither of them.
+if [ -z "$opt_injection_rendering" ]; then
+  opt_injection_rendering=i
+fi
+
+show_injected=false
+show_shadowed=false
+case $opt_injection_rendering in
+  *i*) show_injected=true ;;
+esac
+case $opt_injection_rendering in
+  *s*) show_shadowed=true ;;
+esac
 
 jq_program='
 def chunk: if length != 0 then range(0;length;512) as $n | .[$n:$n+512] end;
 if (.type // "message") == "message" then
   .role as $role |
   if .__llm_scripts.injected? then
-    [{"type":"__llm_scripts_injected","text":.__llm_scripts.injected}]
+    if $show_injected then
+      [{"type":"__llm_scripts_injected","text":.__llm_scripts.injected}]
+    else
+      []
+    end,
+    if $show_shadowed then
+      .content
+    else
+      []
+    end
   else
     .content
   end |
@@ -57,4 +89,8 @@ else
 end |
 .[0] as $header | .[1] | chunk | ($header, @json)
 '
-jq -cr -- "$jq_program" "$@"
+
+jq -cr \
+  --argjson show_injected "$show_injected" \
+  --argjson show_shadowed "$show_shadowed" \
+  -- "$jq_program" "$@"
