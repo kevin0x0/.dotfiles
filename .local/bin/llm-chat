@@ -1,6 +1,19 @@
 #!/bin/sh
 
-unset opt_api_key opt_authorization opt_deferred_command
+. llm-load
+
+llmld_load \
+  llm-log \
+  llm-config-utils \
+  llm-renderer-dispatch-utils \
+  llm-render-utils \
+  llm-chat-common \
+  llm-chat-input \
+  llm-chat-conversation \
+  llm-chat-task \
+  llm-tool-call-utils
+
+llmcu_unset_options_from_env
 
 opt_reasoning=none
 opt_stream=
@@ -78,18 +91,6 @@ opt_mock_file=
 opt_llmcu_fromfile=
 opt_llmcu_fromfd=
 
-. llm-load
-
-llmld_load \
-  llm-log \
-  llm-config-utils \
-  llm-renderer-dispatch-utils \
-  llm-render-utils \
-  llm-chat-common \
-  llm-chat-input \
-  llm-chat-conversation \
-  llm-chat-task \
-  llm-tool-call-utils
 
 llm_scriptname=llm-chat
 
