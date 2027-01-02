@@ -1,8 +1,16 @@
 # vim: ft=sh
 
-llm-chat-manage-tool \
-  -d "$opt_state_dir" \
-  -E builtin.state.read-loop.leave \
-  "$@"
+(
+  should_regen_tool_list=
+  case $1 in
+    enable|disable|regen) should_regen_tool_list=1 ;;
+  esac
 
-llm_chat_input_end_action=re-enter
+  if [ "$1" != regen ]; then
+    llm-chat-manage-tool -d "$opt_state_dir" -E '' "$@" || exit 1
+  fi
+
+  if [ -n "$should_regen_tool_list" ]; then
+    llm_chat_gen_tool_list
+  fi
+)

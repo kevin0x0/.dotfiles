@@ -84,9 +84,11 @@ sub_operate_tool_list() {
 
   set -o pipefail
   {
-    llm-chat-manage-hook -d "$opt_state_dir" \
-      create "$opt_next_state_event" \
-      -c llm_chat_gen_tool_list >/dev/null || exit 1
+    if [ -n "$opt_next_state_event" ]; then
+      llm-chat-manage-hook -d "$opt_state_dir" \
+        create "$opt_next_state_event" \
+        -c llm_chat_gen_tool_list >/dev/null || exit 1
+    fi
 
     if ! llmcc_operate_extra_tool -pm "$action" -- "$@"; then
       printf "failed to %s extra tool\n" "$action" >&2
